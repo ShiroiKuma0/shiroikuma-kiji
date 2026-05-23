@@ -17,6 +17,10 @@ android {
         versionName '1.1.37'
         multiDexEnabled true
     }
+
+    buildFeatures {
+        buildConfig true
+    }
     lintOptions {
         checkReleaseBuilds false
         // if true, stop the gradle build if errors are found
