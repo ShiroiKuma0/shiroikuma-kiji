@@ -185,6 +185,10 @@ class EntryMenuBuilder {
     }
 
     void onPrepareOptionsMenu(Menu menu) {
+        setVisible( menu, R.id.menu_read_text_size );
+        setVisible( menu, R.id.menu_read_title_size );
+        setVisible( menu, R.id.menu_read_text_font );
+
         setVisible( menu, R.id.menu_search );
         setVisible( menu, R.id.menu_reload_full_text_toolbar );
         setVisible( menu, R.id.menu_search_next );

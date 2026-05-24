@@ -300,6 +300,11 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         super.generateArticleContent();
     }
 
+    public void ForceContentReload() {
+        mLastContentHash = 0;
+        update( true );
+    }
+
     @Override
     public void onClickOriginalText() {
         mFullText.onClickOriginalText();
