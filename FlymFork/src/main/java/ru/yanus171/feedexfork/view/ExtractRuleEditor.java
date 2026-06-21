@@ -73,6 +73,7 @@ class ExtractRuleEditor {
         builder.setTitle(context.getString(R.string.open_tag_menu_dialog_title) + className);
 
         final AlertDialog dialog = builder.show();
+        Theme.TintDialog( dialog );
         AddActionButton(parent, R.string.setFullTextRoot, view -> {
             setFullTextRoot(GetSelectedUrlPart(groupUrl), className);
             dialog.dismiss();

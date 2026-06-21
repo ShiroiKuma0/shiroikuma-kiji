@@ -1,5 +1,6 @@
 package ru.yanus171.feedexfork.view;
 
+import ru.yanus171.feedexfork.utils.Theme;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Context;
@@ -41,7 +42,7 @@ class EnclosureController {
                 final Uri uri = Uri.parse(enclosure.substring(0, position1));
                 final String filename = uri.getLastPathSegment();
 
-                new AlertDialog.Builder(mView.getContext())
+                Theme.TintDialog( new AlertDialog.Builder(mView.getContext())
                         .setTitle(R.string.open_enclosure)
                         .setMessage(mView.getContext().getString(R.string.file) + ": " + filename)
                         .setPositiveButton(R.string.open_link, new DialogInterface.OnClickListener() {
@@ -63,7 +64,7 @@ class EnclosureController {
                                     UiUtils.showMessage(mView.mEntryFragment.getActivity(), R.string.error);
                                 }
                             }
-                        }).show();
+                        }).show() );
             }
         });
     }
