@@ -1,5 +1,6 @@
 package ru.yanus171.feedexfork.view;
 
+import ru.yanus171.feedexfork.utils.Theme;
 import static ru.yanus171.feedexfork.fragment.EntryFragment.STATE_RELOAD_IMG_WITH_A_LINK;
 import static ru.yanus171.feedexfork.fragment.EntryFragment.STATE_RELOAD_WITH_DEBUG;
 import static ru.yanus171.feedexfork.fragment.EntryMenu.setItemChecked;
@@ -266,6 +267,7 @@ class EntryMenuBuilder {
                     }.start();
                 }).create();
         d.show();
+        Theme.TintDialog( d );
         final TextView tv = d.findViewById(android.R.id.message);
         tv.setAutoLinkMask(Linkify.ALL);
         tv.setTextIsSelectable(true);
