@@ -129,9 +129,9 @@ class ExtractRuleEditor {
 
     private void copyToClipboard(String text) {
         ((android.text.ClipboardManager) mView.getContext().getSystemService(Context.CLIPBOARD_SERVICE)).setText(text);
-        Toast.makeText(mView.getContext(),
+        UiUtils.styledToast(mView.getContext(),
                 mView.getContext().getString(R.string.text_was_copied_to_clipboard) + ": " + text,
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG);
     }
 
     private void setFullTextRoot(String baseUrl, String className) {
