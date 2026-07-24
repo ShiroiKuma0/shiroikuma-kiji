@@ -397,7 +397,7 @@ public class FetcherService extends IntentService {
                     final boolean showToast = PrefUtils.getBoolean( "autobackup.toast", true );
                     FileUtils.INSTANCE.copyFileToDownload(sourceFileName, showToast);
                     FileUtils.INSTANCE.cleanupOldBackups(4);
-                    final String backupDir = PrefUtils.getString( OPML.EXPORT_DIR_BACKUP, "" );
+                    final String backupDir = OPML.getEximportDir();
                     if ( !backupDir.isEmpty() )
                         OPML.copyBackupFileToTree( sourceFileName, backupDir );
                     PrefUtils.putLong(AutoWorker.LAST_JOB_OCCURRED + PrefUtils.AUTO_BACKUP_INTERVAL, System.currentTimeMillis() );
