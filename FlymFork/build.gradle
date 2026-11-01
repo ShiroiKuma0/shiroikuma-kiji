@@ -10,7 +10,7 @@ android {
 
     compileSdkVersion 31
     defaultConfig {
-        applicationId 'shiroikuma.handyrss'
+        applicationId 'shiroikuma.kiji'
         minSdkVersion 14
         targetSdkVersion 31
         versionCode 374
