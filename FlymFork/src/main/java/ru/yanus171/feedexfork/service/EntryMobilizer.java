@@ -59,6 +59,7 @@ import ru.yanus171.feedexfork.utils.HtmlUtils;
 import ru.yanus171.feedexfork.utils.NetworkUtils;
 import ru.yanus171.feedexfork.utils.Timer;
 import ru.yanus171.feedexfork.utils.PrefUtils;
+import ru.yanus171.feedexfork.utils.FeedImageFormat;
 import ru.yanus171.feedexfork.utils.WebViewPageLoader;
 
 /**
@@ -151,6 +152,9 @@ public final class EntryMobilizer {
                                     entryCursor.getInt(entryCursor.getColumnIndex(EntryColumns.IS_WITH_TABLES)) == 1,
                                     withScripts);
                             Status().ChangeProgress("");
+                            // 白い熊: the feed's "Request pictures as JPEG" switch (Deník N's 3 MB PNG og:image).
+                            if (mobilizedHtml != null && isOptionsAttrOn(entryCursor, FeedImageFormat.REQUEST_JPEG))
+                                mobilizedHtml = FeedImageFormat.toJpeg(mobilizedHtml);
 
                             if (mobilizedHtml != null) {
                                 if (!categoryList.isEmpty())
