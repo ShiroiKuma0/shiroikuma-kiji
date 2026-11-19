@@ -311,6 +311,10 @@ public final class EntryMobilizer {
                         + " head=" + html.substring(0, Math.min(100, html.length())).replace("\n", " ").replace("\t", " "));
                 return Jsoup.parse(html, url);
             }
+            // 白い熊: never save an HTTP error page as the article — fail instead, so the entry keeps
+            // the feed's own text. 401/403 and the known bot walls were retried in the WebView above.
+            if (code >= 400)
+                throw new IOException("HTTP " + code);
             return Jsoup.parse(new ByteArrayInputStream(bytes), null, url);
         } finally {
             if (connection != null)
