@@ -42,12 +42,12 @@
         android:id="@+id/menu_search_next"
         android:icon="@drawable/ic_keyboard_arrow_down_gray"
         app:showAsAction="always"
-        android:title="Next"/>
+        android:title="@string/menu_search_next"/>
     <item
         android:id="@+id/menu_search_previous"
         android:icon="@drawable/ic_keyboard_arrow_up"
         app:showAsAction="always"
-        android:title="Previuos"/>
+        android:title="@string/menu_search_previous"/>
 
 
     <item
