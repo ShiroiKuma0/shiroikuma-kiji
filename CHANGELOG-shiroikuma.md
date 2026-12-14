@@ -11,7 +11,10 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.35+2026-10-12.09-39.g3611801b+036 — 2026-12-14
+
+Built on the `upstream/master` commit `3611801b` (2026-10-12), upstream version `1.1.35`.
+(`+033`–`+035` were test builds; everything in them is included here.)
 
 ### 白い熊 記事
 
@@ -20,10 +23,10 @@ starts again at `+000` on every new upstream commit.
   by refreshing everything or its group. Refreshing that one feed by hand still works. The switch
   travels with the OPML and state exports.
 - **The Feeds screen and the drawer show which feeds are inactive**: the row is dimmed and reads
-  “<name> — inactive”.
+  “*name* — inactive”.
 - **A group can be hidden.** The group’s edit dialog (long press on the group in the Feeds screen,
   then the pencil) has a new switch “Hidden”: the group and its feeds leave the side menu, but stay
-  in the Feeds screen — dimmed, “<name> — hidden” — keep their articles and go on being updated.
+  in the Feeds screen — dimmed, “*name* — hidden” — keep their articles and go on being updated.
 - **A tap on a feed in the Feeds screen opens its edit screen.** Until now a tap did nothing (or, on
   a feed outside every group, selected it), and editing needed a long press and the pencil. While a
   selection is being made, a tap still adds the feed to it.
@@ -34,6 +37,10 @@ starts again at `+000` on every new upstream commit.
   `1.1.35+033`: upstream’s `1.1.35` stands still for months, the pin says which commit of it the
   build contains. The version code is now a plain running number (`3720033`, one higher with every
   build). No change in the app itself.
+
+### Upstream Handy News Reader
+
+Nothing new: the base is unchanged since `1.1.35+001`.
 
 ## 1.1.35+032 — 2026-11-19
 
