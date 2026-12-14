@@ -1,20 +1,33 @@
-# Changelog
+# Changelog — 白い熊 記事
 
-This file carries **both histories**: the 白い熊 Handy RSS fork's releases below, newest first, and —
-were upstream ever to add a root changelog — theirs underneath, untouched. Upstream Handy News Reader
-keeps its own per-release notes in `fastlane/metadata/android/en-US/changelogs/`.
+The releases of the 白い熊 記事 fork (until 2026-11-01: 白い熊 Handy RSS), newest first. Each section
+names our changes under “白い熊 記事” and what the release newly contains from upstream under
+“Upstream Handy News Reader”. Upstream keeps its own per-release notes in
+`fastlane/metadata/android/en-US/changelogs/`.
 
-Each fork release names the upstream release it is built on. The build counter in a version
-(`1.1.6+003`) is zero-padded so releases sort in build order.
+Since `1.1.35+2026-10-12.09-39.g3611801b+033` the version carries the upstream commit the fork is
+rebased on (date, time in UTC, `g` + hash); the build counter after the last `+` is zero-padded and
+starts again at `+000` on every new upstream commit.
 
 ---
 
-## 白い熊 記事 1.1.35+032 — 2026-11-19
+## Unreleased
+
+### 白い熊 記事
+
+- **The version names its upstream commit.** `1.1.35+2026-10-12.09-39.g3611801b+033` instead of
+  `1.1.35+033`: upstream’s `1.1.35` stands still for months, the pin says which commit of it the
+  build contains. The version code is now a plain running number (`3720033`, one higher with every
+  build). No change in the app itself.
+
+## 1.1.35+032 — 2026-11-19
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 (`1.1.35+016`–`+031` were test builds; everything in them is included here.)
 
-### Menus
+### 白い熊 記事
+
+#### Menus
 
 - **Every menu in the black-yellow pill look.** Each action row of the toolbar ⋮ overflow, its
   submenus and the app’s own menus — the link and image menus in the reading view, the article
@@ -30,7 +43,7 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
 - The icon is no longer drawn twice (the upstream icon in the title is switched off), and a large
   bitmap icon can no longer push the label out of its row.
 
-### Feeds and pictures
+#### Feeds and pictures
 
 - **Pictures from `media:thumbnail`, `media:content` and image enclosures.** The feed parser strips
   namespace prefixes, so these were never recognised and feeds that carry their picture only there
@@ -43,7 +56,7 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
   “Please enable JS” page on mmaweekly.com), the full-text download and the image download fail
   instead of storing that page as the article or as an image; the article keeps the feed’s own text.
 
-### Article text
+#### Article text
 
 - **echo24.cz:** the related-article card and the e-shop banner are removed, and the photo caption
   (often a pull quote) and the author line, which sat outside the extracted text, are brought in.
@@ -58,12 +71,14 @@ Articles whose full text was downloaded earlier pick these up with “Reload ful
 
 ---
 
-## 白い熊 記事 1.1.35+015 — 2026-11-12
+## 1.1.35+015 — 2026-11-12
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 (`1.1.35+013` and `+014` were test builds; everything in them is included here.)
 
-### Article text
+### 白い熊 記事
+
+#### Article text
 
 - **The lead paragraph is no longer lost.** News sites such as aktualne.cz and lidovky.cz put the
   article’s lead (perex) in the header, beside the body that the full text is taken from, so the
@@ -80,12 +95,14 @@ Articles whose full text was downloaded earlier pick these up with “Reload ful
 
 ---
 
-## 白い熊 記事 1.1.35+012 — 2026-11-11
+## 1.1.35+012 — 2026-11-11
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 (`1.1.35+010` was an interrupted build and `+011` an unreleased test build; everything is included here.)
 
-### Article text
+### 白い熊 記事
+
+#### Article text
 
 - **Remove headings and paragraphs by their opening words.** New setting under Settings → Advanced →
   Content extract rules, right below “Remove text”: one phrase per line, and every heading or
@@ -97,7 +114,7 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
   text” and “Go back” were white text on a coloured slab; they are now thin outlined pills in the
   article’s text colour.
 
-### Settings
+#### Settings
 
 - **Every Settings page in the look of the 白い熊 記事 UI page.** Section headings are bold and
   underlined, rows sit at the same indent with minimal padding and compact checkboxes, and rows that
@@ -112,12 +129,14 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
 
 ---
 
-## 白い熊 記事 1.1.35+009 — 2026-11-08
+## 1.1.35+009 — 2026-11-08
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 (`1.1.35+008` was an unreleased test build; everything in it is included here.)
 
-### Fixes & behavior
+### 白い熊 記事
+
+#### Fixes & behavior
 
 - **Feeds refresh in the background again.** Since the rename to `shiroikuma.kiji`, every scheduled
   refresh failed: on Android 12 an app may not start a foreground service from the background unless
@@ -130,7 +149,7 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
   were hidden and a tap on “Undo” turned the page instead. They now sit just above that strip, in
   whichever pane they belong to.
 
-### UI & theming
+#### UI & theming
 
 - **Pressable rows are outlined pills** on the 白い熊 記事 UI screen, following the shared
   black-and-yellow rule for settings pages: a row that does something when tapped is a full-width
@@ -141,11 +160,13 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
 
 ---
 
-## 白い熊 記事 1.1.35+007 — 2026-11-01
+## 1.1.35+007 — 2026-11-01
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 
-### Renamed: 白い熊 Handy RSS → 白い熊 記事
+### 白い熊 記事
+
+#### Renamed: 白い熊 Handy RSS → 白い熊 記事
 
 - **New name and package.** The app is now **白い熊 記事**, package `shiroikuma.kiji`, and the repository
   is `ShiroiKuma0/shiroikuma-kiji`. Because the package id changed, it installs as a new app beside
@@ -158,7 +179,7 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
   that addressed the old package has to be pointed at `shiroikuma.kiji`.
 - **Stale crash reports no longer travel in backups.**
 
-### Black-and-yellow everywhere
+#### Black-and-yellow everywhere
 
 - **Wait strips** (Exporting to file, Importing, Download image, the feed-search “Loading…”) were a
   grey Android slab with grey text. They are now the app’s black box with a yellow border and yellow
@@ -170,11 +191,13 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
 
 ---
 
-## 白い熊 Handy RSS 1.1.35+003 — 2026-11-01
+## 1.1.35+003 — 2026-11-01
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 
-### Fixes & behavior
+### 白い熊 記事
+
+#### Fixes & behavior
 
 - **Memory leak in the reading view fixed.** Each article page subscribed to app-wide link-status
   updates and unsubscribed only when it was swiped out of the pager. The pages still open when you
@@ -186,11 +209,13 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
 
 ---
 
-## 白い熊 Handy RSS 1.1.35+002 — 2026-10-31
+## 1.1.35+002 — 2026-10-31
 
 Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master` tip `3611801b`.
 
-### Fixes & behavior
+### 白い熊 記事
+
+#### Fixes & behavior
 
 - **Memory leak on fold and unfold fixed.** The article list’s status bar subscribed to the app-wide
   refresh-status updates and never unsubscribed. It held on to the list’s views, so every time the
@@ -202,14 +227,14 @@ Built on upstream **`1.1.35`** (versionCode 372), the untagged `upstream/master`
 
 ---
 
-## 白い熊 Handy RSS 1.1.35+001 — 2026-10-31
+## 1.1.35+001 — 2026-10-31
 
 Built on upstream **`1.1.35`** (versionCode 372) — the untagged `upstream/master` tip `3611801b`
 (2026-10-12). Upstream moved from `1.1.6` to `1.1.35` on master without tagging a release; per this
 fork's rule of always following the latest untagged version, the base is adopted and the build counter
 starts again at `+001`. All fork features carry over unchanged.
 
-### New from upstream
+### Upstream Handy News Reader 8ed995eb..3611801b (1.1.6 → 1.1.35)
 
 - **One shared HTTP connection for all feeds** (new Advanced setting, on by default) — a bounded
   connection pool replaces a new client per request, which leaked sockets and could crash long refresh
@@ -233,7 +258,7 @@ starts again at `+001`. All fork features carry over unchanged.
 - The feed-filter edit dialog scrolls; the landscape control panel has a reload button; brightness
   gestures change brightness exponentially.
 
-### Fork work carried across
+### 白い熊 記事
 
 - The Mafra paywall bypass (Googlebot user agent for lidovky.cz, idnes.cz, expres.cz and
   antiyoutuber.cz) now rides on upstream's shared HTTP connection.
@@ -242,12 +267,14 @@ starts again at `+001`. All fork features carry over unchanged.
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+014 — 2026-10-31
+## 1.1.6+014 — 2026-10-31
 
 Built on upstream **`v1.1.6`** (versionCode 341) — same upstream base as `1.1.6+012`, so everything
 here is fork work. (`1.1.6+013` was a test build of the grid dialog alone and is not released.)
 
-### One grid-layout dialog, with a layout per fold state
+### 白い熊 記事
+
+#### One grid-layout dialog, with a layout per fold state
 
 The three grid icons in the article-list top bar — columns, title lines, image height — are now
 **one grid icon** opening **one dialog with all three sliders**: articles per row (1–8), title lines
@@ -265,7 +292,7 @@ A state never adjusted uses the previous single layout, so nothing changes until
 three typed-number fields for these values in Settings → Article list are gone — the dialog is the one
 place to set them. The title-font picker stays its own icon, one font for all states.
 
-### Mark all as read always clears the list
+#### Mark all as read always clears the list
 
 With 「Show read articles」 off, the mark-all-read button (bottom right) sometimes left every card on
 screen; only after going back did the drawer's unread count drop, and only reopening the group showed
@@ -279,12 +306,14 @@ once whatever is running in the background.
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+012 — 2026-10-17
+## 1.1.6+012 — 2026-10-17
 
 Built on upstream **`v1.1.6`** (versionCode 341) — same upstream base as `1.1.6+011`, so everything
 here is fork work.
 
-### A horizontal swipe in the reading view changes the article at once
+### 白い熊 記事
+
+#### A horizontal swipe in the reading view changes the article at once
 
 Swiping left or right on an article whose content was **wider than the screen** — a wide table, an
 image or embed with a fixed width — first panned the article sideways, exposing up to about one and a
@@ -300,12 +329,14 @@ Trade-off: content wider than the screen can no longer be panned sideways; its o
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+011 — 2026-10-03
+## 1.1.6+011 — 2026-10-03
 
 Built on upstream **`v1.1.6`** (versionCode 341) — same upstream base as `1.1.6+010`, so everything
 here is fork work.
 
-### The grid's top row no longer slides off the screen on Back
+### 白い熊 記事
+
+#### The grid's top row no longer slides off the screen on Back
 
 `1.1.6+010` fixed the list jumping elsewhere on return, but left one case wrong. Scroll so that the
 article you are about to read sits in the **top row** of the grid, open one that is **not the first
@@ -334,12 +365,14 @@ that card's own old height instead of being pushed flush to the top of the scree
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+010 — 2026-09-29
+## 1.1.6+010 — 2026-09-29
 
 Built on upstream **`v1.1.6`** (versionCode 341) — same upstream base as `1.1.6+008`, so everything
 here is fork work.
 
-### The article list keeps its place when a read article drops out
+### 白い熊 記事
+
+#### The article list keeps its place when a read article drops out
 
 Opening an article from the middle of the grid and pressing Back moved the page. With 「Show read
 articles」 off the article leaves the cursor on the way back, and the list returned somewhere other
@@ -364,7 +397,7 @@ carries its pixel offset, a fallback sat lower down the screen and goes flush to
 **The articles above the one that vanished do not move.** The ones below it close up by one card,
 which is simply what removing an item from a grid means.
 
-### Why this does not use `setSelectionFromTop`
+#### Why this does not use `setSelectionFromTop`
 
 Worth recording, because it is the obvious call and it is a trap here. `fragment_entry_list.xml`
 declares a **`GridView`**, and row layout is that same `GridView` with `setNumColumns(1)` — so both
@@ -383,7 +416,7 @@ the offset depends on.
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+008 — 2026-09-11
+## 1.1.6+008 — 2026-09-11
 
 Built on upstream **`v1.1.6`** (versionCode 341) — same upstream base as `1.1.6+007`, so everything
 here is fork work.
@@ -392,7 +425,9 @@ A restore onto a new phone came up with feeds that refreshed but showed **no thu
 feed's own settings — 「Show full article」, 「Auto images load」 — sitting at their zero default.
 This release fixes the two causes, both in the OPML export/import.
 
-### Why a restored feed lost its settings — and its articles
+### 白い熊 記事
+
+#### Why a restored feed lost its settings — and its articles
 - The backup ZIP holds two OPML documents: `feeds.opml` (Thunderbird-native — URL, title, group,
   nothing more) and `articles.backup` (the same feeds **with** their settings, filters and entries),
   written in that order. Import replays the archive in file order, so `feeds.opml` created every
@@ -403,7 +438,7 @@ This release fixes the two causes, both in the OPML export/import.
 - A feed whose edit form was never saved keeps 「Auto images load」 as NULL, which every runtime read
   treats as **on** — but the backup wrote that NULL out as `false`.
 
-### Export: the settings ride on both documents
+#### Export: the settings ride on both documents
 - The per-feed settings (retrieve full text, show text in list, auto-refresh, image auto-load,
   options, fetch mode) are now written into **`feeds.opml` as well**, so even a Feeds-only restore
   carries them. Thunderbird ignores attributes it does not know; the file imports there exactly as
@@ -411,7 +446,7 @@ This release fixes the two causes, both in the OPML export/import.
 - A NULL 「Auto images load」 is written as `true` — the file now says what the app does.
 - Last-update stamps and priority stay in `articles.backup` only.
 
-### Import: merge into what is already there
+#### Import: merge into what is already there
 - A feed that already exists is **merged, not skipped**: the settings the outline states are
   applied by update, and its filters and entries go in. Absent attributes leave the column alone,
   so an attribute-less OPML (Thunderbird's own export, an older `feeds.opml`) never zeroes a
@@ -427,7 +462,7 @@ This release fixes the two causes, both in the OPML export/import.
 - Label-to-article rows whose article never made it in are no longer inserted with an empty
   article reference.
 
-### Restoring an existing backup
+#### Restoring an existing backup
 - A ZIP taken **before** this release restores every feed whose settings had been saved explicitly
   (their flags were written as `true`), plus the articles and filters that were being dropped; only
   feeds whose 「Auto images load」 had never been saved still need that box ticked by hand. A fresh
@@ -435,14 +470,16 @@ This release fixes the two causes, both in the OPML export/import.
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+007 — 2026-09-05
+## 1.1.6+007 — 2026-09-05
 
 Built on upstream **`v1.1.6`** (versionCode 341) — same upstream base as `1.1.6+006`, so everything
 here is fork work.
 
 A small, sharp follow-up to the `1.1.6+006` automation release.
 
-### A failed backup row now offers the repair — but only when the repair works
+### 白い熊 記事
+
+#### A failed backup row now offers the repair — but only when the repair works
 - When a backup is triggered while this app is cold, Android can refuse the foreground-service start
   outright. That failure was already caught and reported rather than crashing; what is new is that
   it now reports **which kind** of refusal it was, using a key the backup app matches to put a
@@ -462,7 +499,7 @@ A small, sharp follow-up to the `1.1.6+006` automation release.
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+006 — 2026-09-04
+## 1.1.6+006 — 2026-09-04
 
 Built on upstream **`v1.1.6`** (versionCode 341) — the same upstream base as `1.1.6+003`, so
 everything here is fork work.
@@ -472,7 +509,9 @@ The 保存復元 backup contract moved to **v2**. The case it now has to serve i
 anything — so the gate that used to depend on a pasted secret had to stop depending on one, and the
 app gained a second door that hands its whole archive to a caller the system can identify.
 
-### The gate opens by default
+### 白い熊 記事
+
+#### The gate opens by default
 - **Automation export is now ON out of the box**, and the authorization token became an **opt-in**
   under a new 「Use authorization token?」 switch. There is nothing to turn on and nothing to paste
   for this app to answer the backup batch. The master switch stays, because it is the only way to
@@ -488,7 +527,7 @@ app gained a second door that hands its whole archive to a caller the system can
 - The new preference joins the other two in the export-exclusion list, so it can never ride inside
   a backup.
 
-### Back up the app itself, data and all
+#### Back up the app itself, data and all
 - **A new data door** lets a companion app ask for the complete archive and hand it back on a wiped
   phone, so the app can be restored with its feeds, articles, downloaded text, images and settings
   rather than reinstalled empty.
@@ -506,7 +545,7 @@ app gained a second door that hands its whole archive to a caller the system can
 - Both directions run in a foreground service under a wakelock, report the same real-count progress
   as the existing export, and can be cancelled.
 
-### Fixes found while building it
+#### Fixes found while building it
 - **Replies to the app that actually drives the backup batch were being discarded.** The manifest's
   package-visibility list named only the restore app, so `setPackage()` on the reply silently failed
   on Android 11+ — the export ran, wrote correctly, and was never heard of. Both callers are now
@@ -528,7 +567,7 @@ app gained a second door that hands its whole archive to a caller the system can
 - **Progress and replies from the data door carry the correlation id under both names** the family's
   callers read, so neither side needs a special case.
 
-### Notes for other forks on this contract
+#### Notes for other forks on this contract
 - **A large import spools to disk rather than into a byte array.** Reading the whole archive before
   touching anything is the right rule — a partial read would otherwise import half an archive — but
   this app's backup carries its article corpus and roughly 3,700 images, so the bound has to be disk
@@ -538,19 +577,19 @@ app gained a second door that hands its whole archive to a caller the system can
 
 ---
 
-## 白い熊 Handy RSS 1.1.6+003 — 2026-08-17
+## 1.1.6+003 — 2026-08-17
 
 Built on upstream **`v1.1.6`** (versionCode 341). The first release in which the fork sits on a real
 upstream tag again since the master-tip refreshes — `v1.1.6` is also upstream's `master` tip.
 
-### Pulled in from upstream v1.1.6
+### Upstream Handy News Reader 9c1c6dd4..8ed995eb (v1.1.6)
 - **Screen keep-on duration** — a new setting that holds the display awake for a chosen interval while reading.
 - **Full-width images now only in books** (FB2/EPUB) rather than in every article.
 - **A wakelock over long operations** — refresh, import, delete-old and full-text loads no longer stall when the CPU dozes.
 - **FB2 footnote extraction fixed.**
 - 45 translation updates across ~20 locales.
 
-### Fork changes in this release
+### 白い熊 記事
 - **Build numbers are zero-padded to three digits** (`1.1.6+003`), so APKs and release tags sort in
   build order instead of `+10` landing before `+3`. Previously published unpadded tags are left as they are.
 - **`gradlew` executable bit restored** — upstream shipped it non-executable as fallout of a repo-wide
