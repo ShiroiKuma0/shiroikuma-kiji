@@ -119,3 +119,6 @@ dependencies {
 //repositories {
 //    mavenCentral()
 //}
+
+// 白い熊 記事: the fork's version name, version code and signing.
+apply from: 'fork-version.gradle'
