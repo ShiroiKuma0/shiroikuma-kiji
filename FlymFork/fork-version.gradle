@@ -1,0 +1,59 @@
+// 白い熊 記事 — the fork's version and signing, kept out of upstream's build.gradle so that its
+// version block stays byte-identical to upstream's and never conflicts in a rebase.
+//
+//   versionName = <upstream versionName>+<base date>.<HH-MM>.g<sha8>+<BUILD_NUMBER, 3 digits>
+//   versionCode = FORK_VERSION_CODE (root gradle.properties; a plain number, raised by every build)
+//
+// The pin names the upstream commit `custom` is rebased on: the merge-base of HEAD and
+// upstream/master, with its committer time in UTC. Signing is read from the gitignored
+// keystore.properties at the repository root; without that file the release APK is unsigned.
+
+def forkGit = { String... args ->
+    def out = new ByteArrayOutputStream()
+    def result = exec {
+        workingDir rootDir
+        commandLine(['git'] + args.toList())
+        standardOutput = out
+        ignoreExitValue = true
+    }
+    result.exitValue == 0 ? out.toString('UTF-8').trim() : ''
+}
+
+def forkBase = forkGit('merge-base', 'HEAD', 'upstream/master')
+if (!forkBase) {
+    forkBase = forkGit('merge-base', 'HEAD', 'master')
+}
+if (!forkBase) {
+    throw new GradleException('白い熊 記事: no upstream base found (git merge-base HEAD upstream/master) — the version cannot be pinned')
+}
+def forkBaseEpoch = forkGit('show', '-s', '--format=%ct', forkBase) as long
+def forkPinDate = new Date(forkBaseEpoch * 1000L).format('yyyy-MM-dd.HH-mm', TimeZone.getTimeZone('UTC'))
+def forkPin = "${forkPinDate}.g${forkBase.substring(0, 8)}"
+def forkBuildNumber = String.format('%03d', (project.property('BUILD_NUMBER') as String).trim() as int)
+
+android {
+    defaultConfig {
+        versionName "${versionName}+${forkPin}+${forkBuildNumber}"
+        versionCode((project.property('FORK_VERSION_CODE') as String).trim() as int)
+    }
+}
+
+def forkKeystoreFile = rootProject.file('keystore.properties')
+if (forkKeystoreFile.exists()) {
+    def forkKeystore = new Properties()
+    forkKeystoreFile.withInputStream { forkKeystore.load(it) }
+    android.signingConfigs.release {
+        storeFile file(forkKeystore['storeFile'])
+        storePassword forkKeystore['storePassword']
+        keyAlias forkKeystore['keyAlias']
+        keyPassword forkKeystore['keyPassword']
+    }
+}
+
+// build-fork.sh reads the version from here instead of computing it a second time.
+tasks.register('printForkVersion') {
+    doLast {
+        println "FORK_VERSION_NAME=${android.defaultConfig.versionName}"
+        println "FORK_VERSION_CODE=${android.defaultConfig.versionCode}"
+    }
+}

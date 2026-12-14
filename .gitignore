@@ -61,3 +61,8 @@ kxkb/*.*~
 # Claude Code — transient session files (if Claude Code ever drops them in-tree)
 .claude/sessions/
 .claude/.cache/
+
+# Signing — read by fork-version.gradle; never tracked
+keystore.properties
+# Notes only a chat reads
+.scratch/
