@@ -11,7 +11,7 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.37+2026-12-13.16-36.g50464e8f+000 — 2026-12-14
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
 
