@@ -99,16 +99,18 @@ public class EditFeedListFragment extends ListFragment {
         mListView = rootView.findViewById(android.R.id.list);
         mListView.setFastScrollEnabled(true);
         mListView.setOnGroupClickListener((parent, v, groupPosition, id) -> {
-            long feedID = mListView.getItemIdAtPosition( groupPosition );
-            if ( isGroup( feedID ) ) {
+            // 白い熊: the row's own id decides (the flat position is not the group position once a
+            // group above is expanded). A real group expands or collapses; a feed at the root
+            // opens its edit screen, or joins the selection while one is being made.
+            if (v.findViewById(R.id.indicator).getVisibility() == View.VISIBLE) {
                 mAdapter.clearSelectedIDs();
-                if (v.findViewById(R.id.indicator).getVisibility() != View.VISIBLE) { // This is no a real group
-                    startActivity(new Intent(Intent.ACTION_EDIT).setData(FeedColumns.CONTENT_URI(id)));
-                    return true;
-                }
-            } else
-                mAdapter.addOrRemoveIdToSelected( feedID );
-            return false;
+                return false;
+            }
+            if ( mAdapter.hasSelectedIDs() )
+                mAdapter.addOrRemoveIdToSelected( id );
+            else
+                startActivity(new Intent(Intent.ACTION_EDIT).setData(FeedColumns.CONTENT_URI(id)));
+            return true;
         });
         mListView.setOnChildClickListener((expandableListView, view, groupPosition, childPosition, l) -> {
             if ( mAdapter.hasSelectedIDs() ) {
@@ -116,7 +118,8 @@ public class EditFeedListFragment extends ListFragment {
                         ExpandableListView.getPackedPositionForChild(groupPosition, childPosition));
                 long feedID = mListView.getItemIdAtPosition(flatPosition);
                 mAdapter.addOrRemoveIdToSelected( feedID );
-            }
+            } else // 白い熊: a tap on a feed opens its edit screen
+                startActivity(new Intent(Intent.ACTION_EDIT).setData(FeedColumns.CONTENT_URI(l)));
             return true;
         });
         mListView.setOnItemLongClickListener((parent, view, position, id) -> {

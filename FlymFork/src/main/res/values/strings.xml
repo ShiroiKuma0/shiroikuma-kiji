@@ -844,4 +844,14 @@
     <string name="settings_font_row_size">size</string>
     <string name="request_jpeg">Request pictures as JPEG</string>
     <string name="request_jpeg_summary">Asks image servers that take the format in the address (fm=png, as Deník N’s does) for a much smaller JPEG, so large pictures and thumbnails download.</string>
+    <string name="feed_inactive">Inactive</string>
+    <string name="feed_inactive_summary">The feed stays in the list with its settings and articles, but is no longer updated — not by the automatic refresh, nor by refreshing everything or its group. Refreshing this feed alone still works.</string>
+    <string name="feed_inactive_mark">%s — inactive</string>
+    <string name="menu_search_next">Next match</string>
+    <string name="menu_search_previous">Previous match</string>
+    <string name="settings_language">Language</string>
+    <string name="setting_convert_xml_symbols_before_parsing">Convert XML symbols before parsing</string>
+    <string name="group_hidden">Hidden</string>
+    <string name="group_hidden_summary">The group and its feeds leave the side menu. They stay here on the Feeds screen, keep their articles and go on being updated.</string>
+    <string name="group_hidden_mark">%s — hidden</string>
 </resources>

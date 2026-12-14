@@ -15,6 +15,21 @@ starts again at `+000` on every new upstream commit.
 
 ### 白い熊 記事
 
+- **A feed can be set inactive.** “Edit a feed” has a new switch “Inactive”: the feed stays in the
+  list with its settings and articles, but is no longer updated — not by the automatic refresh, nor
+  by refreshing everything or its group. Refreshing that one feed by hand still works. The switch
+  travels with the OPML and state exports.
+- **The Feeds screen and the drawer show which feeds are inactive**: the row is dimmed and reads
+  “<name> — inactive”.
+- **A group can be hidden.** The group’s edit dialog (long press on the group in the Feeds screen,
+  then the pencil) has a new switch “Hidden”: the group and its feeds leave the side menu, but stay
+  in the Feeds screen — dimmed, “<name> — hidden” — keep their articles and go on being updated.
+- **A tap on a feed in the Feeds screen opens its edit screen.** Until now a tap did nothing (or, on
+  a feed outside every group, selected it), and editing needed a long press and the pencil. While a
+  selection is being made, a tap still adds the feed to it.
+- **Japanese translation.** The whole app is translated into Japanese, upstream’s texts included.
+  The four texts that were written straight into a menu and the settings (“Language”, “Convert XML
+  symbols before parsing”, the two search arrows) are translatable now; “Previuos” is spelled right.
 - **The version names its upstream commit.** `1.1.35+2026-10-12.09-39.g3611801b+033` instead of
   `1.1.35+033`: upstream’s `1.1.35` stands still for months, the pin says which commit of it the
   build contains. The version code is now a plain running number (`3720033`, one higher with every

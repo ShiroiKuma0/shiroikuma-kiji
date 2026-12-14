@@ -1,5 +1,10 @@
 package ru.yanus171.feedexfork.fragment;
 
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import ru.yanus171.feedexfork.utils.GroupHidden;
+import ru.yanus171.feedexfork.utils.UiUtils;
 import static ru.yanus171.feedexfork.provider.FeedDataContentProvider.getFeedTitle;
 
 import android.app.AlertDialog;
@@ -86,9 +91,27 @@ class GroupActionModeCallBack implements ActionMode.Callback {
         final EditText input = new EditText(mFragment.getActivity());
         input.setSingleLine(true);
         input.setText(getFeedTitle( groupId ));
+        // 白い熊: the group's "Hidden" switch sits under its name.
+        final CheckBox hidden = new CheckBox(mFragment.getActivity());
+        hidden.setText(R.string.group_hidden);
+        hidden.setTextColor(mFragment.getResources().getColor(R.color.menu_pref_fg));
+        hidden.setChecked(GroupHidden.isOn(groupId));
+        final TextView hiddenSummary = new TextView(mFragment.getActivity());
+        hiddenSummary.setText(R.string.group_hidden_summary);
+        hiddenSummary.setTextColor(mFragment.getResources().getColor(R.color.menu_pref_fg));
+        hiddenSummary.setAlpha(0.7f);
+        hiddenSummary.setTextSize(13);
+        final LinearLayout box = new LinearLayout(mFragment.getActivity());
+        box.setOrientation(LinearLayout.VERTICAL);
+        final int pad = UiUtils.dpToPixel(16);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+        box.addView(hidden);
+        box.addView(hiddenSummary);
+        hiddenSummary.setPadding(UiUtils.dpToPixel(32), 0, 0, 0);
         Theme.TintDialog( new AlertDialog.Builder(mFragment.getActivity())
                 .setTitle(R.string.edit_group_title)
-                .setView(input)
+                .setView(box)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> new Thread() {
                     @Override
                     public void run() {
@@ -99,6 +122,7 @@ class GroupActionModeCallBack implements ActionMode.Callback {
                             values.put(FeedData.FeedColumns.NAME, groupName);
                             cr.update(FeedData.FeedColumns.CONTENT_URI(groupId), values, null, null);
                         }
+                        GroupHidden.set(groupId, hidden.isChecked());
                     }
                 }.start()).setNegativeButton(android.R.string.cancel, null).show() );
     }

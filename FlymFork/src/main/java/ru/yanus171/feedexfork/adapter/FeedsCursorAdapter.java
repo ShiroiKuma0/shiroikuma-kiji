@@ -33,6 +33,8 @@ import android.widget.TextView;
 
 import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.provider.FeedData.FeedColumns;
+import ru.yanus171.feedexfork.utils.FeedInactive;
+import ru.yanus171.feedexfork.utils.GroupHidden;
 import ru.yanus171.feedexfork.utils.Theme;
 import ru.yanus171.feedexfork.utils.UiUtils;
 
@@ -49,6 +51,7 @@ public class FeedsCursorAdapter extends CursorLoaderExpandableListAdapter {
     private int mIdPos = -1;
     private int mLinkPos = -1;
     private int mIconUrlPos = -1;
+    private int mOptionsPos = -1;
     private HashSet<Long> mSelectedIDs = new HashSet<>();
 
     public FeedsCursorAdapter(Activity activity, Uri groupUri) {
@@ -74,7 +77,12 @@ public class FeedsCursorAdapter extends CursorLoaderExpandableListAdapter {
             textView.setCompoundDrawablesWithIntrinsicBounds( R.mipmap.ic_launcher, 0, 0, 0);
         }
 
-        textView.setText((cursor.isNull(mNamePos) ? cursor.getString(mLinkPos) : cursor.getString(mNamePos)));
+        final String name = cursor.isNull(mNamePos) ? cursor.getString(mLinkPos) : cursor.getString(mNamePos);
+        // 白い熊: an inactive feed stays in the list, dimmed and named as such.
+        final boolean inactive = mOptionsPos != -1 && !cursor.isNull(mOptionsPos)
+                && FeedInactive.isOn(cursor.getString(mOptionsPos));
+        textView.setText(inactive ? context.getString(R.string.feed_inactive_mark, name) : name);
+        textView.setAlpha(inactive ? FeedInactive.DIM_ALPHA : 1f);
         long feedID = cursor.getLong(mIdPos);
         view.setBackgroundColor( isItemSelected( feedID ) ? Theme.GetToolBarColorInt() : Color.TRANSPARENT );
     }
@@ -94,9 +102,14 @@ public class FeedsCursorAdapter extends CursorLoaderExpandableListAdapter {
 
             TextView textView = view.findViewById(android.R.id.text1);
             textView.setEnabled(true);
-            textView.setText(cursor.getString(mNamePos));
+            // 白い熊: a hidden group stays here, dimmed and named as such (a recycled row may also
+            // come from an inactive feed, so the alpha is always set).
+            final boolean hidden = mOptionsPos != -1 && !cursor.isNull(mOptionsPos)
+                    && GroupHidden.isOn(cursor.getString(mOptionsPos));
+            textView.setAlpha(hidden ? FeedInactive.DIM_ALPHA : 1f);
+            final String groupName = hidden ? context.getString(R.string.group_hidden_mark, cursor.getString(mNamePos)) : cursor.getString(mNamePos);
             textView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
-            textView.setText(cursor.getString(mNamePos));
+            textView.setText(groupName);
 
             if (isExpanded)
                 indicatorImage.setImageResource(R.drawable.ic_group_expanded_gray);
@@ -139,6 +152,7 @@ public class FeedsCursorAdapter extends CursorLoaderExpandableListAdapter {
             mIdPos = cursor.getColumnIndex(FeedColumns._ID);
             mLinkPos = cursor.getColumnIndex(FeedColumns.URL);
             mIconUrlPos = cursor.getColumnIndex(FeedColumns.ICON_URL);
+            mOptionsPos = cursor.getColumnIndex(FeedColumns.OPTIONS);
         }
     }
     public long getSelectedFeedId() {

@@ -181,6 +181,7 @@ import ru.yanus171.feedexfork.provider.FeedData.EntryColumns;
 import ru.yanus171.feedexfork.provider.FeedData.FeedColumns;
 import ru.yanus171.feedexfork.provider.FeedData.TaskColumns;
 import ru.yanus171.feedexfork.utils.FeedImageFormat;
+import ru.yanus171.feedexfork.utils.FeedInactive;
 import ru.yanus171.feedexfork.utils.ArticleTextExtractor;
 import ru.yanus171.feedexfork.utils.Connection;
 import ru.yanus171.feedexfork.utils.DebugApp;
@@ -797,6 +798,10 @@ public class FetcherService extends IntentService {
                     cr.query(FeedColumns.FEEDS_FOR_GROUPS_CONTENT_URI(groupID), projection, null, null, null) :
                     cr.query(FeedColumns.CONTENT_URI, projection, where, null, null) ) {
                     while (cursor.moveToNext()) {
+                        // 白い熊: an inactive feed is skipped by every refresh of more than one feed.
+                        final int optionsPos = cursor.getColumnIndex(FeedColumns.OPTIONS);
+                        if (FeedInactive.isOn(cursor.isNull(optionsPos) ? null : cursor.getString(optionsPos)))
+                            continue;
                         if (isFromAutoRefresh) {
                             final JSONObject jsonOptions = getJsonObject(cursor);
                             int pos = cursor.getColumnIndex(FeedColumns.LAST_UPDATE);

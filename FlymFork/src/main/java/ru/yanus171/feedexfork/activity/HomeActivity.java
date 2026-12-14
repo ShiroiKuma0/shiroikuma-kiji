@@ -104,6 +104,7 @@ import ru.yanus171.feedexfork.provider.FeedData.EntryColumns;
 import ru.yanus171.feedexfork.provider.FeedData.FeedColumns;
 import ru.yanus171.feedexfork.service.AutoWorker;
 import ru.yanus171.feedexfork.service.FetcherService;
+import ru.yanus171.feedexfork.utils.GroupHidden;
 import ru.yanus171.feedexfork.utils.Dog;
 import ru.yanus171.feedexfork.utils.EntryUrlVoc;
 import ru.yanus171.feedexfork.utils.PrefUtils;
@@ -469,7 +470,8 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
                                 FeedColumns.GROUP_ID + "=0" + DB_OR +
                                 FeedColumns.GROUP_ID + " IN (SELECT " + FeedColumns._ID +
                                 " FROM " + FeedColumns.TABLE_NAME +
-                                " WHERE " + IS_GROUP_EXPANDED + DB_IS_TRUE + "))" + FeedData.getWhereNotExternal(),
+                                " WHERE " + IS_GROUP_EXPANDED + DB_IS_TRUE + "))" + FeedData.getWhereNotExternal()
+                                + GroupHidden.WHERE_NOT_HIDDEN, // 白い熊: hidden groups leave the drawer
                         null,
                         null);
         //cursorLoader.setUpdateThrottle(Constants.UPDATE_THROTTLE_DELAY);

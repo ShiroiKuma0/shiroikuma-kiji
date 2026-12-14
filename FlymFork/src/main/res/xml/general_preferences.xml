@@ -25,7 +25,7 @@
         android:entryValues="@array/languageValueList"
         android:key="language"
         android:icon="@drawable/prefs_language"
-        android:title="Language" />
+        android:title="@string/settings_language" />
 
     <PreferenceScreen
         android:layout="@layout/preference_items"
@@ -1211,7 +1211,7 @@
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="setting_convert_xml_symbols_before_parsing"
-            android:title="Convert xml symbols before parsing"/>
+            android:title="@string/setting_convert_xml_symbols_before_parsing"/>
 
         <PreferenceCategory
             android:layout="@layout/preference_category"
