@@ -9,7 +9,7 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.35+2026-10-12.09-39.g3611801b+036`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+000`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
@@ -30,8 +30,13 @@ A personal, rebranded Android RSS reader — a fork of
 - **Fully configurable per-surface fonts** — independent font family, weight, and size for the article
   title, the in-list text, the feed/category drawer, and the reading view's body & headings — using
   bundled fonts or your own font files.
-- **Black / yellow chrome theme** — a high-contrast dark theme applied to every surface (window, toolbar,
-  drawer, menus, dialogs, action icons), with user-customizable chrome and article-content colors.
+- **Black and yellow, every colour yours** — the whole app is black with pure yellow, and nothing is
+  pinned: 73 colour roles — each kind of text, frame, ground, icon and switch state — are set one by
+  one, each in the section of the thing it colours, with a reset per colour and for all. Every button
+  is an outlined pill, every check box of the settings an outlined switch.
+- **A UI page you can find your way in** — the 白い熊 記事 UI page folds into sixteen sections under a
+  chip index you can drag into your own order, with a search field that finds any setting in every
+  language at once, an “About this app” block, and the app language as its first section.
 - **Menus you can read at a glance** — every action row of the ⋮ overflow, its submenus and the
   long-press menus (link, image, article, label) is an outlined pill with its icon inside, coloured by
   what it does: green to load or reload, blue to mark, star or label, orange to share or export,
@@ -93,9 +98,9 @@ A personal, rebranded Android RSS reader — a fork of
   `media:thumbnail`, `media:content` or an image enclosure get it, and a per-feed **Request pictures
   as JPEG** switch fetches huge PNG pictures (Deník N) as small JPEGs so they download.
 - **Tracks upstream** — regularly rebased onto the latest Handy News Reader development, taking
-  untagged `master` bumps too rather than waiting for a release. Currently on **`1.1.35`** (untagged
-  master), which brings one shared HTTP connection for all feeds, refreshes that can no longer stall,
-  steadier unread counts, images loading on article open, and drawing around the camera cutout — on
+  untagged `master` bumps too rather than waiting for a release. Currently on **`1.1.37`** (untagged
+  master), which brings a reading position that survives a rotation paragraph by paragraph, an
+  invisible WebView that gets past bot walls, and dated automatic backups — on
   top of earlier pickups like the screen keep-on duration, feed multiselect delete and the newest jsoup.
 
 ## Install
