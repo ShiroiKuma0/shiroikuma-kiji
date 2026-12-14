@@ -344,6 +344,11 @@
             android:label="@string/tag_list"
             android:theme="@style/Theme.HandyRss.LabelList"
             android:launchMode="singleTask" />
+        <!-- 白い熊: the 白い熊 記事 UI page -->
+        <activity
+            android:name=".sk.SkUiActivity"
+            android:label="@string/settings_category_fonts"
+            android:windowSoftInputMode="adjustPan|stateHidden" />
         <activity
             android:name=".activity.GeneralPrefsActivity"
             android:label="@string/menu_settings"

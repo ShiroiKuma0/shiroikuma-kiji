@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: the strings of the 白い熊 記事 UI page (sk/SkUiFragment). -->
+<resources>
+    <string name="sk_ui_app_settings">App settings</string>
+    <string name="sk_ui_app_settings_desc">The app’s own settings: feeds, refreshing, reading, notifications.</string>
+    <string name="sk_ui_search_hint">Search this page</string>
+    <string name="sk_ui_search_clear">Clear the search</string>
+    <string name="sk_ui_search_none">Nothing on this page matches.</string>
+    <string name="sk_sec_language">App language</string>
+    <string name="sk_sec_foundation">Foundation</string>
+    <string name="sk_sec_text">Text</string>
+    <string name="sk_sec_buttons">Buttons</string>
+    <string name="sk_sec_dialogs">Dialogs</string>
+    <string name="sk_sec_switches">Switches and marks</string>
+    <string name="sk_sec_menus">Menus</string>
+    <string name="sk_sec_lists">Lists</string>
+    <string name="sk_sec_bars">Bars and the left toolbar</string>
+    <string name="sk_sec_pages">Settings pages</string>
+    <string name="sk_sec_toasts">Toasts</string>
+    <string name="sk_sec_secicons">Section icons</string>
+    <string name="sk_sec_maintenance">Maintenance</string>
+    <string name="sk_sub_colours">Colours</string>
+    <string name="sk_lang_row">Language: %s</string>
+    <string name="sk_lang_desc">Applies to this app only.</string>
+    <string name="sk_lang_system">System default</string>
+    <string name="sk_colour_default">Default</string>
+    <string name="sk_colour_is_default">default</string>
+    <string name="sk_reset_order">Reset section order</string>
+    <string name="sk_reset_order_desc">Puts the sections of this page back in their original order.</string>
+    <string name="sk_reset_order_done">The section order was reset.</string>
+    <string name="sk_reset_colours">Reset all colours</string>
+    <string name="sk_reset_colours_desc">Every colour of this page goes back to its default.</string>
+    <string name="sk_reset_colours_ask">Reset every colour to its default?</string>
+    <string name="sk_reset_colours_done">All colours were reset.</string>
+    <string name="sk_reset">Reset</string>
+    <string name="sk_about_package">Package</string>
+    <string name="sk_about_version">Version</string>
+    <string name="sk_about_version_code">Version code</string>
+    <string name="sk_about_upstream_version">Upstream version</string>
+    <string name="sk_about_upstream_commit">Upstream commit</string>
+    <string name="sk_about_commit_value">%1$s of %2$s %3$s UTC</string>
+    <string name="sk_about_build">Build</string>
+    <string name="sk_about_first_installed">First installed</string>
+    <string name="sk_about_this_installed">This version installed</string>
+    <string name="sk_about_running_since">Running since</string>
+    <string name="sk_about_running_for">%1$d d %2$d h %3$d min</string>
+    <string name="sk_about_author">Author</string>
+    <string name="sk_about_based_on">Based on</string>
+    <string name="sk_about_based_on_value">Handy News Reader by yanus171</string>
+    <string name="sk_about_licence">Licence</string>
+    <string name="sk_about_source">Source code on GitHub</string>
+    <string name="sk_about_no_browser">No browser is installed.</string>
+    <string name="sk_about_repo" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-kiji</string>
+    <string name="sk_about_author_value" translatable="false">白い熊</string>
+    <string name="sk_about_licence_value" translatable="false">GPL-3.0-or-later</string>
+    <string name="sk_about_upstream_name" translatable="false">Handy News Reader</string>
+</resources>

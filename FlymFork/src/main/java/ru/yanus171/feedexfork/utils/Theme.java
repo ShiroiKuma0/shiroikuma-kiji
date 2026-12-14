@@ -1,5 +1,7 @@
 package ru.yanus171.feedexfork.utils;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import java.util.HashMap;
 
 import android.annotation.SuppressLint;
@@ -131,7 +133,9 @@ public class Theme {
 				theme.put(LINK_COLOR_BACKGROUND, theme.get( TEXT_COLOR_BACKGROUND ) );
 				theme.put(TEXT_COLOR_READ_BACKGROUND, theme.get( TEXT_COLOR_BACKGROUND ) );
 			}
-			mTheme = PrefUtils.getString( THEME, DARK);
+			// 白い熊 記事 is black-yellow only (白い熊, 2026-12-14): upstream's Light and Dark themes
+			// are no longer selectable, whatever the stored value says.
+			mTheme = BLACK;
 		}
 
 	}
@@ -139,7 +143,7 @@ public class Theme {
 	private static String GetResourceColor( int resID ) {
 		return "#"+Integer.toHexString(ContextCompat.getColor(MainApplication.getContext(), resID )).substring(2);
 	}
-	private static String GetTheme() { return PrefUtils.getString( THEME, DARK ); }
+	private static String GetTheme() { return BLACK; }
 	public static String GetTextColor() {
 		//if ( IsCustom() )
 			return GetColor( TEXT_COLOR, R.string.default_text_color );
@@ -187,19 +191,19 @@ public class Theme {
 	}
 	//-------------------------------------------------------------------
 	public static int GetToolBarColorInt() {
-		return Theme.GetColorInt(TOOL_BAR_COLOR, R.string.default_toolbar_color );
+		return SkRoles.get( SkRole.BAR_GROUND );
 	}
 	//-------------------------------------------------------------------
 	public static String GetToolBarColor() {
-		return Theme.GetColor(TOOL_BAR_COLOR, R.string.default_toolbar_color );
+		return SkRoles.hex( SkRoles.get( SkRole.BAR_GROUND ) );
 	}
 	//-------------------------------------------------------------------
 	public static int GetFeedListColorInt() {
-		return Theme.GetColorInt(FEED_LIST_COLOR, R.color.dark_theme_drawer_background );
+		return SkRoles.get( SkRole.DRAWER_GROUND );
 	}
 	//-------------------------------------------------------------------
 	public static int GetSearchBarColorInt() {
-		return Theme.GetColorInt(SEARCH_BAR_COLOR, R.color.light_theme_search_bar_color );
+		return SkRoles.get( SkRole.SEARCH_BAR );
 	}
 	//-------------------------------------------------------------------
 	@SuppressLint("DefaultLocale")
@@ -220,8 +224,11 @@ public class Theme {
 		return Theme.GetResID(STYLE_THEME );
 	}
 	//-------------------------------------------------------------------
-	public static int GetChromeBgInt() { return Color.parseColor( PrefUtils.getString( CHROME_BG, "#000000" ) ); }
-	public static int GetChromeFgInt() { return Color.parseColor( PrefUtils.getString( CHROME_FG, "#FFFF00" ) ); }
+	// 白い熊: the ground of a chosen row (drawer, feeds screen) — derived from the accent, since
+	// the bar's own ground is black and would not show.
+	public static int GetSelectedRowColorInt() { return SkRoles.alpha( SkRoles.get( SkRole.ACCENT ), 0.22f ); }
+	public static int GetChromeBgInt() { return SkRoles.get( SkRole.WINDOW ); }
+	public static int GetChromeFgInt() { return SkRoles.get( SkRole.BAR_FG ); }
 	public static CharSequence SpanChromeFg( CharSequence text ) {
 		if ( text == null ) return null;
 		SpannableString s = new SpannableString( text );
@@ -241,7 +248,7 @@ public class Theme {
 	}
 	public static void TintDialog( AlertDialog dialog ) {
 		if ( dialog == null ) return;
-		final int fg = GetChromeFgInt();
+		final int fg = SkRoles.get( SkRole.DLG_TEXT );
 		TintDialogWindow( dialog.getWindow() );
 		int[] buttons = { DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL };
 		for ( int which : buttons ) {
@@ -250,11 +257,13 @@ public class Theme {
 		}
 		TextView msg = dialog.findViewById( android.R.id.message );
 		if ( msg != null ) msg.setTextColor( fg );
+		if ( dialog.getWindow() != null )
+			ru.yanus171.feedexfork.sk.SkWidgets.paintTree( dialog.getWindow().getDecorView() );
 		TintDialogTitle( dialog.findViewById( GetAlertTitleId() ) );
 	}
 	public static void TintDialog( androidx.appcompat.app.AlertDialog dialog ) {
 		if ( dialog == null ) return;
-		final int fg = GetChromeFgInt();
+		final int fg = SkRoles.get( SkRole.DLG_TEXT );
 		TintDialogWindow( dialog.getWindow() );
 		int[] buttons = { DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL };
 		for ( int which : buttons ) {
@@ -263,24 +272,31 @@ public class Theme {
 		}
 		TextView msg = dialog.findViewById( android.R.id.message );
 		if ( msg != null ) msg.setTextColor( fg );
+		if ( dialog.getWindow() != null )
+			ru.yanus171.feedexfork.sk.SkWidgets.paintTree( dialog.getWindow().getDecorView() );
 		TintDialogTitle( dialog.findViewById( GetAlertTitleId() ) );
 	}
 	// 白い熊: a dialog button as an outlined pill (black-yellow-theme skill) — never filled; the
 	// positive button is the dialog's main action (3 dp frame, bold), the others 1.25 dp, normal.
 	private static void PillButton( Button b, boolean main ) {
-		final int fg = GetChromeFgInt();
+		Pill( b, main, SkRoles.get( SkRole.DLG_BTN_TEXT ), SkRoles.get( SkRole.DLG_BTN_FRAME ) );
+		PillRoom( b );
+	}
+	// 白い熊: any button as an outlined pill — never filled; main = 3 dp frame and a bold label.
+	public static void Pill( Button b, boolean main, int fg, int frameColor ) {
 		final float density = b.getResources().getDisplayMetrics().density;
 		final float radius = 100 * density;
 		final GradientDrawable frame = new GradientDrawable();
 		frame.setColor( Color.TRANSPARENT );
 		frame.setCornerRadius( radius );
-		frame.setStroke( Math.max( 1, Math.round( ( main ? 3f : 1.25f ) * density ) ), fg );
+		frame.setStroke( Math.max( 1, Math.round( ( main ? 3f : 1.25f ) * density ) ), frameColor );
 		final GradientDrawable mask = new GradientDrawable();
 		mask.setColor( Color.WHITE );
 		mask.setCornerRadius( radius );
 		b.setBackground( new android.graphics.drawable.RippleDrawable(
-				android.content.res.ColorStateList.valueOf( ( fg & 0x00FFFFFF ) | 0x4D000000 ), frame, mask ) );
-		b.setTextColor( fg );
+				android.content.res.ColorStateList.valueOf( SkRoles.ripple( frameColor ) ), frame, mask ) );
+		b.setTextColor( new android.content.res.ColorStateList(
+				new int[][]{ { -android.R.attr.state_enabled }, { } }, new int[]{ SkRoles.disabled( fg ), fg } ) );
 		b.setAllCaps( false );
 		b.setTypeface( b.getTypeface(), main ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL );
 		b.setMinHeight( 0 );
@@ -293,6 +309,9 @@ public class Theme {
 			lp.leftMargin = lp.rightMargin = Math.round( 4 * density );
 			b.setLayoutParams( lp );
 		}
+	}
+	private static void PillRoom( Button b ) {
+		final float density = b.getResources().getDisplayMetrics().density;
 		// The button bar (and the panel around it) clip to their bounds and keep their stock
 		// height, which cut the top and bottom of the frame off. Let the pill draw whole and give
 		// the bar room for it.
@@ -310,21 +329,21 @@ public class Theme {
 	// yellow text, a yellow cursor and selection, for the Settings entry dialogs.
 	public static void StyleEntryField( android.widget.EditText edit ) {
 		if ( edit == null ) return;
-		final int fg = GetChromeFgInt();
+		final int fg = SkRoles.get( SkRole.FIELD_TEXT );
 		final float density = edit.getResources().getDisplayMetrics().density;
 		final GradientDrawable box = new GradientDrawable();
-		box.setColor( GetChromeBgInt() );
+		box.setColor( SkRoles.get( SkRole.FIELD_GROUND ) );
 		box.setCornerRadius( 8 * density );
-		box.setStroke( Math.max( 1, Math.round( 1.25f * density ) ), fg );
+		box.setStroke( Math.max( 1, Math.round( 1.25f * density ) ), SkRoles.get( SkRole.FIELD_FRAME ) );
 		edit.setBackground( box );
 		final int pad = Math.round( 10 * density );
 		edit.setPadding( pad, pad, pad, pad );
 		edit.setTextColor( fg );
-		edit.setHintTextColor( ( fg & 0x00FFFFFF ) | 0x99000000 );
-		edit.setHighlightColor( ( fg & 0x00FFFFFF ) | 0x55000000 );
+		edit.setHintTextColor( SkRoles.get( SkRole.TEXT_HINT ) );
+		edit.setHighlightColor( SkRoles.get( SkRole.SELECTION ) );
 		if ( android.os.Build.VERSION.SDK_INT >= 29 ) {
 			final GradientDrawable cursor = new GradientDrawable();
-			cursor.setColor( fg );
+			cursor.setColor( SkRoles.get( SkRole.CURSOR ) );
 			cursor.setSize( Math.max( 2, Math.round( 2 * density ) ), Math.round( 20 * density ) );
 			edit.setTextCursorDrawable( cursor );
 		}
@@ -334,15 +353,15 @@ public class Theme {
 	}
 	private static void TintDialogTitle( android.view.View titleView ) {
 		if ( titleView instanceof TextView )
-			( (TextView) titleView ).setTextColor( GetChromeFgInt() );
+			( (TextView) titleView ).setTextColor( SkRoles.get( SkRole.DLG_TITLE ) );
 	}
 	private static void TintDialogWindow( android.view.Window window ) {
 		if ( window == null ) return;
 		float density = MainApplication.getContext().getResources().getDisplayMetrics().density;
 		GradientDrawable d = new GradientDrawable();
 		d.setShape( GradientDrawable.RECTANGLE );
-		d.setColor( GetChromeBgInt() );
-		d.setStroke( Math.round( 2 * density ), GetChromeFgInt() );
+		d.setColor( SkRoles.get( SkRole.DLG_GROUND ) );
+		d.setStroke( Math.round( 2 * density ), SkRoles.get( SkRole.DLG_FRAME ) );
 		d.setCornerRadius( 8 * density );
 		window.setBackgroundDrawable( d );
 	}

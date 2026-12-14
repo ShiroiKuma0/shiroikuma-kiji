@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""白い熊 記事 — the one table of colour roles. Generates sk/SkRole.java, values/sk_roles.xml and the
+role strings (English, Japanese). Run from the repository root:  python3 tools/sk_roles.py
+Columns: id, pref key, default, section, icon, English label, Japanese label, colour resource names
+laid over at run time (upstream's own names and our sk_* names)."""
+import re, os
+Y, K = "#FFFF00", "#000000"
+ROLES = [
+ # --- Foundation
+ ("WINDOW",        "chrome_bg",          K,        "foundation", "The app’s ground", "アプリの地色", ["sk_window","black_theme_prefItemBackground","black_theme_prefCategoryBackground","dark_theme_background","dark_theme_prefItemBackground","dark_theme_prefCategoryBackground"]),
+ ("ACCENT",        "sk_accent",          Y,        "foundation", "Accent", "基調色", ["sk_accent","black_theme_color_accent","dark_theme_color_accent"]),
+ ("DIM",           "sk_dim",             "#C8C800","foundation", "Dim gold — descriptions and notes", "くすんだ金色 — 説明と注記", ["sk_dim"]),
+ ("DIVIDER",       "sk_divider",         "#B3B300","foundation", "Dividers", "区切り線", ["sk_divider"]),
+ ("STATUS_BAR",    "sk_status_bar",      K,        "foundation", "Status bar", "ステータスバー", ["sk_status_bar","black_theme_color_primary_dark","dark_theme_color_primary_dark"]),
+ ("NAV_BAR",       "sk_nav_bar",         K,        "foundation", "Navigation bar", "ナビゲーションバー", ["sk_nav_bar"]),
+ # --- Text
+ ("TEXT",          "sk_text",            Y,        "text", "Text", "文字", ["sk_text"]),
+ ("TEXT_SECOND",   "sk_text_second",     Y,        "text", "Secondary text", "補助の文字", ["sk_text_second"]),
+ ("TEXT_HINT",     "sk_text_hint",       "#8C8C00","text", "Hints in empty fields", "入力欄の案内文", ["sk_text_hint"]),
+ ("TEXT_LINK",     "sk_text_link",       Y,        "text", "Links in the app’s own texts", "アプリ内の文章のリンク", ["sk_text_link"]),
+ ("FIELD_TEXT",    "sk_field_text",      Y,        "text", "Text field — text", "入力欄 — 文字", ["sk_field_text"]),
+ ("FIELD_FRAME",   "sk_field_frame",     Y,        "text", "Text field — frame", "入力欄 — 枠", ["sk_field_frame"]),
+ ("FIELD_GROUND",  "sk_field_ground",    K,        "text", "Text field — ground", "入力欄 — 地色", ["sk_field_ground"]),
+ ("CURSOR",        "sk_cursor",          Y,        "text", "Cursor", "カーソル", ["sk_cursor"]),
+ ("SELECTION",     "sk_selection",       "#555500","text", "Selected text", "選択した文字の地色", ["sk_selection"]),
+ # --- Buttons
+ ("BTN_TEXT",      "sk_btn_text",        Y,        "buttons", "Button — label", "ボタン — 文字", ["sk_btn_text"]),
+ ("BTN_FRAME",     "sk_btn_frame",       Y,        "buttons", "Button — frame", "ボタン — 枠", ["sk_btn_frame"]),
+ ("BTN_GROUND",    "sk_btn_ground",      K,        "buttons", "Button — ground", "ボタン — 地色", ["sk_btn_ground"]),
+ ("BTN_ICON",      "sk_btn_icon",        Y,        "buttons", "Icon buttons", "アイコンのボタン", ["sk_btn_icon"]),
+ ("FAB_ICON",      "sk_fab_icon",        Y,        "buttons", "Round button — icon and ring", "丸いボタン — アイコンと輪", ["sk_fab_icon"]),
+ ("FAB_GROUND",    "sk_fab_ground",      K,        "buttons", "Round button — ground", "丸いボタン — 地色", ["sk_fab_ground"]),
+ # --- Dialogs
+ ("DLG_GROUND",    "sk_dlg_ground",      K,        "dialogs", "Dialog — ground", "ダイアログ — 地色", ["sk_dlg_ground"]),
+ ("DLG_FRAME",     "sk_dlg_frame",       Y,        "dialogs", "Dialog — frame", "ダイアログ — 枠", ["sk_dlg_frame"]),
+ ("DLG_TITLE",     "sk_dlg_title",       Y,        "dialogs", "Dialog — title", "ダイアログ — 表題", ["sk_dlg_title"]),
+ ("DLG_TEXT",      "sk_dlg_text",        Y,        "dialogs", "Dialog — text", "ダイアログ — 本文", ["sk_dlg_text"]),
+ ("DLG_BTN_TEXT",  "sk_dlg_btn_text",    Y,        "dialogs", "Dialog button — label", "ダイアログのボタン — 文字", ["sk_dlg_btn_text"]),
+ ("DLG_BTN_FRAME", "sk_dlg_btn_frame",   Y,        "dialogs", "Dialog button — frame", "ダイアログのボタン — 枠", ["sk_dlg_btn_frame"]),
+ # --- Switches
+ ("SWITCH_ON",     "sk_switch_on",       Y,        "switches", "Switch — on", "スイッチ — オン", ["sk_switch_on"]),
+ ("SWITCH_OFF",    "sk_switch_off",      "#8C8C00","switches", "Switch — off", "スイッチ — オフ", ["sk_switch_off"]),
+ ("MARK_ON",       "sk_mark_on",         Y,        "switches", "Selection mark — chosen", "選択の印 — 選択中", ["sk_mark_on"]),
+ ("MARK_OFF",      "sk_mark_off",        "#8C8C00","switches", "Selection mark — not chosen", "選択の印 — 未選択", ["sk_mark_off"]),
+ ("SLIDER",        "sk_slider",          Y,        "switches", "Slider", "スライダー", ["sk_slider"]),
+ # --- Menus
+ ("MENU_GROUND",   "sk_menu_ground",     K,        "menus", "Menu — ground", "メニュー — 地色", ["sk_menu_ground"]),
+ ("MENU_FRAME",    "sk_menu_frame",      Y,        "menus", "Menu — frame", "メニュー — 枠", ["sk_menu_frame"]),
+ ("MENU_LABEL",    "sk_menu_label",      Y,        "menus", "Menu row — label and pill", "メニューの行 — 文字と枠", ["sk_menu_label"]),
+ ("MENU_DIVIDER",  "sk_menu_divider",    "#B3B300","menus", "Menu — group divider", "メニュー — 区切り線", ["sk_menu_divider"]),
+ ("MENU_VIEW",     "sk_menu_view",       Y,        "menus", "Icon: view, open, settings", "アイコン: 表示・開く・設定", ["sk_menu_view"]),
+ ("MENU_CONNECT",  "chrome_menu_connect","#00A550","menus", "Icon: load, refresh, reset", "アイコン: 読み込み・更新・リセット", ["menu_connect"]),
+ ("MENU_MARK",     "chrome_menu_mark",   "#0066FF","menus", "Icon: mark, write", "アイコン: 印を付ける・書く", ["menu_mark"]),
+ ("MENU_CONTACT",  "sk_menu_contact",    "#00B0FF","menus", "Icon: feeds and labels", "アイコン: フィードとラベル", ["sk_menu_contact"]),
+ ("MENU_SHARE",    "chrome_menu_share",  "#FF8000","menus", "Icon: copy, share, export", "アイコン: コピー・共有・書き出し", ["menu_share"]),
+ ("MENU_BLOCK",    "chrome_menu_block",  "#FF3D7F","menus", "Icon: block, hide, cancel", "アイコン: 遮断・隠す・中止", ["menu_block"]),
+ ("DELETE",        "chrome_warning",     "#FF0000","menus", "Delete and warnings", "削除と警告", ["menu_warning"]),
+ # --- Lists
+ ("LIST_TITLE",    "sk_list_title",      Y,        "lists", "Article list — title", "記事一覧 — 表題", ["sk_list_title","dark_theme_color_unread"]),
+ ("LIST_SECOND",   "sk_list_second",     "#C8C800","lists", "Article list — source and date", "記事一覧 — 出典と日付", ["sk_list_second"]),
+ ("LIST_READ",     "sk_list_read",       "#808080","lists", "Article list — read articles", "記事一覧 — 既読の記事", ["sk_list_read","dark_theme_color_read"]),
+ ("LIST_FRAME",    "sk_list_frame",      Y,        "lists", "Article list — card frame", "記事一覧 — カードの枠", ["sk_list_frame"]),
+ ("LIST_ICON",     "sk_list_icon",       Y,        "lists", "Article list — row icons", "記事一覧 — 行のアイコン", ["sk_list_icon"]),
+ ("LIST_DIVIDER",  "sk_list_divider",    "#B3B300","lists", "Lists — divider", "一覧 — 区切り線", ["sk_list_divider"]),
+ ("FEEDS_TEXT",    "sk_feeds_text",      Y,        "lists", "Feeds screen — text", "フィード画面 — 文字", ["sk_feeds_text"]),
+ # --- Bars
+ ("BAR_FG",        "chrome_fg",          Y,        "bars", "Top bar — title and icons", "上部バー — 表題とアイコン", ["sk_bar_fg"]),
+ ("BAR_GROUND",    "sk_bar_ground",      K,        "bars", "Top bar — ground", "上部バー — 地色", ["sk_bar_ground","black_theme_color_primary","dark_theme_color_primary"]),
+ ("SEARCH_BAR",    "sk_search_bar",      K,        "bars", "Search bar — ground", "検索バー — 地色", ["sk_search_bar","black_theme_search_bar_color"]),
+ ("DRAWER_GROUND", "sk_drawer_ground",   K,        "bars", "Side menu — ground", "サイドメニュー — 地色", ["sk_drawer_ground","black_theme_drawer_background","dark_theme_drawer_background"]),
+ ("DRAWER_TEXT",   "sk_drawer_text",     Y,        "bars", "Side menu — text", "サイドメニュー — 文字", ["sk_drawer_text"]),
+ ("DRAWER_COUNT",  "sk_drawer_count",    Y,        "bars", "Side menu — unread counts", "サイドメニュー — 未読数", ["sk_drawer_count"]),
+ ("DRAWER_DIVIDER","sk_drawer_divider",  "#B3B300","bars", "Side menu — divider", "サイドメニュー — 区切り線", ["sk_drawer_divider"]),
+ # --- Settings pages
+ ("SET_HEADING",   "sk_set_heading",     Y,        "pages", "Settings — heading", "設定 — 見出し", ["sk_set_heading"]),
+ ("SET_LABEL",     "sk_set_label",       Y,        "pages", "Settings — row label", "設定 — 行の名前", ["sk_set_label"]),
+ ("SET_VALUE",     "sk_set_value",       Y,        "pages", "Settings — value", "設定 — 値", ["sk_set_value"]),
+ ("SET_PILL",      "sk_set_pill",        Y,        "pages", "Settings — action pill", "設定 — 操作の枠", ["sk_set_pill"]),
+ ("CHIP",          "sk_chip",            Y,        "pages", "Index chip — frame and label", "目次の札 — 枠と文字", ["sk_chip"]),
+ ("FLASH",         "sk_flash",           Y,        "pages", "Flash of a found item", "見つけた項目の点滅", ["sk_flash"]),
+ # --- Toasts
+ ("TOAST_GROUND",  "sk_toast_ground",    K,        "toasts", "Toast — ground", "トースト — 地色", ["sk_toast_ground"]),
+ ("TOAST_FRAME",   "sk_toast_frame",     Y,        "toasts", "Toast — frame", "トースト — 枠", ["sk_toast_frame"]),
+ ("TOAST_TEXT",    "sk_toast_text",      Y,        "toasts", "Toast — text", "トースト — 文字", ["sk_toast_text"]),
+ # --- Section icons
+ ("SEC_BASE",      "sk_sec_base",        Y,        "secicons", "Section icon — the base", "セクションのアイコン — 基本", ["sk_sec_base"]),
+ ("SEC_CONTROLS",  "sk_sec_controls",    "#00A550","secicons", "Section icon — controls", "セクションのアイコン — 操作するもの", ["sk_sec_controls"]),
+ ("SEC_WORDS",     "sk_sec_words",       "#00B0FF","secicons", "Section icon — words", "セクションのアイコン — 言葉", ["sk_sec_words"]),
+ ("SEC_FRAME",     "sk_sec_frame",       "#0066FF","secicons", "Section icon — the frame", "セクションのアイコン — 枠組み", ["sk_sec_frame"]),
+ ("SEC_OUT",       "sk_sec_out",         "#FF8000","secicons", "Section icon — reaching out", "セクションのアイコン — 外とのやり取り", ["sk_sec_out"]),
+ ("SEC_WARN",      "sk_sec_warn",        "#FF0000","secicons", "Section icon — warning", "セクションのアイコン — 警告", ["sk_sec_warn"]),
+ ("SEC_FLASH",     "sk_sec_flash",       "#FF3D7F","secicons", "Section icon — a brief flash", "セクションのアイコン — 一瞬の表示", ["sk_sec_flash"]),
+]
+ROOT = "FlymFork/src/main"
+def java():
+    out = ["// GENERATED by tools/sk_roles.py — do not edit by hand.",
+           "package ru.yanus171.feedexfork.sk;", "", "import ru.yanus171.feedexfork.R;", "",
+           "/** 白い熊: every colour role of the app. The defaults are written here and nowhere else. */",
+           "public enum SkRole {"]
+    for i,(rid,key,dflt,sec,en,ja,res) in enumerate(ROLES):
+        ids = ", ".join("R.color."+r for r in res)
+        out.append('    %s("%s", 0xFF%s, "%s", R.string.sk_role_%s, new int[]{ %s })%s' % (rid,key,dflt[1:],sec,rid.lower(),ids, "," if i<len(ROLES)-1 else ";"))
+    out += ["", "    /** The preference key the colour is stored under, as \"#RRGGBB\". */", "    public final String key;",
+            "    public final int def;", "    /** The section of the UI page the role is set in. */", "    public final String section;",
+            "    public final int label;", "    /** The colour resources the role is laid over at run time. */", "    public final int[] resources;", "",
+            "    SkRole(String key, int def, String section, int label, int[] resources) {",
+            "        this.key = key; this.def = def; this.section = section; this.label = label; this.resources = resources;", "    }", "}", ""]
+    open(ROOT+"/java/ru/yanus171/feedexfork/sk/SkRole.java","w").write("\n".join(out))
+def colours():
+    # Our own role resources: placeholders in the default values/ only — a pink or magenta surface
+    # on the phone means the loader missed it. Upstream's names keep upstream's values.
+    out = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- GENERATED by tools/sk_roles.py — do not edit by hand.",
+           "     Role colour resources. The values are placeholders: the stored roles are laid over them",
+           "     at run time (sk/SkPalette). Keep this file in values/ only. -->", "<resources>"]
+    for rid,key,dflt,sec,en,ja,res in ROLES:
+        for r in res:
+            if r.startswith("sk_"):
+                ground = any(w in r for w in ("ground","window","bar_ground","status_bar","nav_bar","selection","search_bar"))
+                out.append('    <color name="%s">%s</color>' % (r, "#4A0033" if ground else "#FF66CC"))
+    out.append("</resources>"); out.append("")
+    open(ROOT+"/res/values/sk_roles.xml","w").write("\n".join(out))
+def strings():
+    for d,idx in (("values",4),("values-ja",5)):
+        out = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- GENERATED by tools/sk_roles.py — do not edit by hand. -->", "<resources>"]
+        for r in ROLES:
+            out.append('    <string name="sk_role_%s">%s</string>' % (r[0].lower(), r[idx].replace("'", "\\'")))
+        out.append("</resources>"); out.append("")
+        open(ROOT+"/res/%s/sk_role_strings.xml" % d,"w").write("\n".join(out))
+java(); colours(); strings(); print(len(ROLES), "roles")

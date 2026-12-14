@@ -235,8 +235,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
             View settingsBtn = mDrawerLayout.findViewById( R.id.btn_settings_drawer );
             if ( settingsBtn != null )
                 settingsBtn.setOnLongClickListener( v -> {
-                    startActivity( new Intent( this, GeneralPrefsActivity.class )
-                            .putExtra( GeneralPrefsActivity.EXTRA_OPEN_SCREEN, "prefs_ui_screen" ) );
+                    startActivity( new Intent( this, ru.yanus171.feedexfork.sk.SkUiActivity.class ) );
                     return true;
                 } );
         }
@@ -778,8 +777,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
         decor.findViewsWithText( outViews, getString( R.string.drawer_close ), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION );
         for ( View v : outViews )
             v.setOnLongClickListener( view -> {
-                startActivity( new Intent( this, GeneralPrefsActivity.class )
-                        .putExtra( GeneralPrefsActivity.EXTRA_OPEN_SCREEN, "prefs_ui_screen" ) );
+                startActivity( new Intent( this, ru.yanus171.feedexfork.sk.SkUiActivity.class ) );
                 return true;
             } );
     }

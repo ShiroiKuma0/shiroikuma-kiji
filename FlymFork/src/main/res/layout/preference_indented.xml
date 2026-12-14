@@ -15,11 +15,11 @@
         android:orientation="vertical">
         <TextView android:id="@android:id/title"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/menu_pref_fg" android:textSize="16sp"/>
+            android:textColor="@color/sk_set_label" android:textSize="16sp"/>
         <TextView android:id="@android:id/summary"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="2dip"
-            android:textColor="@color/menu_pref_fg_dim" android:textSize="13sp"
+            android:textColor="@color/sk_dim" android:textSize="13sp"
             android:maxLines="6"/>
     </LinearLayout>
 

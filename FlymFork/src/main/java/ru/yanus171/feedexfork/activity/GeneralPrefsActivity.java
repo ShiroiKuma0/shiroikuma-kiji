@@ -84,14 +84,18 @@ public class GeneralPrefsActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         UiUtils.setPreferenceTheme(this);
 
-        setContentView(R.layout.activity_general_prefs);
+        setContentView(contentLayout());
 
         Toolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle(R.string.menu_settings);
+        toolbar.setTitle(titleRes());
         setSupportActionBar(toolbar);
         getSupportActionBar().setBackgroundDrawable( new ColorDrawable(GetToolBarColorInt() ) );
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     }
+
+    // 白い熊: the UI page (sk/SkUiActivity) is this activity with another fragment and title.
+    protected int contentLayout() { return R.layout.activity_general_prefs; }
+    protected int titleRes() { return R.string.menu_settings; }
 
     // -------------------------------------------------------------------------
     @Override

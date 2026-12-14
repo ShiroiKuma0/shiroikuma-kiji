@@ -1,5 +1,7 @@
 package ru.yanus171.feedexfork.utils;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -95,7 +97,7 @@ public class Eximport {
             "display_images", "display_entries_fullscreen", "underline_links",
             "setting_article_text_buttons_layout", "remember_last_entry", "main_font_css_text",
             "custom_css_text", "article_tap_enabled", "volume_buttons_action",
-            "volume_buttons_action_page_in_article_list", "page_up_down_90_pct",
+            "volume_buttons_action_page_in_article_list", "page_scroll_one_line_overlap",
             "disable_tap_actions_when_video", "brightness_gesture_enabled",
             "brightness_programmatic_dim_max", "settings_brightness_read_from_system_period_min",
             "label_setup_by_tap_on_date" ));
@@ -103,6 +105,10 @@ public class Eximport {
     public static int categoryOf(String key) {
         if (key.startsWith("font") || key.equals("fontFamily") || key.equals("fontsize"))
             return CAT_FONTS;
+        // 白い熊: the colour roles (sk/SkRole). The section order and the fold state of the UI page
+        // (sk_ui_*) are not colours: they travel with the other settings.
+        if (key.startsWith("sk_") && !key.startsWith("sk_ui_"))
+            return CAT_COLORS;
         if (COLOR_KEYS.contains(key) || key.startsWith("chrome_") || key.startsWith("quote_") || key.startsWith("subtitle_"))
             return CAT_COLORS;
         if (LIST_KEYS.contains(key) || key.startsWith("list_")
@@ -130,8 +136,8 @@ public class Eximport {
 
     private int dp(int v) { return UiUtils.dpToPixel(v); }
     private float dpf(float v) { return v * mActivity.getResources().getDisplayMetrics().density; }
-    private int fg() { return Theme.GetChromeFgInt(); }
-    private int bg() { return Theme.GetChromeBgInt(); }
+    private int fg() { return SkRoles.get( SkRole.DLG_TEXT ); }
+    private int bg() { return SkRoles.get( SkRole.DLG_GROUND ); }
 
     // ---- entry points ------------------------------------------------------------------------
 

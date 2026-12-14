@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: a control row of the UI page — icon, bold label with its explanation beneath, the
+     control at the right. No colour here: SkRowLayout paints it from the roles. No minimum height,
+     2 dp above and below (black-yellow-theme "Row padding — minimal"); the label starts at the
+     72 dp step of the indent ladder. -->
+<ru.yanus171.feedexfork.sk.SkRowLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="50dip" android:paddingEnd="16dip"
+    android:paddingTop="2dip" android:paddingBottom="2dip">
+    <ImageView android:id="@android:id/icon"
+        android:layout_width="20dip" android:layout_height="20dip"
+        android:layout_marginEnd="8dip"/>
+    <ru.yanus171.feedexfork.sk.SkRuleLayout android:id="@+id/sk_row_text"
+        android:layout_width="0dip" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@android:id/title"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="16sp" android:textStyle="bold"/>
+        <TextView android:id="@android:id/summary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="13sp" android:maxLines="8"/>
+    </ru.yanus171.feedexfork.sk.SkRuleLayout>
+    <LinearLayout android:id="@android:id/widget_frame"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="8dip"
+        android:gravity="center_vertical" android:orientation="vertical"/>
+</ru.yanus171.feedexfork.sk.SkRowLayout>

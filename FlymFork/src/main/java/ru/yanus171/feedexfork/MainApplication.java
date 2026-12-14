@@ -84,6 +84,8 @@ public class MainApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // 白い熊: the colour roles are laid over the resources before anything is inflated.
+        ru.yanus171.feedexfork.sk.SkPalette.install( this );
         enlargeCursorWindowSize();
 
         mContext = getApplicationContext();

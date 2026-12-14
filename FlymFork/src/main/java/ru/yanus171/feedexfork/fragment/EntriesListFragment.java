@@ -526,8 +526,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
             final View button = decor.findViewById( R.id.menu_more_options );
             if ( button != null )
                 button.setOnLongClickListener( view -> {
-                    startActivity( new Intent( activity, GeneralPrefsActivity.class )
-                            .putExtra( GeneralPrefsActivity.EXTRA_OPEN_SCREEN, "prefs_ui_screen" ) );
+                    startActivity( new Intent( activity, ru.yanus171.feedexfork.sk.SkUiActivity.class ) );
                     return true;
                 } );
         } );

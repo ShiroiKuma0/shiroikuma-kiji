@@ -273,6 +273,51 @@ The screen formerly titled "Fonts" is now **白い熊 記事 UI** (`settings_cat
 - Section order: **Export / Import** (first, opener row only), the font sections, then **Auto backup** (the four `autobackup.*` rows at L1).
 
 
+## The black-yellow theme, “the mixed way” (2026-12-14, build `1.1.37+…g50464e8f+000`)
+
+Decided by 白い熊 on 2026-12-14: the mixed way for colours, black-yellow only, every check box of
+the settings a switch.
+
+- **The role table is generated.** `tools/sk_roles.py` holds the 73 roles (id, preference key,
+  default, section, English and Japanese label, the colour resource names laid over) and writes
+  `sk/SkRole.java`, `res/values/sk_roles.xml` and both `sk_role_strings.xml`. Add a role there and
+  run it from the repository root; never edit the four generated files by hand.
+- **`sk/SkRoles`** is the store (default SharedPreferences, “#RRGGBB”); `invalidate()` raises the
+  generation, and **`sk/SkPalette`** (installed in `MainApplication.onCreate`) lays the colours
+  over the resource ids before every activity inflates, and recreates an activity that comes back
+  at an older generation. Android 11 and newer; an older system shows the placeholders.
+- **The `sk_*` colour resources hold placeholders** (pink ink `#FF66CC`, dark magenta ground
+  `#4A0033`) in the default `values/` only. Pink on the phone means the loader missed a surface.
+  A qualified copy (`values-night/`, `values-v30/`) would beat the loader — never add one.
+- **Material’s colour-table creator is package-private and not in Material 1.4.0**: it is taken
+  from 1.12.0 as `FlymFork/libs/sk-material-color-table-1.12.0.jar` and reached through
+  `com/google/android/material/color/SkColorLoaderBridge.java`.
+- **Upstream names deliberately not laid over**: `black_theme_color_unread`,
+  `black_theme_background`, `black_theme_color_read` — they are the reading view’s defaults in
+  `Theme.CheckInit`, set by 白い熊 under “Reading view”.
+- **Controls are dressed in one place**: the theme’s `viewInflaterClass` is `sk/SkViewInflater`,
+  which hands every inflated Button, CheckBox, RadioButton, EditText and SeekBar to
+  `sk/SkWidgets`; `Theme.TintDialog` runs `SkWidgets.paintTree` over a dialog for what code built
+  with `new`. A check box with `@android:id/checkbox` (a settings row) carries the switch as its
+  button; `androidx.appcompat.R.id.checkbox` (a menu row) is left to `PillMenuItemView`.
+- **The UI page** is `sk/SkUiActivity` (the settings activity with another fragment, so the
+  directory, import and font pickers work unchanged) with `sk/SkUiFragment` over
+  `res/xml/sk_ui.xml`. A top-level `sk/SkSection` is a folding section. The rows of the colour
+  roles are added in code. The search index (`sk/SkSearch`) is read from that XML and the role
+  table — a row added to the XML is found without anything else.
+- **Traps of the legacy preference framework met here:**
+  - a `PreferenceCategory` refuses a category inside it, and the sub-headings are categories — so
+    `SkSection` extends `PreferenceGroup`;
+  - there is no `setVisible`: a folded section takes its rows out and keeps them, with their
+    order; `findPreference` does not see them, so the fragment keeps its own map by key;
+  - a declared `android:dependency` is looked up when a row is added — the row it depends on must
+    come before it in the section (as “Custom colours” does before the reading colours);
+  - a check box is only as tall as its empty text line: the switch needs `setMinHeight`.
+- **Black-yellow only:** `Theme.GetTheme()` answers BLACK, the `theme` row left the settings XML,
+  `PrefUtils.ToogleTheme` returns at once and `menu_toggle_theme` is hidden.
+- **The language** is upstream’s preference `language` (“System”, or a bare language such as “ja”).
+  The short list is in `sk/SkLanguage`; the flags are `res/drawable-nodpi/sk_flag_*.png`.
+
 ## Gotchas
 
 - **`buildConfig` build feature (root-fixes the AGP buildconfig deprecation warning).** The fork enables BuildConfig the module way — `buildFeatures { buildConfig true }` in `FlymFork/build.gradle`, inside `android {}` right after `defaultConfig` — and **removes the deprecated global `android.defaults.buildfeatures.buildconfig=true` from the root `gradle.properties`**. AGP 8.9 warns that the gradle.properties default is deprecated (default is now `false`); this silences it at the source while keeping BuildConfig generated (the app references it). On an upstream rebase, keep BOTH: the module `buildFeatures{ buildConfig true }` present and the gradle.properties default absent — they travel on the `custom` commit. This is the one warning fixed at root rather than filtered (all others are filtered via NOISE).

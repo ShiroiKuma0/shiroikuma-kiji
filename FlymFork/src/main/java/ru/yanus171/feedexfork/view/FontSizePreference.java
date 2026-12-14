@@ -1,5 +1,7 @@
 package ru.yanus171.feedexfork.view;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.preference.Preference;
@@ -39,14 +41,15 @@ public class FontSizePreference extends Preference {
         root.setPadding(UiUtils.dpToPixel(90), UiUtils.dpToPixel(5), UiUtils.dpToPixel(16), UiUtils.dpToPixel(5));
         final TextView label = new TextView(ctx);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        label.setTextColor(Theme.GetChromeFgInt());
+        label.setTextColor(SkRoles.get( SkRole.SET_VALUE ));
         root.addView(label);
+        ru.yanus171.feedexfork.sk.SkUi.labelIcon(label, getIcon());
         final TextView valueView = new TextView(ctx);
         valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        valueView.setTextColor(0xFFC8C800);
+        valueView.setTextColor(SkRoles.get( SkRole.DIM ));
         root.addView(valueView);
         final TextView preview = new TextView(ctx);
-        preview.setTextColor(Theme.GetChromeFgInt());
+        preview.setTextColor(SkRoles.get( SkRole.SET_VALUE ));
         preview.setText("AaIiMmOoQqWw 012 \u767d\u3044\u718a\u76f8\u64b2\u9053 \u00e1\u00c1\u010d\u010c\u010f\u010e\u00e9\u00c9\u011b\u011a\u00ed\u00cd\u0148\u0147\u00f3\u00d3r\u0158\u0160\u0160\u0165\u0164\u00fa\u00da\u016f\u016e\u00dd\u00dd\u017e\u017d");
         root.addView(preview);
         final SeekBar bar = new SeekBar(ctx);

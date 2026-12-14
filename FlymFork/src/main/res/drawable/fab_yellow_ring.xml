@@ -4,7 +4,7 @@
     <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
         <shape android:shape="oval">
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="2dp" android:color="@color/menu_pref_fg" />
+            <stroke android:width="2dp" android:color="@color/sk_fab_icon" />
         </shape>
     </item>
 </layer-list>

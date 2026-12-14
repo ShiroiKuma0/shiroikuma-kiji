@@ -11,8 +11,8 @@
         android:layout_marginStart="36dip">
         <TextView android:id="@android:id/title"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/menu_pref_fg" android:textStyle="bold" android:textSize="20sp"/>
+            android:textColor="@color/sk_set_heading" android:textStyle="bold" android:textSize="20sp"/>
         <View android:layout_width="match_parent" android:layout_height="2.5dp"
-            android:layout_marginTop="2dip" android:background="@color/menu_pref_fg"/>
+            android:layout_marginTop="2dip" android:background="@color/sk_set_heading"/>
     </LinearLayout>
 </LinearLayout>

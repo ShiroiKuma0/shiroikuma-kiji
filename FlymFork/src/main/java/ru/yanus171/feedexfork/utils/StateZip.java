@@ -595,6 +595,8 @@ public class StateZip {
             else if ( "f".equals( type ) ) editor.putFloat(   key, (float) cell.optDouble( "v", 0d ) );
         }
         editor.apply();
+        // 白い熊: the colour roles came in with the preferences — every surface is rebuilt from them.
+        ru.yanus171.feedexfork.sk.SkRoles.invalidate();
     }
 
     // ---- small io helpers ----------------------------------------------------------------------

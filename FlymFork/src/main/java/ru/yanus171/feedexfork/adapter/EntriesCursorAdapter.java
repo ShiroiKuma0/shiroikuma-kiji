@@ -45,6 +45,8 @@
 
 package ru.yanus171.feedexfork.adapter;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import static android.view.View.TEXT_DIRECTION_ANY_RTL;
 import static android.view.View.TEXT_DIRECTION_RTL;
 import static ru.yanus171.feedexfork.Constants.VIBRATE_DURATION;
@@ -296,7 +298,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
                 holder.dateTextView = SetupSmallTextView(view, android.R.id.text2);
             }
             holder.dayTextView = SetupTextView(view, R.id.textDay);
-            holder.dayTextView.setTextColor(Theme.GetTextColorReadInt());
+            holder.dayTextView.setTextColor(SkRoles.get( SkRole.LIST_READ ));
             holder.authorTextView = SetupSmallTextView(view, R.id.textAuthor);
             holder.gridDateLine = SetupSmallTextView(view, R.id.grid_date_line);
             holder.imageSizeTextView = SetupSmallTextView(view, R.id.imageSize);
@@ -337,11 +339,11 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
 
             //final View.OnClickListener openArticle = view12 -> OpenArticle(view12.getContext(), holder.entryID, holder.isTextShown(), "");
 
-            holder.openArticle.setTextColor( Theme.GetTextColorReadInt() );
+            holder.openArticle.setTextColor( SkRoles.get( SkRole.LIST_READ ) );
             holder.openArticle.setOnClickListener(view12 -> OpenArticle( holder ));
 
             if ( Build.VERSION.SDK_INT >= 16 ) {
-                holder.showMore.setTextColor(Theme.GetTextColorReadInt());
+                holder.showMore.setTextColor(SkRoles.get( SkRole.LIST_READ ));
                 holder.showMore.setOnClickListener(v -> {
                     holder.textTextView.setMaxLines(holder.textTextView.getMaxLines() + MAX_LINES_STEP);
                     PrefUtils.putInt( STATE_TEXT_LINE_COUNT, holder.textTextView.getMaxLines() );
@@ -1249,7 +1251,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         parentView.findViewById(R.id.layout_vertical).setBackgroundColor(backgroundColor );
         parentView.findViewById( R.id.entry_list_layout_root_root ).setBackgroundColor( backgroundColor );
         {
-            final int color = Color.parseColor( !holder.isRead ? Theme.GetTextColor() : Theme.GetTextColorRead() );
+            final int color = !holder.isRead ? SkRoles.get( SkRole.LIST_TITLE ) : SkRoles.get( SkRole.LIST_READ );
             holder.imageSizeTextView.setTextColor( color );
             holder.authorTextView.setTextColor( color );
             holder.categoriesTextView.setTextColor(color );

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: the heading of a folding section of the UI page — the 1 px divider above it (kept
+     folded or open), the section's icon, the bold underlined title, and › folded / ⌄ open at the
+     right. No colour here: SkSection paints it from the roles. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <View android:id="@+id/sk_section_divider"
+        android:layout_width="match_parent" android:layout_height="1px"/>
+    <LinearLayout android:id="@+id/sk_section_head"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="8dip" android:paddingEnd="16dip"
+        android:paddingTop="9dip" android:paddingBottom="7dip">
+        <ImageView android:id="@+id/sk_section_icon"
+            android:layout_width="24dip" android:layout_height="24dip"
+            android:layout_marginEnd="4dip"/>
+        <TextView android:id="@android:id/title"
+            android:layout_width="0dip" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="20sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/sk_section_chevron"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textSize="24sp" android:textStyle="bold"/>
+    </LinearLayout>
+</LinearLayout>

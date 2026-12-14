@@ -11,8 +11,8 @@
         android:orientation="vertical">
         <TextView android:id="@android:id/title"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/menu_pref_fg" android:textStyle="bold" android:textSize="17sp"/>
+            android:textColor="@color/sk_set_heading" android:textStyle="bold" android:textSize="17sp"/>
         <View android:layout_width="match_parent" android:layout_height="1.5dp"
-            android:layout_marginTop="2dip" android:background="@color/menu_pref_fg"/>
+            android:layout_marginTop="2dip" android:background="@color/sk_divider"/>
     </LinearLayout>
 </LinearLayout>

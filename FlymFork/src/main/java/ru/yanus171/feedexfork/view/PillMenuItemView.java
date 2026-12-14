@@ -144,7 +144,7 @@ public class PillMenuItemView extends ListMenuItemView {
                 if ( child.getTag() == null ) {
                     final CompoundButton cb = (CompoundButton) child;
                     cb.setButtonDrawable( new MenuPills.SwitchDrawable(
-                        MenuPills.accent(), MenuPills.switchOff(), dp( 44 ), dp( 24 ), dp( 2 ) ) );
+                        MenuPills.switchOn(), MenuPills.switchOff(), dp( 44 ), dp( 24 ), dp( 2 ) ) );
                     cb.setBackground( null );
                     // A long label stops short of the switch
                     final ViewGroup.MarginLayoutParams clp = (ViewGroup.MarginLayoutParams) cb.getLayoutParams();

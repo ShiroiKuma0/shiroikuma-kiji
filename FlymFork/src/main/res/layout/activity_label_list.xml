@@ -11,7 +11,7 @@
 
     <ru.yanus171.feedexfork.view.DragNDropListView
         android:id="@+id/list_view"
-        android:divider="@color/menu_pref_fg"
+        android:divider="@color/sk_feeds_text"
         android:dividerHeight="1dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

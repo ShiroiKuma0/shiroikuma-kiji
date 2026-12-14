@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: the 白い熊 記事 UI page (sk/SkUiFragment). Every top-level element is a folding section
+     (sk/SkSection); the order here is the default order of the page, "App language" first, and no
+     two neighbouring sections share an icon colour. The rows of the colour roles are added in code
+     from the role table (sk/SkRole), each in the section of its item. The search index is read
+     from this file, so a row added here is found by the search without anything else. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:colorPreference="ru.yanus171.feedexfork.view.ColorPreference"
+    xmlns:pill="ru.yanus171.feedexfork.view.PillPreference">
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_language"
+        android:title="@string/sk_sec_language">
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_language"
+            android:title="@string/sk_lang_row"
+            android:summary="@string/sk_lang_desc"
+            pill:main="true"
+            pill:opens="true"
+            pill:danger="false"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_export"
+        android:title="@string/settings_export_section">
+        <!-- The section's one panel: its main action, so a thick bold pill with › . -->
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="eximport_open"
+            android:title="@string/settings_export_section"
+            android:summary="@string/eim_desc"
+            pill:main="true"
+            pill:opens="true"
+            pill:danger="false"/>
+        <!-- 保存復元 v2: default ON. Keep this defaultValue in lockstep with
+             AutomationAuth.isEnabled()'s own default. -->
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="automation_enabled"
+            android:defaultValue="true"
+            android:title="@string/automation_enabled_title"
+            android:summary="@string/automation_enabled_summary"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="automation_require_token"
+            android:defaultValue="false"
+            android:title="@string/automation_require_token_title"
+            android:summary="@string/automation_require_token_summary"/>
+        <!-- Shown only while the row above is ON (SkUiFragment). -->
+        <ru.yanus171.feedexfork.view.AutomationTokenPreference
+            android:layout="@layout/preference_automation_token"
+            android:key="automation_token_row"
+            android:title="@string/automation_token_title"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_foundation"
+        android:title="@string/sk_sec_foundation">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_text"
+        android:title="@string/sk_sec_text">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_buttons"
+        android:title="@string/sk_sec_buttons">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_dialogs"
+        android:title="@string/sk_sec_dialogs">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_switches"
+        android:title="@string/sk_sec_switches">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_menus"
+        android:title="@string/sk_sec_menus">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_lists"
+        android:title="@string/sk_sec_lists">
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/settings_font_sub_title"/>
+        <ru.yanus171.feedexfork.view.FontSelectPreference
+            android:defaultValue=""
+            android:key="font_family_title"
+            android:title="@string/settings_font_row_font"/>
+        <ListPreference
+            android:layout="@layout/sk_row_deep"
+            android:key="font_weight_title"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:title="@string/settings_font_row_weight"
+            android:entries="@array/font_weight_entries"
+            android:entryValues="@array/font_weight_values"/>
+        <ru.yanus171.feedexfork.view.FontSizePreference
+            android:key="font_size_title"
+            android:defaultValue="0"
+            android:title="@string/settings_font_row_size"/>
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/settings_font_sub_listtext"/>
+        <ru.yanus171.feedexfork.view.FontSelectPreference
+            android:defaultValue=""
+            android:key="font_family_listtext"
+            android:title="@string/settings_font_row_font"/>
+        <ListPreference
+            android:layout="@layout/sk_row_deep"
+            android:key="font_weight_listtext"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:title="@string/settings_font_row_weight"
+            android:entries="@array/font_weight_entries"
+            android:entryValues="@array/font_weight_values"/>
+        <ru.yanus171.feedexfork.view.FontSizePreference
+            android:key="font_size_listtext"
+            android:defaultValue="0"
+            android:title="@string/settings_font_row_size"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_reading"
+        android:title="@string/settings_font_top_reading">
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/settings_font_sub_body"/>
+        <ru.yanus171.feedexfork.view.FontSelectPreference
+            android:defaultValue=""
+            android:key="font_family_body"
+            android:title="@string/settings_font_row_font"/>
+        <ListPreference
+            android:layout="@layout/sk_row_deep"
+            android:key="font_weight_body"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:title="@string/settings_font_row_weight"
+            android:entries="@array/font_weight_entries"
+            android:entryValues="@array/font_weight_values"/>
+        <ru.yanus171.feedexfork.view.FontSizePreference
+            android:key="font_size_body"
+            android:defaultValue="0"
+            android:title="@string/settings_font_row_size"/>
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/settings_font_sub_heading"/>
+        <ru.yanus171.feedexfork.view.FontSelectPreference
+            android:defaultValue=""
+            android:key="font_family_heading"
+            android:title="@string/settings_font_row_font"/>
+        <ListPreference
+            android:layout="@layout/sk_row_deep"
+            android:key="font_weight_heading"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:title="@string/settings_font_row_weight"
+            android:entries="@array/font_weight_entries"
+            android:entryValues="@array/font_weight_values"/>
+        <ru.yanus171.feedexfork.view.FontSizePreference
+            android:key="font_size_heading"
+            android:defaultValue="0"
+            android:title="@string/settings_font_row_size"/>
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/sk_sub_colours"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row_deep"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:defaultValue="false"
+            android:key="customColors"
+            android:summary="@string/fontColorsNotFromThemeSummary"
+            android:title="@string/customColors" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_text_color"
+            android:dependency="customColors"
+            android:key="textColor"
+            android:title="@string/textColor"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_text_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_text_color_background"
+            android:dependency="customColors"
+            android:key="textColor_background"
+            android:title="@string/settings_color_background"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="true"
+            colorPreference:sampletextShort="@string/settings_color_text_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_text_color"
+            colorPreference:backgroundColor1="@string/transparent_color"
+            android:key="linkColor"
+            android:title="@string/linkColor"
+            android:summary="@string/linkColor_descr"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_link_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_link_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_loaded_link_color"
+            colorPreference:backgroundColor1="@string/transparent_color"
+            android:key="loadedLinkColor"
+            android:title="@string/loadedLinkColor"
+            android:summary="@string/loadedLinkColor_descr"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_link_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_link_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_quote_background_color"
+            android:dependency="customColors"
+            android:key="quote_background_color"
+            android:title="@string/settings_color_quote_bg"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_text_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_quote_left_color"
+            android:dependency="customColors"
+            android:key="quote_left_color"
+            android:title="@string/settings_color_quote_bar"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_text_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_subtitle_color"
+            android:dependency="customColors"
+            android:key="subtitle_color"
+            android:title="@string/settings_color_subtitle"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_text_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_subtitle_border_color"
+            android:dependency="customColors"
+            android:key="subtitle_border_color"
+            android:title="@string/settings_color_subtitle_border"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_text_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+        <ru.yanus171.feedexfork.view.ColorPreference
+            android:layout="@layout/sk_row_deep"
+            android:defaultValue="@string/default_read_color"
+            android:dependency="customColors"
+            android:key="textColorRead"
+            android:title="@string/textColorRead"
+            android:summary="@string/textColorRead_descr"
+            colorPreference:backgroundColor1="@string/default_text_color_background"
+            colorPreference:istransparency="false"
+            colorPreference:sampletextShort="@string/settings_color_text_read_sample_short"
+            colorPreference:sampletextLong="@string/settings_color_text_read_sample_long" />
+            </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_bars"
+        android:title="@string/sk_sec_bars">
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/settings_font_sub_drawer"/>
+        <ru.yanus171.feedexfork.view.FontSelectPreference
+            android:defaultValue=""
+            android:key="font_family_drawer"
+            android:title="@string/settings_font_row_font"/>
+        <ListPreference
+            android:layout="@layout/sk_row_deep"
+            android:key="font_weight_drawer"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:title="@string/settings_font_row_weight"
+            android:entries="@array/font_weight_entries"
+            android:entryValues="@array/font_weight_values"/>
+        <ru.yanus171.feedexfork.view.FontSizePreference
+            android:key="font_size_drawer"
+            android:defaultValue="0"
+            android:title="@string/settings_font_row_size"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_pages"
+        android:title="@string/sk_sec_pages">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_toasts"
+        android:title="@string/sk_sec_toasts">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_backup"
+        android:title="@string/settings_category_autobackup">
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="autobackup.enabled"
+            android:defaultValue="true"
+            android:title="@string/settings_autobackup_enabled"
+            android:summary="@string/settings_autobackup_enabled_descr"/>
+        <ru.yanus171.feedexfork.view.AutoSummaryListPreference
+            android:layout="@layout/sk_row"
+            android:defaultValue="86400000"
+            android:entries="@array/settings_intervals"
+            android:entryValues="@array/settings_interval_values"
+            android:key="autobackup.interval"
+            android:title="@string/autobackup_interval"
+            android:summary="@string/autobackup_interval_descr"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="autobackup.toast"
+            android:defaultValue="true"
+            android:title="@string/settings_autobackup_toast"
+            android:summary="@string/settings_autobackup_toast_descr"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="autobackup_requires_charging"
+            android:defaultValue="true"
+            android:title="@string/settings_autobackup_requires_charging"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_secicons"
+        android:title="@string/sk_sec_secicons">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_maintenance"
+        android:title="@string/sk_sec_maintenance">
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_reset_order"
+            android:title="@string/sk_reset_order"
+            android:summary="@string/sk_reset_order_desc"
+            pill:main="false"
+            pill:opens="false"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_reset_colours"
+            android:title="@string/sk_reset_colours"
+            android:summary="@string/sk_reset_colours_desc"
+            pill:main="false"
+            pill:opens="false"
+            pill:danger="true"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+</PreferenceScreen>

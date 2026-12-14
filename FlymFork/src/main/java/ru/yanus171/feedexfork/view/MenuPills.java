@@ -1,5 +1,7 @@
 package ru.yanus171.feedexfork.view;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
@@ -53,7 +55,13 @@ public class MenuPills {
     // VIEW opens or shows something (accent), CONNECT loads from the network (green),
     // MARK marks, stars or labels articles (blue), SHARE copies, shares or exports (orange),
     // BLOCK disables, cancels or closes (magenta), DELETE deletes (red, the warning role)
-    public enum Role { VIEW, CONNECT, MARK, SHARE, BLOCK, DELETE }
+    public enum Role { VIEW, CONNECT, MARK, CONTACT, SHARE, BLOCK, DELETE }
+
+    // Rows about a feed or a group of feeds — the "contact" of a reader (light blue)
+    private static final Set<Integer> CONTACT = new HashSet<>( Arrays.asList(
+        R.id.menu_edit_feed,
+        R.id.menu_add_feed,
+        R.id.menu_add_group ) );
 
     private static final SparseIntArray ICONS = new SparseIntArray();
     private static final Set<Integer> OPENS = new HashSet<>( Arrays.asList(
@@ -143,16 +151,20 @@ public class MenuPills {
         if ( CONNECT.contains( id ) ) return Role.CONNECT;
         if ( MARK.contains( id ) ) return Role.MARK;
         if ( BLOCK.contains( id ) ) return Role.BLOCK;
+        if ( CONTACT.contains( id ) ) return Role.CONTACT;
         return Role.VIEW;
     }
 
-    public static int accent() { return Theme.GetChromeFgInt(); }
-    public static int background() { return Theme.GetChromeBgInt(); }
-    public static int warning() { return pref( WARNING_KEY, "#FF0000" ); }
-    public static int share() { return pref( SHARE_KEY, "#FF8000" ); }
-    public static int connect() { return pref( CONNECT_KEY, "#00FF00" ); }
-    public static int mark() { return pref( MARK_KEY, "#4D94FF" ); }
-    public static int block() { return pref( BLOCK_KEY, "#FF00FF" ); }
+    public static int accent() { return SkRoles.get( SkRole.MENU_LABEL ); }
+    public static int view() { return SkRoles.get( SkRole.MENU_VIEW ); }
+    public static int contact() { return SkRoles.get( SkRole.MENU_CONTACT ); }
+    public static int switchOn() { return SkRoles.get( SkRole.SWITCH_ON ); }
+    public static int background() { return SkRoles.get( SkRole.MENU_GROUND ); }
+    public static int warning() { return SkRoles.get( SkRole.DELETE ); }
+    public static int share() { return SkRoles.get( SkRole.MENU_SHARE ); }
+    public static int connect() { return SkRoles.get( SkRole.MENU_CONNECT ); }
+    public static int mark() { return SkRoles.get( SkRole.MENU_MARK ); }
+    public static int block() { return SkRoles.get( SkRole.MENU_BLOCK ); }
     public static int roleColor( Role role ) {
         switch ( role ) {
             case DELETE: return warning();
@@ -160,13 +172,14 @@ public class MenuPills {
             case CONNECT: return connect();
             case MARK: return mark();
             case BLOCK: return block();
-            default: return accent();
+            case CONTACT: return contact();
+            default: return view();
         }
     }
     // A switch that is off: an opaque darker accent, 55 % of the way from the background
-    public static int switchOff() { return ColorUtils.blendARGB( background(), accent(), 0.55f ); }
+    public static int switchOff() { return SkRoles.get( SkRole.SWITCH_OFF ); }
     // The line between two groups: an opaque darker accent, 70 % of the way
-    public static int divider() { return ColorUtils.blendARGB( background(), accent(), 0.7f ); }
+    public static int divider() { return SkRoles.get( SkRole.MENU_DIVIDER ); }
 
     private static int pref( String key, String def ) {
         try {
@@ -249,6 +262,25 @@ public class MenuPills {
         private final Paint fill = new Paint( Paint.ANTI_ALIAS_FLAG );
         private final RectF rect = new RectF();
         private boolean checked;
+        private boolean stateSeen = false;
+        // Where the dot is: 0 at the left (off), 1 at the right (on). It travels in about 180 ms.
+        private float position = 0f;
+        private android.animation.ValueAnimator travel;
+
+        private void moveTo( float target, boolean animate ) {
+            if ( travel != null )
+                travel.cancel();
+            if ( !animate || !isVisible() || getCallback() == null ) {
+                position = target;
+                invalidateSelf();
+                return;
+            }
+            travel = android.animation.ValueAnimator.ofFloat( position, target );
+            travel.setDuration( 180 );
+            travel.setInterpolator( new android.view.animation.DecelerateInterpolator() );
+            travel.addUpdateListener( a -> { position = (Float) a.getAnimatedValue(); invalidateSelf(); } );
+            travel.start();
+        }
 
         public SwitchDrawable( int on, int off, int width, int height, int strokeWidth ) {
             this.on = on;
@@ -269,8 +301,8 @@ public class MenuPills {
             stroke.setColor( color );
             canvas.drawRoundRect( rect, rect.height() / 2f, rect.height() / 2f, stroke );
             fill.setColor( color );
-            final float cx = checked ? b.right - b.height() / 2f : b.left + b.height() / 2f;
-            canvas.drawCircle( cx, b.exactCenterY(), b.height() * 0.23f, fill );
+            final float left = b.left + b.height() / 2f, right = b.right - b.height() / 2f;
+            canvas.drawCircle( left + ( right - left ) * position, b.exactCenterY(), b.height() * 0.23f, fill );
         }
 
         @Override
@@ -284,10 +316,13 @@ public class MenuPills {
                     c = true;
                     break;
                 }
-            if ( c == checked )
+            final boolean first = !stateSeen;
+            stateSeen = true;
+            if ( c == checked && !first )
                 return false;
             checked = c;
-            invalidateSelf();
+            // The first state a row is bound with is shown at once; only a real change travels.
+            moveTo( c ? 1f : 0f, !first );
             return true;
         }
 

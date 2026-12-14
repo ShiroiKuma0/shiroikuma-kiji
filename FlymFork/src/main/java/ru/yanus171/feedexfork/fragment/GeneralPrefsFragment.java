@@ -124,14 +124,6 @@ public class GeneralPrefsFragment extends PreferenceFragment implements  Prefere
             setRingtoneSummary();
             RemovePref(null, "show_notification_setup");
         }
-        findPreference(PrefUtils.THEME).setOnPreferenceChangeListener((preference1, newValue) -> {
-            PrefUtils.putString(preference1.getKey(), (String) newValue);
-            PreferenceManager.getDefaultSharedPreferences(MainApplication.getContext()).edit().commit(); // to be sure all prefs are written
-            Process.killProcess(Process.myPid()); // Restart the app
-            // this return statement will never be reached
-            return true;
-        });
-
         findPreference(PrefUtils.LANGUAGE).setOnPreferenceChangeListener((preference12, newValue) -> {
             PrefUtils.putString(PrefUtils.LANGUAGE, (String)newValue);
             PreferenceManager.getDefaultSharedPreferences(MainApplication.getContext()).edit().commit(); // to be sure all prefs are written
@@ -144,15 +136,13 @@ public class GeneralPrefsFragment extends PreferenceFragment implements  Prefere
         if ( PrefUtils.getBoolean(PrefUtils.BRIGHTNESS_GESTURE_ENABLED, false ) )
             ApplyBrightness( getPreferenceScreen(), (BaseActivity) getActivity());
 
-        // Export/Import row at the top of the UI screen opens the category panel.
-        Preference exim = findPreference( "eximport_open" );
-        if ( exim != null )
-            exim.setOnPreferenceClickListener( p -> {
-                Eximport.show( getActivity() );
+        // 白い熊: the UI page is an activity of its own; its row here opens it.
+        Preference uiPage = findPreference( "prefs_ui_screen" );
+        if ( uiPage != null )
+            uiPage.setOnPreferenceClickListener( p -> {
+                startActivity( new android.content.Intent( getActivity(), ru.yanus171.feedexfork.sk.SkUiActivity.class ) );
                 return true;
             } );
-
-        SetupAutomationTokenRow();
 
         // 白い熊: every Settings sub-page in the look of the 白い熊 記事 UI page.
         ApplySkLook( getPreferenceScreen(), true );
@@ -177,6 +167,7 @@ public class GeneralPrefsFragment extends PreferenceFragment implements  Prefere
         for ( int i = 0; i < group.getPreferenceCount(); i++ ) {
             final Preference p = group.getPreference( i );
             if ( isRoot ) {
+                TintRootIcon( p );
                 if ( p instanceof PreferenceScreen && !"prefs_ui_screen".equals( p.getKey() ) )
                     ApplySkLook( (PreferenceGroup) p, false );
                 continue;
@@ -204,6 +195,26 @@ public class GeneralPrefsFragment extends PreferenceFragment implements  Prefere
         }
     }
 
+    // 白い熊: the icon of each row of the root page, coloured by what the row is about
+    // (black-yellow-theme "Lists": every row of an action list has an icon coloured by role).
+    private void TintRootIcon( Preference p ) {
+        if ( p.getIcon() == null || p.getTitle() == null )
+            return;
+        final String title = p.getTitle().toString();
+        ru.yanus171.feedexfork.sk.SkRole role = ru.yanus171.feedexfork.sk.SkRole.MENU_VIEW;
+        if ( title.equals( getString( R.string.settings_language ) ) || title.equals( getString( R.string.settings_category_feed_list ) ) )
+            role = ru.yanus171.feedexfork.sk.SkRole.MENU_CONTACT;
+        else if ( title.equals( getString( R.string.settings_category_article_list ) ) || title.equals( getString( R.string.settings_category_article_text ) ) )
+            role = ru.yanus171.feedexfork.sk.SkRole.MENU_MARK;
+        else if ( title.equals( getString( R.string.settings_category_refresh ) ) || title.equals( getString( R.string.settings_category_operation ) ) )
+            role = ru.yanus171.feedexfork.sk.SkRole.MENU_CONNECT;
+        else if ( title.equals( getString( R.string.settings_category_notification ) ) )
+            role = ru.yanus171.feedexfork.sk.SkRole.MENU_SHARE;
+        final android.graphics.drawable.Drawable icon = p.getIcon().mutate();
+        icon.setTintList( android.content.res.ColorStateList.valueOf( ru.yanus171.feedexfork.sk.SkRoles.get( role ) ) );
+        p.setIcon( icon );
+    }
+
     // A platform layout, or one of the two stock app layouts this restyle replaces.
     private boolean IsStockLayout( int layoutRes ) {
         if ( layoutRes == R.layout.preference_category || layoutRes == R.layout.preference_items )
@@ -217,7 +228,7 @@ public class GeneralPrefsFragment extends PreferenceFragment implements  Prefere
 
     // DialogPreference.onClick() shows its dialog before the click listener runs, so the listener
     // finds it shown and can colour it; an existing listener is kept and still decides the result.
-    private void HookDialogStyle( final Preference p ) {
+    public static void HookDialogStyle( final Preference p ) {
         final Preference.OnPreferenceClickListener previous = p.getOnPreferenceClickListener();
         p.setOnPreferenceClickListener( pref -> {
             StyleEntryDialog( (DialogPreference) pref );
@@ -232,45 +243,6 @@ public class GeneralPrefsFragment extends PreferenceFragment implements  Prefere
         Theme.TintDialog( (android.app.AlertDialog) dialog );
         if ( pref instanceof EditTextPreference )
             Theme.StyleEntryField( ( (EditTextPreference) pref ).getEditText() );
-    }
-
-    // -------------------------------------------------------------------------
-    // 保存復元 v2: the token row is shown only while 「Use authorization token?」 is on — a
-    // 48-character secret sitting under an off switch invites 白い熊 to paste it somewhere it will
-    // do nothing.
-    //
-    // The legacy android.preference framework has no setVisible(), so the row is removed from and
-    // re-added to its screen. Its inflation order is captured FIRST: PreferenceGroup.addPreference
-    // only assigns an order when the preference still carries DEFAULT_ORDER, so restoring the saved
-    // one puts the row back under the two switches instead of at the bottom of the whole screen.
-    private Preference mTokenRow = null;
-    private int mTokenRowOrder = 0;
-
-    private void SetupAutomationTokenRow() {
-        mTokenRow = findPreference( AutomationAuth.PREF_TOKEN_ROW );
-        if ( mTokenRow == null )
-            return;
-        mTokenRowOrder = mTokenRow.getOrder();
-        ShowAutomationTokenRow( AutomationAuth.isTokenRequired() );
-
-        final Preference require = findPreference( AutomationAuth.PREF_REQUIRE_TOKEN );
-        if ( require != null )
-            // The listener runs BEFORE the value is persisted, so act on newValue, not the pref.
-            require.setOnPreferenceChangeListener( (pref, newValue) -> {
-                ShowAutomationTokenRow( Boolean.TRUE.equals( newValue ) );
-                return true;
-            } );
-    }
-
-    private void ShowAutomationTokenRow(boolean show) {
-        final PreferenceScreen screen = (PreferenceScreen) findPreference( "prefs_ui_screen" );
-        if ( screen == null || mTokenRow == null )
-            return;
-        if ( show ) {
-            mTokenRow.setOrder( mTokenRowOrder );
-            screen.addPreference( mTokenRow );   // a no-op when it is already there
-        } else
-            screen.removePreference( mTokenRow );
     }
 
     // -------------------------------------------------------------------------
