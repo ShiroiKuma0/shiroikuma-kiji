@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string-array name="settings_intervals">
+        <item>1 分</item>
+        <item>5 分</item>
+        <item>15 分</item>
+        <item>30 分</item>
+        <item>1 時間</item>
+        <item>2 時間</item>
+        <item>3 時間</item>
+        <item>6 時間</item>
+        <item>12 時間</item>
+        <item>1 日</item>
+        <item>2 日</item>
+        <item>3 日</item>
+    </string-array>
+
+    <string-array name="settings_keep_times">
+        <item>1 時間</item>
+        <item>12 時間</item>
+        <item>1 日</item>
+        <item>2 日</item>
+        <item>4 日</item>
+        <item>1 週間</item>
+        <item>2 週間</item>
+        <item>1 か月</item>
+        <item>2 か月</item>
+        <item>3 か月</item>
+        <item>無期限</item>
+    </string-array>
+
+    <string-array name="settings_volume_buttons_action">
+        <item>既定</item>
+        <item>次 | 前の記事へ移動</item>
+        <item>前 | 次のページへ送る</item>
+    </string-array>
+
+    <string-array name="settings_preload_image_modes">
+        <item>しない</item>
+        <item>Wi-Fi 接続時のみ</item>
+        <item>常に</item>
+    </string-array>
+
+    <string-array name="themeList">
+        <item>明るい</item>
+        <item>暗い</item>
+        <item>黒</item>
+    </string-array>
+
+    <string-array name="buttons_layout_captions">
+        <item>横並び</item>
+        <item>縦並び</item>
+        <item>ボタンを表示しない</item>
+    </string-array>
+
+    <string-array name="article_list_restore_type_captions">
+        <item>先頭 | 末尾（並び順の設定による）</item>
+        <item>最も古い新着記事</item>
+        <item>最も古い未読記事</item>
+    </string-array>
+
+    <string-array name="settings_datetime_format">
+        <item>システムの既定</item>
+        <item>経過時間</item>
+    </string-array>
+
+    <string-array name="screen_on_duration_captions">
+        <item>システムの既定</item>
+        <item>30 秒</item>
+        <item>1 分</item>
+        <item>1.5 分</item>
+        <item>2 分</item>
+        <item>2.5 分</item>
+        <item>3 分</item>
+        <item>4 分</item>
+        <item>5 分</item>
+        <item>7 分</item>
+        <item>10 分</item>
+    </string-array>
+
+    <string-array name="font_weight_entries">
+        <item>既定</item><item>極細 (100)</item><item>細字 (300)</item><item>標準 (400)</item><item>中字 (500)</item><item>やや太字 (600)</item><item>太字 (700)</item><item>極太 (900)</item>
+    </string-array>
+</resources>

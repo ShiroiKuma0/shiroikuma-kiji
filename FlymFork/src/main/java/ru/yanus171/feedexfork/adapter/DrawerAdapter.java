@@ -74,6 +74,7 @@ import ru.yanus171.feedexfork.provider.FeedData;
 import ru.yanus171.feedexfork.provider.FeedData.EntryColumns;
 import ru.yanus171.feedexfork.provider.FeedData.EntryLabelColumns;
 import ru.yanus171.feedexfork.service.FetcherService;
+import ru.yanus171.feedexfork.utils.FeedInactive;
 import ru.yanus171.feedexfork.utils.Dog;
 import ru.yanus171.feedexfork.utils.Label;
 import ru.yanus171.feedexfork.utils.LabelVoc;
@@ -340,6 +341,8 @@ public class DrawerAdapter extends BaseAdapter {
         holder.childExpandBtn.setVisibility( View.GONE );
         holder.childExpandBtn.setImageDrawable(null);
         holder.titleTxt.setText("");
+        holder.titleTxt.setAlpha(1f); // 白い熊: a recycled row may come from an inactive feed
+        holder.iconView.setAlpha(1f);
         final int drawerFg = Theme.GetTextColorInt();
         holder.titleTxt.setTextColor(drawerFg);
         holder.titleTxt.setAllCaps(false);
@@ -476,6 +479,12 @@ public class DrawerAdapter extends BaseAdapter {
                 holder.separator.setVisibility(View.VISIBLE);
             } else {
                 holder.stateTxt.setVisibility(View.VISIBLE);
+                // 白い熊: an inactive feed is dimmed and named as such, as on the Feeds screen.
+                if (!mFeedsCursor.isNull(POS_OPTIONS) && FeedInactive.isOn(mFeedsCursor.getString(POS_OPTIONS))) {
+                    holder.titleTxt.setText(mContext.getString(R.string.feed_inactive_mark, holder.titleTxt.getText()));
+                    holder.titleTxt.setAlpha(FeedInactive.DIM_ALPHA);
+                    holder.iconView.setAlpha(FeedInactive.DIM_ALPHA);
+                }
 
                 if (mFeedsCursor.isNull(POS_ERROR)) {
                     long timestamp = mFeedsCursor.getLong(POS_LAST_UPDATE);
