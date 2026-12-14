@@ -11,6 +11,73 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
+
+### 白い熊 記事
+
+- **The black-yellow theme, applied to the whole app.** Every colour is now a role of its own —
+  73 of them: text, frames, grounds, icons, dividers, each state of a switch — with `#FFFF00` and
+  `#000000` as the only defaults, written once in `sk/SkRole.java`. Upstream’s layouts keep their
+  shape and name a role colour; a run-time loader lays the stored colours over them (“the mixed
+  way”, Android 11 and newer).
+- **The app is black-yellow only**: upstream’s Light and Dark themes are no longer offered, and the
+  “toggle theme” row of the reading menu is gone.
+- **The 白い熊 記事 UI page is a page of its own**, opened as before (long-press on the drawer’s
+  settings button, the entry-list menu, the settings list). From the top: a pill to the app’s
+  settings, a **search field** that finds any item of the page in every language at once, a
+  **chip index** of the sections (tap to jump, long-press to drag — the sections reorder), an
+  **“About this app”** block (package, versions, upstream commit, installation times, licence,
+  source), then sixteen **folding sections**, all folded at first. Order and fold state are kept
+  and travel in the settings export.
+- **“App language” is the first section**: 日本語 and English on top, then System default and the
+  languages the app is mostly translated into (Deutsch, Eesti, Español, Français, Italiano,
+  Русский, Українська, العربية, 简体中文), each with its flag. It sets the same value as upstream’s
+  own language row.
+- **Every colour is set in the section of its item** (Foundation, Text, Buttons, Dialogs, Switches
+  and marks, Menus, Lists, Reading view, Bars, Settings pages, Toasts, Section icons), with
+  “Default” per colour and “Reset all colours” under Maintenance. The reading-view colours moved
+  here from upstream’s theme page; the seven chrome colours kept their stored values.
+- **Every check box of the settings is an outlined switch** (71 rows), every button a pill — the
+  buttons of stock dialogs included — and radio buttons, sliders and text fields take their roles.
+- **Icons are coloured by what the row does** in the drawer and in the settings list; the four menu
+  icon defaults moved to heavy green, heavy blue, light blue and rose (a colour already set is
+  kept).
+- **The Japanese translation follows upstream’s renamed page-scroll setting** (“ページ送りで 1 行残す”),
+  and the settings export carries the new key `page_scroll_one_line_overlap`.
+- **Our changes moved with upstream’s refactoring** (see below): the dialog frames, the pill rows of
+  the link and picture menus, the styled toasts, the reading-toolbar entries, the horizontal-swipe
+  guard, the “Request pictures as JPEG” switch and the ghost sweep now live in upstream’s new
+  classes (`EntryMenuBuilder`, `ExtractRuleEditor`, `EnclosureController`, `WebEntryActions`,
+  `WebViewExtended` / `WebViewScrollController`, `EntryMobilizer`, `GhostCleaner`).
+- **An HTTP error page is still never saved as the article**, now after upstream’s own retry: a 401,
+  a 403 or a known bot wall is first loaded again in upstream’s invisible WebView, and what the
+  WebView brings back is checked — still a wall, or next to no text, fails the fetch. Every other
+  answer of 400 and above fails it too, so the entry keeps the feed’s own text.
+- **The articles export carries upstream’s two new reading-position columns** beside our
+  `ENCLOSURE` and `CATEGORIES`.
+
+### Upstream Handy News Reader `3611801b`..`50464e8f` (1.1.35 → 1.1.37, 47 commits)
+
+- **The reading position is restored by a text anchor**: after a rotation the article returns to the
+  same paragraph, not to the same fraction of its height. The database moves to version 46 (two new
+  columns per article, also in the backup).
+- **Bot walls are answered with an invisible WebView**: a full-text fetch that meets a 401, a 403 or
+  a known challenge page loads the page in a headless WebView and takes its text once it stands
+  still. New key `page_load_timeout_sec` (10 s by default; no settings row yet).
+- **“Page scroll 90%” became “Scroll page without one line”**: a tap that turns the page keeps one
+  line of the previous page, or turns a full page when the setting is off. The key is new
+  (`page_scroll_one_line_overlap`) and on by default; the old setting is not carried over.
+- **Automatic backups have dated names** (`HandyNewsReader_auto_<date>.backup`), and only the four
+  newest are kept in the public backup directory.
+- Fixed: the full text loads by itself again when an article is opened.
+- Fixed: the central tap zone no longer covers links while the control panel is shown.
+- Fixed: turning off the forced landscape returns to the sensor’s orientation.
+- Internal: `FetcherService`, `WebEntryView` and `WebViewExtended` were split into some thirty
+  smaller classes; a `FORCE_FULLTEXT` intent extra for tests; Gradle build cache and parallel
+  build; the PDF viewer of the `full` flavour pinned to `3.2.0-beta.1` (we build `fdroid`).
+
 ## 1.1.35+2026-10-12.09-39.g3611801b+036 — 2026-12-14
 
 Built on the `upstream/master` commit `3611801b` (2026-10-12), upstream version `1.1.35`.

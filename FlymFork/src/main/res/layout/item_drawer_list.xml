@@ -54,7 +54,7 @@
             android:singleLine="true"
             android:textAppearance="?android:attr/textAppearanceListItemSmall"
             android:text="text1"
-            android:textColor="#EEEEEE"
+            android:textColor="@color/sk_drawer_text"
             android:textIsSelectable="false"/>
 
         <LinearLayout
@@ -76,7 +76,7 @@
                 android:alpha="0.5"
                 android:singleLine="true"
                 android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textColor="#EEEEEE"
+                android:textColor="@color/sk_drawer_text"
                 android:text="text2"
                 android:layout_marginStart="5dp"
                 android:layout_marginEnd="5dp"
@@ -88,7 +88,7 @@
                 android:alpha="0.5"
                 android:singleLine="true"
                 android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textColor="#EEEEEE"
+                android:textColor="@color/sk_drawer_text"
                 android:layout_marginStart="5dp"
                 android:layout_marginEnd="5dp"
                 android:text="ImSize"
@@ -102,7 +102,7 @@
             android:alpha="0.5"
             android:singleLine="true"
             android:textAppearance="?android:attr/textAppearanceSmall"
-            android:textColor="#EEEEEE"
+            android:textColor="@color/sk_drawer_text"
             android:text="Tasks"
             android:textIsSelectable="false"/>
 
@@ -128,7 +128,7 @@
             android:gravity="center_vertical"
             android:textAppearance="?android:attr/textAppearanceListItemSmall"
             android:text="AC"
-            android:textColor="#EEEEEE"
+            android:textColor="@color/sk_drawer_text"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp" />
 
@@ -140,7 +140,7 @@
             android:gravity="center_vertical"
             android:textAppearance="?android:attr/textAppearanceListItemSmall"
             android:text="UC"
-            android:textColor="#EEEEEE" />
+            android:textColor="@color/sk_drawer_text" />
 
     </LinearLayout>
 
@@ -149,5 +149,5 @@
         android:layout_width="match_parent"
         android:layout_height="2dp"
         android:layout_alignParentBottom="true"
-        android:background="#515151"/>
+        android:background="@color/sk_drawer_divider"/>
 </RelativeLayout>

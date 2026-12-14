@@ -313,6 +313,10 @@ public final class EntryMobilizer {
                 String html = WebViewPageLoader.load(url, PrefUtils.getPageLoadTimeoutMs());
                 Dog.v("WebViewPageLoader returned " + html.length() + " chars for " + url
                         + " head=" + html.substring(0, Math.min(100, html.length())).replace("\n", " ").replace("\t", " "));
+                // 白い熊: the WebView may be stopped by the wall too (a CAPTCHA). Its page is never
+                // saved as the article — fail instead, so the entry keeps the feed's own text.
+                if (isStillWall(html))
+                    throw new IOException("bot wall also in the WebView (HTTP " + code + ")");
                 return Jsoup.parse(html, url);
             }
             // 白い熊: never save an HTTP error page as the article — fail instead, so the entry keeps
@@ -324,6 +328,22 @@ public final class EntryMobilizer {
             if (connection != null)
                 connection.disconnect();
         }
+    }
+
+    // 白い熊: what a WebView shows when the wall did not let it through. The WebView's own HTTP
+    // code cannot be read, so this goes by content: a known marker, or next to no text.
+    private static final String[] WALL_MARKERS = {
+            "__qrator", "qauth.js", "Just a moment", "DDoS-Guard",
+            "captcha-delivery.com", "Please enable JS", "geo.captcha-delivery", "datadome" };
+
+    static boolean isStillWall(@Nullable String html) {
+        if (html == null || html.trim().isEmpty())
+            return true;
+        final String head = html.substring(0, Math.min(html.length(), 6000));
+        for (String marker : WALL_MARKERS)
+            if (head.contains(marker) && html.length() < 20000)
+                return true;
+        return Jsoup.parse(html).text().trim().length() < 200;
     }
 
     private static boolean isAntibotPage(int code, @Nullable byte[] bytes) {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: a glyph of the UI page. The fill is only the mask; the colour is the role the code tints it with. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000" android:pathData="M3,3h18v4L3,7zM3,9h18v8L3,17zM3,19h18v2L3,21z"/>
+</vector>

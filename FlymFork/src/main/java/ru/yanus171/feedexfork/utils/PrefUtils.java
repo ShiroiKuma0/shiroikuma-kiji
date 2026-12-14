@@ -333,6 +333,8 @@ public class PrefUtils {
 
     @SuppressLint("ApplySharedPref")
     public static void ToogleTheme(Intent intent ) {
+        // 白い熊: black-yellow only (2026-12-14) — there is no other theme to cycle to.
+        if ( true ) return;
         final String theme = PrefUtils.getString( PrefUtils.THEME, DARK );
 //        PrefUtils.putString( PrefUtils.THEME, theme.equals(Theme.LIGHT) ? DARK : Theme.LIGHT);
         if (theme.equals(LIGHT)) PrefUtils.putString( PrefUtils.THEME, DARK);

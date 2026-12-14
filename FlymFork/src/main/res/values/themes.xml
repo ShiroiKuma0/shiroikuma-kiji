@@ -21,64 +21,74 @@
 
     <style name="Theme.Dark" parent="Theme.AppCompat.NoActionBar">
         <item name="windowActionModeOverlay">true</item>
-        <item name="colorPrimary">@color/dark_theme_color_primary</item>
-        <item name="colorAccent">@color/dark_theme_color_accent</item>
-        <item name="colorPrimaryDark">@color/dark_theme_color_primary_dark</item>
-        <item name="colorDrawerBackground">@color/dark_theme_drawer_background</item>
-        <!--         <item name="colorReadState">@color/dark_read_state</item> -->
-        <item name="colorPrefCategoryBackground">@color/dark_theme_prefCategoryBackground</item>
-        <item name="colorPrefItemBackground">@color/dark_theme_prefItemBackground</item>
-        <item name="android:navigationBarColor">@color/menu_pref_bg</item>
-        <item name="android:windowBackground">@color/menu_pref_bg</item>
-        <item name="android:colorBackground">@color/menu_pref_bg</item>
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorControlNormal">@color/menu_pref_fg</item>
-        <item name="colorControlActivated">@color/menu_pref_fg</item>
+        <item name="colorPrimary">@color/sk_bar_ground</item>
+        <item name="colorAccent">@color/sk_accent</item>
+        <item name="colorPrimaryDark">@color/sk_status_bar</item>
+        <item name="colorDrawerBackground">@color/sk_drawer_ground</item>
+        <item name="colorPrefCategoryBackground">@color/sk_window</item>
+        <item name="colorPrefItemBackground">@color/sk_window</item>
+        <!-- 白い熊: what the platform draws before any code runs (the starting window) cannot read a
+             role; BaseActivity paints the window and the bars from the roles in onCreate. -->
+        <item name="android:navigationBarColor">@color/sk_window_start</item>
+        <item name="android:windowBackground">@color/sk_window_start</item>
+        <item name="android:colorBackground">@color/sk_window</item>
+        <item name="android:textColorPrimary">@color/sk_text</item>
+        <item name="android:textColorSecondary">@color/sk_text_second</item>
+        <item name="android:textColorHint">@color/sk_text_hint</item>
+        <item name="android:textColorLink">@color/sk_text_link</item>
+        <item name="android:textColorHighlight">@color/sk_selection</item>
+        <item name="colorControlNormal">@color/sk_mark_off</item>
+        <item name="colorControlActivated">@color/sk_mark_on</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="popupMenuStyle">@style/Widget.HandyRss.PopupMenu</item>
         <item name="actionOverflowMenuStyle">@style/Widget.HandyRss.PopupMenu.Overflow</item>
+        <item name="viewInflaterClass">ru.yanus171.feedexfork.sk.SkViewInflater</item>
     </style>
     <style name="Theme.Dark.Pref" parent="Theme.Dark">
-        <item name="android:windowBackground">@color/menu_pref_bg</item>
-        <item name="android:colorBackground">@color/menu_pref_bg</item>
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorAccent">@color/menu_pref_fg</item>
-        <item name="colorPrefCategoryBackground">@color/menu_pref_bg</item>
-        <item name="colorPrefItemBackground">@color/menu_pref_bg</item>
+        <item name="android:windowBackground">@color/sk_window_start</item>
+        <item name="android:colorBackground">@color/sk_window</item>
+        <item name="android:textColorPrimary">@color/sk_set_label</item>
+        <item name="android:textColorSecondary">@color/sk_dim</item>
+        <item name="colorAccent">@color/sk_accent</item>
+        <item name="colorPrefCategoryBackground">@color/sk_window</item>
+        <item name="colorPrefItemBackground">@color/sk_window</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 
     <style name="Theme.Black" parent="Theme.AppCompat.NoActionBar">
         <item name="windowActionModeOverlay">true</item>
-        <item name="colorPrimary">@color/black_theme_color_primary</item>
-        <item name="colorAccent">@color/black_theme_color_accent</item>
-        <item name="colorPrimaryDark">@color/black_theme_color_primary_dark</item>
-        <item name="colorDrawerBackground">@color/black_theme_drawer_background</item>
-        <!--         <item name="colorReadState">@color/black_read_state</item> -->
-        <item name="colorPrefCategoryBackground">@color/black_theme_prefCategoryBackground</item>
-        <item name="colorPrefItemBackground">@color/black_theme_prefItemBackground</item>
-        <item name="android:navigationBarColor">@color/menu_pref_bg</item>
-        <item name="android:windowBackground">@color/menu_pref_bg</item>
-        <item name="android:colorBackground">@color/menu_pref_bg</item>
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorControlNormal">@color/menu_pref_fg</item>
-        <item name="colorControlActivated">@color/menu_pref_fg</item>
+        <item name="colorPrimary">@color/sk_bar_ground</item>
+        <item name="colorAccent">@color/sk_accent</item>
+        <item name="colorPrimaryDark">@color/sk_status_bar</item>
+        <item name="colorDrawerBackground">@color/sk_drawer_ground</item>
+        <item name="colorPrefCategoryBackground">@color/sk_window</item>
+        <item name="colorPrefItemBackground">@color/sk_window</item>
+        <!-- 白い熊: what the platform draws before any code runs (the starting window) cannot read a
+             role; BaseActivity paints the window and the bars from the roles in onCreate. -->
+        <item name="android:navigationBarColor">@color/sk_window_start</item>
+        <item name="android:windowBackground">@color/sk_window_start</item>
+        <item name="android:colorBackground">@color/sk_window</item>
+        <item name="android:textColorPrimary">@color/sk_text</item>
+        <item name="android:textColorSecondary">@color/sk_text_second</item>
+        <item name="android:textColorHint">@color/sk_text_hint</item>
+        <item name="android:textColorLink">@color/sk_text_link</item>
+        <item name="android:textColorHighlight">@color/sk_selection</item>
+        <item name="colorControlNormal">@color/sk_mark_off</item>
+        <item name="colorControlActivated">@color/sk_mark_on</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="popupMenuStyle">@style/Widget.HandyRss.PopupMenu</item>
         <item name="actionOverflowMenuStyle">@style/Widget.HandyRss.PopupMenu.Overflow</item>
+        <item name="viewInflaterClass">ru.yanus171.feedexfork.sk.SkViewInflater</item>
     </style>
 
     <style name="Theme.Black.Pref" parent="Theme.Black">
-        <item name="android:windowBackground">@color/menu_pref_bg</item>
-        <item name="android:colorBackground">@color/menu_pref_bg</item>
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorAccent">@color/menu_pref_fg</item>
-        <item name="colorPrefCategoryBackground">@color/menu_pref_bg</item>
-        <item name="colorPrefItemBackground">@color/menu_pref_bg</item>
+        <item name="android:windowBackground">@color/sk_window_start</item>
+        <item name="android:colorBackground">@color/sk_window</item>
+        <item name="android:textColorPrimary">@color/sk_set_label</item>
+        <item name="android:textColorSecondary">@color/sk_dim</item>
+        <item name="colorAccent">@color/sk_accent</item>
+        <item name="colorPrefCategoryBackground">@color/sk_window</item>
+        <item name="colorPrefItemBackground">@color/sk_window</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 
@@ -126,23 +136,25 @@
     </style>
 
     <style name="PrefCat" >
-        <item name="android:background">#FFAAAAAA</item>
+        <item name="android:background">@color/sk_window</item>
 
     </style>
     <!-- HandyRss: LabelListActivity keeps the stock AppCompat ActionBar (its layout has no Toolbar);
          recolor it black/yellow instead of switching to the NoActionBar Theme.Dark -->
     <style name="Theme.HandyRss.LabelList" parent="Theme.AppCompat">
-        <item name="colorPrimary">@color/menu_pref_bg</item>
-        <item name="colorPrimaryDark">@color/menu_pref_bg</item>
-        <item name="android:windowBackground">@color/menu_pref_bg</item>
-        <item name="android:colorBackground">@color/menu_pref_bg</item>
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorControlNormal">@color/menu_pref_fg</item>
-        <item name="colorControlActivated">@color/menu_pref_fg</item>
-        <item name="android:navigationBarColor">@color/menu_pref_bg</item>
+        <item name="colorPrimary">@color/sk_bar_ground</item>
+        <item name="colorPrimaryDark">@color/sk_status_bar</item>
+        <item name="colorAccent">@color/sk_accent</item>
+        <item name="android:windowBackground">@color/sk_window_start</item>
+        <item name="android:colorBackground">@color/sk_window</item>
+        <item name="android:textColorPrimary">@color/sk_feeds_text</item>
+        <item name="android:textColorSecondary">@color/sk_text_second</item>
+        <item name="colorControlNormal">@color/sk_bar_fg</item>
+        <item name="colorControlActivated">@color/sk_mark_on</item>
+        <item name="android:navigationBarColor">@color/sk_window_start</item>
         <item name="actionBarTheme">@style/ThemeOverlay.HandyRss.Toolbar</item>
         <item name="popupMenuStyle">@style/Widget.HandyRss.PopupMenu</item>
         <item name="actionOverflowMenuStyle">@style/Widget.HandyRss.PopupMenu.Overflow</item>
+        <item name="viewInflaterClass">ru.yanus171.feedexfork.sk.SkViewInflater</item>
     </style>
 </resources>

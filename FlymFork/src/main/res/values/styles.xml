@@ -28,20 +28,20 @@
 
     <!-- overflow/popup menu: black panel, yellow text (set as the toolbar popupTheme) -->
     <style name="ThemeOverlay.HandyRss.Popup" parent="ThemeOverlay.AppCompat.Dark">
-        <item name="android:colorBackground">@color/menu_pref_bg</item>
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorAccent">@color/menu_pref_fg</item>
-        <item name="colorControlNormal">@color/menu_pref_fg</item>
+        <item name="android:colorBackground">@color/sk_menu_ground</item>
+        <item name="android:textColorPrimary">@color/sk_menu_label</item>
+        <item name="android:textColorSecondary">@color/sk_menu_label</item>
+        <item name="colorAccent">@color/sk_menu_label</item>
+        <item name="colorControlNormal">@color/sk_menu_label</item>
         <item name="popupMenuStyle">@style/Widget.HandyRss.PopupMenu</item>
         <item name="actionOverflowMenuStyle">@style/Widget.HandyRss.PopupMenu.Overflow</item>
     </style>
 
     <!-- HandyRss: yellow toolbar title + navigation/action icons on black -->
     <style name="ThemeOverlay.HandyRss.Toolbar" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
-        <item name="android:textColorPrimary">@color/menu_pref_fg</item>
-        <item name="android:textColorSecondary">@color/menu_pref_fg</item>
-        <item name="colorControlNormal">@color/menu_pref_fg</item>
+        <item name="android:textColorPrimary">@color/sk_bar_fg</item>
+        <item name="android:textColorSecondary">@color/sk_bar_fg</item>
+        <item name="colorControlNormal">@color/sk_bar_fg</item>
     </style>
     <style name="Widget.HandyRss.PopupMenu" parent="Widget.AppCompat.PopupMenu">
         <item name="android:popupBackground">@drawable/popup_menu_frame</item>

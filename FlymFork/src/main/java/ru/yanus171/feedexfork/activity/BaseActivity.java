@@ -144,12 +144,12 @@ public abstract class BaseActivity extends AppCompatActivity {
             getSupportActionBar().setBackgroundDrawable( new ColorDrawable(GetToolBarColorInt() ) );
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS );
-            getWindow().setStatusBarColor(GetToolBarColorInt());
+            getWindow().setStatusBarColor( ru.yanus171.feedexfork.sk.SkRoles.get( ru.yanus171.feedexfork.sk.SkRole.STATUS_BAR ) );
         }
         applyDisplayCutoutMode();
         getWindow().setBackgroundDrawable( new ColorDrawable( Theme.GetChromeBgInt() ) );
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-            getWindow().setNavigationBarColor( Theme.GetChromeBgInt() );
+            getWindow().setNavigationBarColor( ru.yanus171.feedexfork.sk.SkRoles.get( ru.yanus171.feedexfork.sk.SkRole.NAV_BAR ) );
         TintChromeForeground();
         applyOrientation();
         Status().UpdateText();

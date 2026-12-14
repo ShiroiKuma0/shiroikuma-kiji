@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 白い熊: the one colour that stays in XML — what the platform draws before any code runs
+         (the window of a starting activity and its navigation bar) cannot read a preference. It is
+         the black default; BaseActivity overwrites it from the roles WINDOW and NAV_BAR. -->
+    <color name="sk_window_start">#000000</color>
+</resources>

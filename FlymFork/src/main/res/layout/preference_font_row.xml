@@ -8,8 +8,8 @@
     android:paddingTop="2dip" android:paddingBottom="2dip">
     <TextView android:id="@android:id/title"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="@color/menu_pref_fg" android:textSize="16sp"/>
+        android:textColor="@color/sk_set_label" android:textSize="16sp"/>
     <TextView android:id="@android:id/summary"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="@color/menu_pref_fg_dim" android:textSize="13sp"/>
+        android:textColor="@color/sk_dim" android:textSize="13sp"/>
 </LinearLayout>

@@ -234,8 +234,8 @@
     <string name="settings_notifications_vibrate_description">新着記事があると振動します</string>
     <string name="settings_notifications_light">通知ランプ</string>
     <string name="settings_notifications_light_description">新着記事があると通知ランプを点灯します</string>
-    <string name="page_up_down_90_pct">ページ送りを 90% にする</string>
-    <string name="page_up_down_90_pct_descr">（画面の上端|下端をタップしたとき）前のページの数行を残して送ります。オフの場合は 1 ページ分まるごと送ります</string>
+    <string name="page_scroll_one_line_overlap">ページ送りで 1 行残す</string>
+    <string name="page_scroll_one_line_overlap_descr">タップでページを送るとき、前のページの 1 行を残します。オフの場合は 1 ページ分まるごと送ります</string>
     <string name="settings_remember_last_entry">最後の記事を記憶する</string>
     <string name="settings_remeber_last_entry_description">起動時に、最後に見ていた記事を開きます。オフの場合は未読記事の一覧を開きます</string>
     <string name="auto_unstart_at_bottom">読み終えたらお気に入りから外す</string>

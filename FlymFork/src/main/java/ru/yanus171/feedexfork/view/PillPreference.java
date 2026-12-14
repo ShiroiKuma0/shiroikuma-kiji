@@ -27,11 +27,13 @@ public class PillPreference extends Preference {
 
     private final boolean mMain;
     private final boolean mOpens;
+    private final boolean mDanger;
 
     public PillPreference(Context context, AttributeSet attrs) {
         super( context, attrs );
         mMain = attrs != null && attrs.getAttributeBooleanValue( NS, "main", false );
         mOpens = attrs == null || attrs.getAttributeBooleanValue( NS, "opens", true );
+        mDanger = attrs != null && attrs.getAttributeBooleanValue( NS, "danger", false );
         setLayoutResource( R.layout.preference_pill );
         // The list row itself is not pressable — the pill inside it is.
         setSelectable( false );
@@ -45,7 +47,21 @@ public class PillPreference extends Preference {
         final TextView chevron = view.findViewById( R.id.pill_chevron );
         if ( pill == null || title == null )
             return;
-        final int fg = title.getCurrentTextColor();
+        // A destructive action lends its red to frame and label, still unfilled.
+        final int fg = ru.yanus171.feedexfork.sk.SkRoles.get( mDanger ? ru.yanus171.feedexfork.sk.SkRole.DELETE : ru.yanus171.feedexfork.sk.SkRole.SET_PILL );
+        title.setTextColor( fg );
+        if ( chevron != null )
+            chevron.setTextColor( fg );
+        final TextView summary = view.findViewById( android.R.id.summary );
+        if ( summary != null )
+            summary.setTextColor( ru.yanus171.feedexfork.sk.SkRoles.get( ru.yanus171.feedexfork.sk.SkRole.DIM ) );
+        // The icon is as tall as the label's line, 18 dp at least.
+        final View icon = view.findViewById( android.R.id.icon );
+        if ( icon != null && icon.getLayoutParams() != null ) {
+            final int side = ru.yanus171.feedexfork.sk.SkUi.iconSize( title );
+            icon.getLayoutParams().width = side;
+            icon.getLayoutParams().height = side;
+        }
         final float density = getContext().getResources().getDisplayMetrics().density;
         final float radius = 50 * density;
 

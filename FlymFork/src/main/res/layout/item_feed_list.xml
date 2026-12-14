@@ -7,7 +7,7 @@
 
     <ImageView
         android:id="@+id/indicator"
-        android:tint="@color/menu_pref_fg"
+        android:tint="@color/sk_feeds_text"
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:layout_centerVertical="true"
@@ -36,7 +36,7 @@
 
     <ImageView
         android:id="@+id/sortItem"
-        android:tint="@color/menu_pref_fg"
+        android:tint="@color/sk_feeds_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentRight="true"

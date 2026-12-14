@@ -19,6 +19,8 @@
 
 package ru.yanus171.feedexfork.adapter;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import static ru.yanus171.feedexfork.Constants.DB_AND;
 import static ru.yanus171.feedexfork.Constants.DB_COUNT;
 import static ru.yanus171.feedexfork.Constants.DB_IS_NULL;
@@ -343,7 +345,7 @@ public class DrawerAdapter extends BaseAdapter {
         holder.titleTxt.setText("");
         holder.titleTxt.setAlpha(1f); // 白い熊: a recycled row may come from an inactive feed
         holder.iconView.setAlpha(1f);
-        final int drawerFg = Theme.GetTextColorInt();
+        final int drawerFg = SkRoles.get( SkRole.DRAWER_TEXT );
         holder.titleTxt.setTextColor(drawerFg);
         holder.titleTxt.setAllCaps(false);
         holder.unreadTxt.setTextColor(drawerFg);
@@ -373,12 +375,14 @@ public class DrawerAdapter extends BaseAdapter {
                 case ALL_DRAWER_POS:
                     holder.titleTxt.setText(R.string.unread_entries);
                     holder.iconView.setImageResource(R.drawable.cup_new_unread);
+                    holder.iconView.setColorFilter(SkRoles.get(SkRole.MENU_MARK)); // 白い熊: the icon is coloured by what the row is
                     SetCount(KEY_AllUnreadNumber, holder.unreadTxt);
                     SetImageSizeText(holder, KEY_AllUnreadImagesSize);
                     break;
                 case UNREAD_DRAWER_POS:
                     holder.titleTxt.setText(R.string.all_entries);
                     holder.iconView.setImageResource(R.drawable.cup_new_pot);
+                    holder.iconView.setColorFilter(SkRoles.get(SkRole.MENU_VIEW)); // 白い熊: the icon is coloured by what the row is
                     SetCount(KEY_AllNumber, holder.unreadTxt);
                     holder.readTxt.setText("");
                     SetImageSizeText(holder, KEY_AllImagesSize);
@@ -397,6 +401,7 @@ public class DrawerAdapter extends BaseAdapter {
                 case STARRED_DRAWER_POS:
                     holder.titleTxt.setText(R.string.favorites);
                     holder.iconView.setImageResource(R.drawable.star_yellow);
+                    holder.iconView.setColorFilter(SkRoles.get(SkRole.MENU_VIEW)); // 白い熊: the icon is coloured by what the row is
                     SetCount(KEY_FavoritesUnreadNumber, holder.unreadTxt);
                     SetCount(KEY_FavoritesReadNumber, holder.readTxt);
                     SetImageSizeText(holder, KEY_FavoritiesImagesSize);
@@ -404,6 +409,7 @@ public class DrawerAdapter extends BaseAdapter {
                 case EXTERNAL_DRAWER_POS:
                     holder.titleTxt.setText(R.string.externalLinks);
                     holder.iconView.setImageResource(R.drawable.download_gray);
+                    holder.iconView.setColorFilter(SkRoles.get(SkRole.MENU_SHARE)); // 白い熊: the icon is coloured by what the row is
                     SetCount(KEY_ExternalUnreadNumber, holder.unreadTxt);
                     SetCount(KEY_ExternalReadNumber, holder.readTxt);
                     SetImageSizeText(holder, KEY_ExternalImagesSize);
@@ -411,6 +417,7 @@ public class DrawerAdapter extends BaseAdapter {
                 case LAST_READ_DRAWER_POS:
                     holder.titleTxt.setText(R.string.last_read);
                     holder.iconView.setImageResource(R.drawable.clock_green_filled);
+                    holder.iconView.setColorFilter(SkRoles.get(SkRole.MENU_CONNECT)); // 白い熊: the icon is coloured by what the row is
                     SetCount(KEY_LastReadUnreadNumber, holder.unreadTxt);
                     SetCount(KEY_LastReadReadNumber, holder.readTxt);
                     //SetImageSizeText(holder, KEY_ExternalImagesSize);
@@ -431,6 +438,7 @@ public class DrawerAdapter extends BaseAdapter {
             holder.titleTxt.setText(label.mName);
             holder.titleTxt.setTextColor(label.colorInt());
             holder.iconView.setImageResource(R.drawable.label_brown);
+            holder.iconView.setColorFilter(SkRoles.get(SkRole.MENU_CONTACT));
             SetCount( KEY_LabelEntriesUnreadCount + label.mID, holder.unreadTxt);
             SetCount( KEY_LabelEntriesReadCount + label.mID, holder.readTxt);
             SetImageSizeText(holder, KEY_LabelEntriesImagesSize + label.mID);
@@ -448,6 +456,7 @@ public class DrawerAdapter extends BaseAdapter {
                 holder.iconView.setVisibility(View.GONE);
                 holder.iconViewSmall.setVisibility(View.VISIBLE);
                 holder.iconViewSmall.setImageResource( R.drawable.label_brown );
+                holder.iconViewSmall.setColorFilter(SkRoles.get(SkRole.MENU_CONTACT));
                 holder.childExpandBtn.setVisibility( View.GONE );
                 holder.tasksTxt.setVisibility(View.GONE);
                 holder.layoutSize.setVisibility(View.GONE);
@@ -531,7 +540,7 @@ public class DrawerAdapter extends BaseAdapter {
             SetImageSizeText(holder, mFeedsCursor.getLong(POS_IMAGESIZE));
         }
 
-        convertView.setBackgroundColor(position == mActivity.mDrawerList.getCheckedItemPosition() ? Theme.GetToolBarColorInt() : Color.TRANSPARENT );
+        convertView.setBackgroundColor(position == mActivity.mDrawerList.getCheckedItemPosition() ? Theme.GetSelectedRowColorInt() : Color.TRANSPARENT );
         return convertView;
     }
 

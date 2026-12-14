@@ -19,6 +19,8 @@
 
 package ru.yanus171.feedexfork.utils;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -106,13 +108,13 @@ public class UiUtils {
     static public void styledToast(Context ctx, CharSequence text, int duration) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(Theme.GetChromeFgInt());
+        tv.setTextColor(SkRoles.get( SkRole.TOAST_TEXT ));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         int padH = dpToPixel(20), padV = dpToPixel(12);
         tv.setPadding(padH, padV, padH, padV);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Theme.GetChromeBgInt());
-        bg.setStroke(dpToPixel(2), Theme.GetChromeFgInt());
+        bg.setColor(SkRoles.get( SkRole.TOAST_GROUND ));
+        bg.setStroke(dpToPixel(2), SkRoles.get( SkRole.TOAST_FRAME ));
         bg.setCornerRadius(dpToPixel(12));
         tv.setBackground(bg);
         Toast t = new Toast(ctx);
@@ -162,10 +164,10 @@ public class UiUtils {
                 break;
             }
         }
-        final int fg = Theme.GetChromeFgInt();
+        final int fg = SkRoles.get( SkRole.TOAST_TEXT );
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Theme.GetChromeBgInt());
-        bg.setStroke(dpToPixel(2), fg);
+        bg.setColor(SkRoles.get( SkRole.TOAST_GROUND ));
+        bg.setStroke(dpToPixel(2), SkRoles.get( SkRole.TOAST_FRAME ));
         bg.setCornerRadius(dpToPixel(12));
         snackbar.getView().setBackground(bg);
         snackbar.setTextColor(fg);

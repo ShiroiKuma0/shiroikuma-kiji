@@ -35,12 +35,6 @@
             android:layout="@layout/preference_category"
             android:title="@string/settings_category_theme">
 
-            <ru.yanus171.feedexfork.view.AutoSummaryListPreference
-                android:defaultValue="Dark"
-                android:entries="@array/themeList"
-                android:entryValues="@array/themeValueList"
-                android:key="theme"
-                android:title="@string/theme" />
 
             <ru.yanus171.feedexfork.view.FontSelectPreference
                 android:defaultValue=""
@@ -49,11 +43,6 @@
                 android:summary="@string/fontFamilySummary"/>
 
 
-            <CheckBoxPreference
-                android:defaultValue="false"
-                android:key="customColors"
-                android:summary="@string/fontColorsNotFromThemeSummary"
-                android:title="@string/customColors" />
 
             <!--<CheckBoxPreference-->
                 <!--android:defaultValue="false"-->
@@ -61,378 +50,33 @@
                 <!--android:key="lighttheme"-->
                 <!--android:title="@string/settings_light_theme" />-->
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_text_color"
-                android:dependency="customColors"
-                android:key="textColor"
-                android:title="@string/textColor"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
-
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/light_theme_color_primary"
-                android:dependency="customColors"
-                android:key="toolBarColor"
-                android:title="@string/tool_bar_color"
-                android:summary="@string/tool_bar_color_desc"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
-
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/dark_theme_drawer_background"
-                android:dependency="customColors"
-                android:key="feedListColor"
-                android:title="@string/feed_list_color"
-                android:summary="@string/feed_list_color_desc"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_read_color"
-                android:dependency="customColors"
-                android:key="textColorRead"
-                android:title="@string/textColorRead"
-                android:summary="@string/textColorRead_descr"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_read_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_read_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_text_color"
-                colorPreference:backgroundColor1="@string/transparent_color"
-                android:key="linkColor"
-                android:title="@string/linkColor"
-                android:summary="@string/linkColor_descr"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_link_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_link_sample_long" />
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_loaded_link_color"
-                colorPreference:backgroundColor1="@string/transparent_color"
-                android:key="loadedLinkColor"
-                android:title="@string/loadedLinkColor"
-                android:summary="@string/loadedLinkColor_descr"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_link_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_link_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_text_color_background"
-                android:dependency="customColors"
-                android:key="textColor_background"
-                android:title="@string/settings_color_background"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="true"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_quote_background_color"
-                android:dependency="customColors"
-                android:key="quote_background_color"
-                android:title="@string/settings_color_quote_bg"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_quote_left_color"
-                android:dependency="customColors"
-                android:key="quote_left_color"
-                android:title="@string/settings_color_quote_bar"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_subtitle_color"
-                android:dependency="customColors"
-                android:key="subtitle_color"
-                android:title="@string/settings_color_subtitle"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@string/default_subtitle_border_color"
-                android:dependency="customColors"
-                android:key="subtitle_border_color"
-                android:title="@string/settings_color_subtitle_border"
-                colorPreference:backgroundColor1="@string/default_text_color_background"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_pref_bg"
-                android:key="chrome_bg"
-                android:title="@string/settings_color_chrome_bg"
-                colorPreference:backgroundColor1="@color/menu_pref_fg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_pref_fg"
-                android:key="chrome_fg"
-                android:title="@string/settings_color_chrome_fg"
-                colorPreference:backgroundColor1="@color/menu_pref_bg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_warning"
-                android:key="chrome_warning"
-                android:title="@string/settings_color_chrome_warning"
-                colorPreference:backgroundColor1="@color/menu_pref_bg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_share"
-                android:key="chrome_menu_share"
-                android:title="@string/settings_color_chrome_menu_share"
-                colorPreference:backgroundColor1="@color/menu_pref_bg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_connect"
-                android:key="chrome_menu_connect"
-                android:title="@string/settings_color_chrome_menu_connect"
-                colorPreference:backgroundColor1="@color/menu_pref_bg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_mark"
-                android:key="chrome_menu_mark"
-                android:title="@string/settings_color_chrome_menu_mark"
-                colorPreference:backgroundColor1="@color/menu_pref_bg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
 
-            <ru.yanus171.feedexfork.view.ColorPreference
-                android:defaultValue="@color/menu_block"
-                android:key="chrome_menu_block"
-                android:title="@string/settings_color_chrome_menu_block"
-                colorPreference:backgroundColor1="@color/menu_pref_bg"
-                colorPreference:istransparency="false"
-                colorPreference:sampletextShort="@string/settings_color_text_sample_short"
-                colorPreference:sampletextLong="@string/settings_color_text_sample_long" />
+
+
 
         </PreferenceCategory>
     </PreferenceScreen>
 
-    <PreferenceScreen
+    <!-- 白い熊: the UI page is an activity of its own (sk/SkUiActivity); this row opens it. -->
+    <Preference
         android:key="prefs_ui_screen"
         android:layout="@layout/preference_items"
         android:icon="@drawable/prefs_article_list"
-        android:title="@string/settings_category_fonts">
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_topcat_first"
-            android:title="@string/settings_export_section"/>
-
-        <!-- The section's one panel: its main action, so a thick bold pill with › . -->
-        <ru.yanus171.feedexfork.view.PillPreference
-            android:key="eximport_open"
-            android:title="@string/settings_export_section"
-            android:summary="@string/eim_desc"
-            pill:main="true"
-            pill:opens="true"/>
-
-        <!-- 保存復元 v2: default ON. Keep this defaultValue in lockstep with
-             AutomationAuth.isEnabled()'s own default — the two disagreeing is the exact bug that
-             made the delete-old purge charger-only while its checkbox showed unticked. -->
-        <CheckBoxPreference
-            android:layout="@layout/preference_indented"
-            android:key="automation_enabled"
-            android:defaultValue="true"
-            android:title="@string/automation_enabled_title"
-            android:summary="@string/automation_enabled_summary"/>
-
-        <CheckBoxPreference
-            android:layout="@layout/preference_indented"
-            android:key="automation_require_token"
-            android:defaultValue="false"
-            android:title="@string/automation_require_token_title"
-            android:summary="@string/automation_require_token_summary"/>
-
-        <!-- Shown only while the row above is ON (GeneralPrefsFragment): a 48-character secret
-             sitting under an off switch invites 白い熊 to paste it somewhere it will do nothing. -->
-        <ru.yanus171.feedexfork.view.AutomationTokenPreference
-            android:layout="@layout/preference_automation_token"
-            android:key="automation_token_row"
-            android:title="@string/automation_token_title"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_topcat"
-            android:title="@string/settings_font_top_reading"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_subhead"
-            android:title="@string/settings_font_sub_body"/>
-
-        <ru.yanus171.feedexfork.view.FontSelectPreference
-            android:defaultValue=""
-            android:key="font_family_body"
-            android:title="@string/settings_font_row_font"/>
-        <ListPreference
-            android:layout="@layout/preference_font_row"
-            android:key="font_weight_body"
-            android:defaultValue="0"
-            android:summary="%s"
-            android:title="@string/settings_font_row_weight"
-            android:entries="@array/font_weight_entries"
-            android:entryValues="@array/font_weight_values"/>
-        <ru.yanus171.feedexfork.view.FontSizePreference
-            android:key="font_size_body"
-            android:defaultValue="0"
-            android:title="@string/settings_font_row_size"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_subhead"
-            android:title="@string/settings_font_sub_heading"/>
-
-        <ru.yanus171.feedexfork.view.FontSelectPreference
-            android:defaultValue=""
-            android:key="font_family_heading"
-            android:title="@string/settings_font_row_font"/>
-        <ListPreference
-            android:layout="@layout/preference_font_row"
-            android:key="font_weight_heading"
-            android:defaultValue="0"
-            android:summary="%s"
-            android:title="@string/settings_font_row_weight"
-            android:entries="@array/font_weight_entries"
-            android:entryValues="@array/font_weight_values"/>
-        <ru.yanus171.feedexfork.view.FontSizePreference
-            android:key="font_size_heading"
-            android:defaultValue="0"
-            android:title="@string/settings_font_row_size"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_topcat"
-            android:title="@string/settings_font_top_list"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_subhead"
-            android:title="@string/settings_font_sub_title"/>
-
-        <ru.yanus171.feedexfork.view.FontSelectPreference
-            android:defaultValue=""
-            android:key="font_family_title"
-            android:title="@string/settings_font_row_font"/>
-        <ListPreference
-            android:layout="@layout/preference_font_row"
-            android:key="font_weight_title"
-            android:defaultValue="0"
-            android:summary="%s"
-            android:title="@string/settings_font_row_weight"
-            android:entries="@array/font_weight_entries"
-            android:entryValues="@array/font_weight_values"/>
-        <ru.yanus171.feedexfork.view.FontSizePreference
-            android:key="font_size_title"
-            android:defaultValue="0"
-            android:title="@string/settings_font_row_size"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_subhead"
-            android:title="@string/settings_font_sub_listtext"/>
-
-        <ru.yanus171.feedexfork.view.FontSelectPreference
-            android:defaultValue=""
-            android:key="font_family_listtext"
-            android:title="@string/settings_font_row_font"/>
-        <ListPreference
-            android:layout="@layout/preference_font_row"
-            android:key="font_weight_listtext"
-            android:defaultValue="0"
-            android:summary="%s"
-            android:title="@string/settings_font_row_weight"
-            android:entries="@array/font_weight_entries"
-            android:entryValues="@array/font_weight_values"/>
-        <ru.yanus171.feedexfork.view.FontSizePreference
-            android:key="font_size_listtext"
-            android:defaultValue="0"
-            android:title="@string/settings_font_row_size"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_topcat"
-            android:title="@string/settings_font_top_toolbar"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_subhead"
-            android:title="@string/settings_font_sub_drawer"/>
-
-        <ru.yanus171.feedexfork.view.FontSelectPreference
-            android:defaultValue=""
-            android:key="font_family_drawer"
-            android:title="@string/settings_font_row_font"/>
-        <ListPreference
-            android:layout="@layout/preference_font_row"
-            android:key="font_weight_drawer"
-            android:defaultValue="0"
-            android:summary="%s"
-            android:title="@string/settings_font_row_weight"
-            android:entries="@array/font_weight_entries"
-            android:entryValues="@array/font_weight_values"/>
-        <ru.yanus171.feedexfork.view.FontSizePreference
-            android:key="font_size_drawer"
-            android:defaultValue="0"
-            android:title="@string/settings_font_row_size"/>
-
-        <PreferenceCategory
-            android:layout="@layout/preference_font_topcat"
-            android:title="@string/settings_category_autobackup"/>
-
-        <CheckBoxPreference
-            android:layout="@layout/preference_indented"
-            android:defaultValue="true"
-            android:key="autobackup.enabled"
-            android:title="@string/settings_autobackup_enabled"
-            android:summary="@string/settings_autobackup_enabled_descr"/>
-        <ru.yanus171.feedexfork.view.AutoSummaryListPreference
-            android:layout="@layout/preference_indented"
-            android:defaultValue="86400000"
-            android:entries="@array/settings_intervals"
-            android:entryValues="@array/settings_interval_values"
-            android:inputType="number"
-            android:key="autobackup.interval"
-            android:dependency="autobackup.enabled"
-            android:title="@string/autobackup_interval"
-            android:summary="@string/autobackup_interval_descr"/>
-        <CheckBoxPreference
-            android:layout="@layout/preference_indented"
-            android:defaultValue="true"
-            android:key="autobackup.toast"
-            android:title="@string/settings_autobackup_toast"
-            android:summary="@string/settings_autobackup_toast_descr"/>
-        <CheckBoxPreference
-            android:layout="@layout/preference_indented"
-            android:defaultValue="true"
-            android:key="autobackup_requires_charging"
-            android:title="@string/settings_autobackup_requires_charging"/>
-
-        <Preference
-            android:selectable="false"
-            android:title=" " />
-    </PreferenceScreen>
+        android:title="@string/settings_category_fonts"/>
 
     <PreferenceScreen
         android:layout="@layout/preference_items"

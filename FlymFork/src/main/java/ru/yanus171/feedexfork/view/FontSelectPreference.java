@@ -1,5 +1,7 @@
 package ru.yanus171.feedexfork.view;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -155,9 +157,10 @@ public class FontSelectPreference extends Preference {
 
 		TextView title = new TextView(getContext());
 		title.setText(getTitle());
-		title.setTextColor(Theme.GetChromeFgInt());
+		title.setTextColor(SkRoles.get( SkRole.SET_VALUE ));
 		title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
 		vLayout.addView(title);
+		ru.yanus171.feedexfork.sk.SkUi.labelIcon(title, getIcon());
 
 		mSpinApp = new Spinner(getContext());
 		mAdapter = new FontListAdapter(mSpinApp);
@@ -287,7 +290,7 @@ public class FontSelectPreference extends Preference {
 				TextView textView = new TextView(getContext());
 				textView.setText( getItem(position).mFontName );
 				textView.setTypeface( getItem(position).mTypeface );
-				textView.setTextColor( Theme.GetChromeFgInt() );
+				textView.setTextColor( SkRoles.get( SkRole.SET_VALUE ) );
 				textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
 				//textView.setPadding(EventListView.cPad, 0, 0, 0);
 				textView.setGravity(Gravity.CENTER_VERTICAL);

@@ -1,5 +1,7 @@
 package ru.yanus171.feedexfork.view;
 
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -42,9 +44,13 @@ public class AutomationTokenPreference extends Preference {
             value.setTypeface( Typeface.MONOSPACE );
         }
 
+        final TextView title = view.findViewById( android.R.id.title );
+        if ( title != null && title.getCompoundDrawablesRelative()[0] == null )
+            ru.yanus171.feedexfork.sk.SkUi.labelIcon( title, getIcon() );
+
         final Button regenerate = view.findViewById( R.id.automation_regenerate );
         if ( regenerate != null ) {
-            final int fg = Theme.GetChromeFgInt(), bg = Theme.GetChromeBgInt();
+            final int fg = SkRoles.get( SkRole.SET_VALUE ), bg = Theme.GetChromeBgInt();
             final GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius( 100 * getContext().getResources().getDisplayMetrics().density );
             pill.setColor( bg );

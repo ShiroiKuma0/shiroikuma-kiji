@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: the strings of the 白い熊 記事 UI page (sk/SkUiFragment). -->
+<resources>
+    <string name="sk_ui_app_settings">アプリの設定</string>
+    <string name="sk_ui_app_settings_desc">フィード、更新、閲覧、通知など、アプリ本体の設定です。</string>
+    <string name="sk_ui_search_hint">このページを検索</string>
+    <string name="sk_ui_search_clear">検索語を消す</string>
+    <string name="sk_ui_search_none">このページに該当する項目はありません。</string>
+    <string name="sk_sec_language">アプリの言語</string>
+    <string name="sk_sec_foundation">基本</string>
+    <string name="sk_sec_text">テキスト</string>
+    <string name="sk_sec_buttons">ボタン</string>
+    <string name="sk_sec_dialogs">ダイアログ</string>
+    <string name="sk_sec_switches">スイッチと選択の印</string>
+    <string name="sk_sec_menus">メニュー</string>
+    <string name="sk_sec_lists">一覧</string>
+    <string name="sk_sec_bars">バーと左のツールバー</string>
+    <string name="sk_sec_pages">設定ページ</string>
+    <string name="sk_sec_toasts">トースト</string>
+    <string name="sk_sec_secicons">セクションのアイコン</string>
+    <string name="sk_sec_maintenance">メンテナンス</string>
+    <string name="sk_sub_colours">色</string>
+    <string name="sk_lang_row">言語: %s</string>
+    <string name="sk_lang_desc">このアプリだけに適用されます。</string>
+    <string name="sk_lang_system">システムの既定</string>
+    <string name="sk_colour_default">既定に戻す</string>
+    <string name="sk_colour_is_default">既定</string>
+    <string name="sk_reset_order">セクションの並び順を元に戻す</string>
+    <string name="sk_reset_order_desc">このページのセクションを最初の並び順に戻します。</string>
+    <string name="sk_reset_order_done">並び順を元に戻しました。</string>
+    <string name="sk_reset_colours">すべての色を既定に戻す</string>
+    <string name="sk_reset_colours_desc">このページのすべての色を既定値に戻します。</string>
+    <string name="sk_reset_colours_ask">すべての色を既定値に戻しますか?</string>
+    <string name="sk_reset_colours_done">すべての色を既定に戻しました。</string>
+    <string name="sk_reset">元に戻す</string>
+    <string name="sk_about_package">パッケージ</string>
+    <string name="sk_about_version">バージョン</string>
+    <string name="sk_about_version_code">バージョンコード</string>
+    <string name="sk_about_upstream_version">元のバージョン</string>
+    <string name="sk_about_upstream_commit">元のコミット</string>
+    <string name="sk_about_commit_value">%1$s(%2$s %3$s UTC)</string>
+    <string name="sk_about_build">ビルド</string>
+    <string name="sk_about_first_installed">初回インストール</string>
+    <string name="sk_about_this_installed">このバージョンのインストール</string>
+    <string name="sk_about_running_since">起動日時</string>
+    <string name="sk_about_running_for">%1$d日%2$d時間%3$d分</string>
+    <string name="sk_about_author">作者</string>
+    <string name="sk_about_based_on">元のアプリ</string>
+    <string name="sk_about_based_on_value">Handy News Reader(yanus171 作)</string>
+    <string name="sk_about_licence">ライセンス</string>
+    <string name="sk_about_source">GitHub のソースコード</string>
+    <string name="sk_about_no_browser">ブラウザーがインストールされていません。</string>
+</resources>

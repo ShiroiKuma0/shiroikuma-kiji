@@ -84,7 +84,7 @@ public class FeedsCursorAdapter extends CursorLoaderExpandableListAdapter {
         textView.setText(inactive ? context.getString(R.string.feed_inactive_mark, name) : name);
         textView.setAlpha(inactive ? FeedInactive.DIM_ALPHA : 1f);
         long feedID = cursor.getLong(mIdPos);
-        view.setBackgroundColor( isItemSelected( feedID ) ? Theme.GetToolBarColorInt() : Color.TRANSPARENT );
+        view.setBackgroundColor( isItemSelected( feedID ) ? Theme.GetSelectedRowColorInt() : Color.TRANSPARENT );
     }
 
     private boolean isItemSelected( long feedID ) {
@@ -120,7 +120,7 @@ public class FeedsCursorAdapter extends CursorLoaderExpandableListAdapter {
             indicatorImage.setVisibility(View.GONE);
         }
         long feedID = cursor.getLong(mIdPos);
-        view.setBackgroundColor( isItemSelected( feedID ) ? Theme.GetToolBarColorInt() : Color.TRANSPARENT );
+        view.setBackgroundColor( isItemSelected( feedID ) ? Theme.GetSelectedRowColorInt() : Color.TRANSPARENT );
     }
 
     @Override

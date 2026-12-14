@@ -489,7 +489,9 @@ public abstract class EntryView {
         setVisible( menu, R.id.menu_setting );
         setVisible( menu, R.id.menu_close );
         setVisible( menu, R.id.menu_show_log );
-        setVisible( menu, R.id.menu_toggle_theme );
+        // 白い熊: black-yellow only — there is no theme to switch to, so the row is not offered.
+        if ( menu.findItem( R.id.menu_toggle_theme ) != null )
+            menu.findItem( R.id.menu_toggle_theme ).setVisible( false );
         setVisible( menu, R.id.menu_copy_clipboard );
         setVisible( menu, R.id.menu_setting );
         setVisible( menu, R.id.menu_edit_article_title );

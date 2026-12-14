@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="sk_styled" type="id"/>
+    <item name="sk_row_icon" type="id"/>
+    <item name="sk_section_id" type="id"/>
+</resources>
