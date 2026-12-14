@@ -9,10 +9,14 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.35+032`](../../releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.35+2026-10-12.09-39.g3611801b+036`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
+- **Park a feed, hide a group** — set a feed *inactive* and it keeps its settings and articles but is
+  no longer updated; set a group *hidden* and it leaves the side menu with its feeds. Both stay on the
+  Feeds screen, dimmed and named, ready to be switched back. A tap on a feed there opens its settings.
+- **Japanese** — the whole app is translated into Japanese.
 - **Side-by-side install** — its own package id, content-provider authorities, launcher icon, and name,
   so it coexists with the official Handy News Reader and never collides on updates.
 - **Grid & card article layout** — switch between classic list rows and an image-top card grid with
@@ -102,8 +106,9 @@ coexists with the official app.
 
 ## Build
 
-`fdroid` flavor, release build: `./gradlew :FlymFork:assembleFdroidRelease` signed with the project
-keystore. The Java/Kotlin namespace stays `ru.yanus171.feedexfork`; only the `applicationId`, provider
+`./build-fork.sh` — the `fdroid` flavor, release build, signed with the keystore named in a
+`keystore.properties` at the repository root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`;
+never committed). The version is `<upstream version>+<upstream commit date>.<time>.g<hash>+<build>`. The Java/Kotlin namespace stays `ru.yanus171.feedexfork`; only the `applicationId`, provider
 authorities, app label, and icon are rebranded.
 
 ## Credits & license
