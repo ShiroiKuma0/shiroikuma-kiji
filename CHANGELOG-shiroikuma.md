@@ -11,7 +11,9 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.37+2026-12-13.16-36.g50464e8f+001 — 2026-12-19
+
+Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
 
 ### 白い熊 記事
 
@@ -28,6 +30,10 @@ starts again at `+000` on every new upstream commit.
   day. “Recorded data” shows what is stored and offers keeping for a number of days, export into
   a dated subdirectory of a chosen directory, sharing, and deleting everything behind a warning
   that lists the files. While a recording is on, a notification offers “Mark” and “Turn all off”.
+
+### Upstream Handy News Reader
+
+Nothing new: the base is unchanged since `1.1.37+2026-12-13.16-36.g50464e8f+000`.
 
 ## 1.1.37+2026-12-13.16-36.g50464e8f+000 — 2026-12-14
 

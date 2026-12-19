@@ -9,7 +9,7 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+000`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+001`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
@@ -45,6 +45,10 @@ A personal, rebranded Android RSS reader — a fork of
 - **白い熊 記事 UI screen** — one consolidated screen for all fonts & colors, styled with text-wide
   underlined headings and thin section separators, reachable instantly by long-pressing the drawer's
   settings icon, the top-left home icon, or the article list's top-right ⋮ button.
+- **Diagnostics you switch on when you need them** — a section of the UI page with a crash record
+  and a trace of the article view, each behind its own switch and off by default. What was recorded
+  can be kept for a number of days, exported into a dated subdirectory, shared, or deleted behind a
+  warning that lists the files; a notification with “Mark” shows while a recording runs.
 - **A backup that actually holds everything** — one ZIP, `shiroikuma-kiji_<timestamp>.zip`,
   covering **nine categories**: feeds, your **articles** with their read/starred/scroll state,
   labels and filters, the **downloaded article text**, the **downloaded images**, your **installed
