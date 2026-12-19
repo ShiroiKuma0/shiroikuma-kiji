@@ -223,6 +223,8 @@ public class DebugApp {
 
 		@Override
 		public void uncaughtException(Thread thread, Throwable throwable) {
+			// 白い熊: the crash record first, whatever happens to the crash afterwards.
+			ru.yanus171.feedexfork.sk.SkDiag.crash( thread, throwable );
 			if ( PrefUtils.getBoolean( "send_debug_info_on_crash", true ) )
 				SendException( throwable, mContext );
 			else

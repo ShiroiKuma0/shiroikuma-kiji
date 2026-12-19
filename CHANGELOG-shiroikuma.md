@@ -11,6 +11,24 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+### 白い熊 記事
+
+- **Four crashes of the article view are fixed.** All had one cause: something that ran in the
+  background — mostly the full-text load — ended after the article had been left or its data had
+  been replaced, and the app then touched what was gone. Reloading an article is now skipped when
+  its screen is no longer attached (“Can’t access ViewModels from detached fragment”), a redraw
+  is skipped when the article’s data is missing or closed, and a link that finishes loading after
+  its screen was closed is dropped. The code is upstream’s; the fork guards it.
+- **Diagnostics**, a new section of the 白い熊 記事 UI page. Two recordings, each behind its own
+  switch and off by default: the **crash record** (every crash with the time, the build, the
+  thread and the stack trace) and the **article trace** (what the article view does; no article
+  text). The files are `kiji-<kind>_<day>.txt` in the app’s own `diag` directory, at most 64 MB a
+  day. “Recorded data” shows what is stored and offers keeping for a number of days, export into
+  a dated subdirectory of a chosen directory, sharing, and deleting everything behind a warning
+  that lists the files. While a recording is on, a notification offers “Mark” and “Turn all off”.
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+000 — 2026-12-14
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.

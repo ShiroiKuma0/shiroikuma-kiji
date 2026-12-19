@@ -28,12 +28,15 @@ public class PillPreference extends Preference {
     private final boolean mMain;
     private final boolean mOpens;
     private final boolean mDanger;
+    // 白い熊: under a sub-heading, one step deeper on the indent ladder (as sk_row_deep).
+    private final boolean mDeep;
 
     public PillPreference(Context context, AttributeSet attrs) {
         super( context, attrs );
         mMain = attrs != null && attrs.getAttributeBooleanValue( NS, "main", false );
         mOpens = attrs == null || attrs.getAttributeBooleanValue( NS, "opens", true );
         mDanger = attrs != null && attrs.getAttributeBooleanValue( NS, "danger", false );
+        mDeep = attrs != null && attrs.getAttributeBooleanValue( NS, "deep", false );
         setLayoutResource( R.layout.preference_pill );
         // The list row itself is not pressable — the pill inside it is.
         setSelectable( false );
@@ -63,6 +66,9 @@ public class PillPreference extends Preference {
             icon.getLayoutParams().height = side;
         }
         final float density = getContext().getResources().getDisplayMetrics().density;
+        // Rows are recycled between the two depths: set the indent both ways.
+        view.setPaddingRelative( Math.round( ( mDeep ? 76 : 58 ) * density ), view.getPaddingTop(),
+                view.getPaddingEnd(), view.getPaddingBottom() );
         final float radius = 50 * density;
 
         final GradientDrawable frame = new GradientDrawable();

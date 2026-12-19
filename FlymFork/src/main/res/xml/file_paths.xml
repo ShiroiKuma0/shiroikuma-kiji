@@ -4,6 +4,8 @@
     <external-files-path path="/feedex/images/" name="ext_images" />
     <external-path path="/feedex/fonts/" name="ext_fonts1" />
     <external-files-path path="/feedex/fonts/" name="ext_fonts" />
+    <!-- 白い熊: the diagnostic recordings, for "Share" on the UI page (sk/SkDiag). -->
+    <external-files-path path="/diag/" name="ext_diag" />
 
     <files-path path="/feedex/images/" name="images" />
     <files-path path="/feedex/fonts/" name="fonts" />

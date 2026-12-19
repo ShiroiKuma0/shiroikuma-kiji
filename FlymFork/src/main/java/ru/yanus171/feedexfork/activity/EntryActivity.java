@@ -147,6 +147,7 @@ public class EntryActivity extends BaseActivity implements Observer {
             LoadAndOpenLink(url, title, TEXT);
         }
 
+        ru.yanus171.feedexfork.sk.SkDiag.article( "activity opened " + ( intent != null ? intent.getData() : null ) );
         mEntryFragment.setData(intent != null ? intent.getData() : null);
         resetCancelRefresh();
     }
@@ -154,6 +155,7 @@ public class EntryActivity extends BaseActivity implements Observer {
 
     @Override
     public void onDestroy() {
+        ru.yanus171.feedexfork.sk.SkDiag.article( "activity destroyed" );
         mEntryFragment = null;
         super.onDestroy();
     }
@@ -219,7 +221,12 @@ public class EntryActivity extends BaseActivity implements Observer {
                 @Override
                 public void run() {
                     FetcherService.LoadLink(feedID, finalUrl, finalTitle, null, FetcherService.ForceReload.Yes, true, false, FetcherService.AutoDownloadEntryImages.Yes, true, false);
-                    mEntryFragment.RestartSingleEntryViewLoader();
+                    // 白い熊: the activity may be gone when the link has loaded (crash of 2026-12-17).
+                    final EntryFragment fragment = mEntryFragment;
+                    if ( fragment != null )
+                        fragment.RestartSingleEntryViewLoader();
+                    else
+                        ru.yanus171.feedexfork.sk.SkDiag.article( "link loaded, the article screen is gone: " + finalUrl );
                 }
             }.start();
         } else

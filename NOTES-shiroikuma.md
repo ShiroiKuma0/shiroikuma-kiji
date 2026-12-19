@@ -318,6 +318,25 @@ the settings a switch.
 - **The language** is upstream’s preference `language` (“System”, or a bare language such as “ja”).
   The short list is in `sk/SkLanguage`; the flags are `res/drawable-nodpi/sk_flag_*.png`.
 
+## Diagnostics (`sk/SkDiag`, build `+001`)
+
+- **Two kinds, each behind its own switch, off by default**: `CRASH` (fed by
+  `DebugApp.UncaughtExceptionHandler`, before anything else is done with the crash) and `ARTICLE`
+  (`SkDiag.article(...)` calls in `EntryActivity`, `EntryFragment`, `FullTextController`,
+  `WebEntryContentLoader`). A new kind is one more enum value, its strings, and a row in
+  `res/xml/sk_ui.xml` plus `DIAG_SWITCHES` in `SkUiFragment`.
+- **Files**: `getExternalFilesDir(null)/diag/kiji-<kind>_<yyyy-MM-dd>.txt` — never `.log` (EMUI
+  deletes those). The switches and “keep days” live in the preferences file `sk_diag`, not in the
+  default one, so the rows are `android:persistent="false"` and set in code.
+- **Why it exists**: the system’s crash records on the phone are lost (“contents lost” in
+  dropbox) and the crash buffer of logcat only reaches a few days back.
+- **The article-view crashes of 2026-12 were upstream’s** (`9f10dad1`, the reload after the
+  background full-text load): `restartCurrentEntryLoader` on a detached fragment, a redraw over a
+  null or closed cursor, `mEntryFragment` null after `LoadLink`. The guards are ours and sit on
+  upstream lines — check them after a sync (`isAttachedForLoaders`, the head of
+  `WebEntryContentLoader.setHtml`).
+- `PillPreference` takes `pill:deep="true"` for a pill under a sub-heading (indent 76 dp).
+
 ## Gotchas
 
 - **`buildConfig` build feature (root-fixes the AGP buildconfig deprecation warning).** The fork enables BuildConfig the module way — `buildFeatures { buildConfig true }` in `FlymFork/build.gradle`, inside `android {}` right after `defaultConfig` — and **removes the deprecated global `android.defaults.buildfeatures.buildconfig=true` from the root `gradle.properties`**. AGP 8.9 warns that the gradle.properties default is deprecated (default is now `false`); this silences it at the source while keeping BuildConfig generated (the app references it). On an upstream rebase, keep BOTH: the module `buildFeatures{ buildConfig true }` present and the gradle.properties default absent — they travel on the `custom` commit. This is the one warning fixed at root rather than filtered (all others are filtered via NOISE).

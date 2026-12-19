@@ -81,6 +81,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- 白い熊: "Mark" and "Turn all off" of the diagnostics notification (sk/SkDiag). -->
+        <receiver
+            android:name=".sk.SkDiag$Receiver"
+            android:exported="false" />
+
         <!-- 保存復元 state-export contract. No android:permission — the caller cannot hold one;
              the automation switch + token are the gate (see StateExportReceiver). -->
         <receiver

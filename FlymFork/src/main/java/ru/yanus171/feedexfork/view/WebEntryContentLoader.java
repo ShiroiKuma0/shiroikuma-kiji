@@ -50,10 +50,25 @@ public class WebEntryContentLoader {
     @SuppressLint("Range")
     public void setHtml(Uri articleListUri, FeedFilters filters ) {
         //super.setHtml( entryId, articleListUri, newCursor, filters, isFullTextShown, forceUpdate, activity );
+        // 白い熊: a redraw asked for by a background load can arrive after the article's data was
+        // taken away or closed (crashes of 2026-12-16 and 2026-12-17). Nothing to draw then.
+        final android.database.Cursor cursor = mView.mCursor;
+        if ( cursor == null || cursor.isClosed() || cursor.getCount() == 0 ) {
+            ru.yanus171.feedexfork.sk.SkDiag.article( "draw skipped, entry " + mView.mEntryId + ": cursor " + ( cursor == null ? "null" : cursor.isClosed() ? "closed" : "empty" ) );
+            return;
+        }
         Timer timer = new Timer("EntryView.setHtml");
         mView.mLastSetHTMLTime = new Date().getTime();
-        WebEntryContent content = new WebEntryContent( mView.mCursor, articleListUri, filters, mView.mLoadTitleOnly, mView.mIsFullTextShown );
-        mView.mWasAutoUnStar = mView.mCursor.getInt(mView.mCursor.getColumnIndex(FeedData.EntryColumns.IS_WAS_AUTO_UNSTAR)) == 1;
+        final WebEntryContent content;
+        try {
+            if ( cursor.isBeforeFirst() || cursor.isAfterLast() )
+                cursor.moveToFirst();
+            content = new WebEntryContent( cursor, articleListUri, filters, mView.mLoadTitleOnly, mView.mIsFullTextShown );
+            mView.mWasAutoUnStar = cursor.getInt(cursor.getColumnIndex(FeedData.EntryColumns.IS_WAS_AUTO_UNSTAR)) == 1;
+        } catch ( android.database.StaleDataException | IllegalStateException e ) {
+            ru.yanus171.feedexfork.sk.SkDiag.article( "draw skipped, entry " + mView.mEntryId + ": " + e );
+            return;
+        }
 
         {
             final int contentHash = content.getContentHash();

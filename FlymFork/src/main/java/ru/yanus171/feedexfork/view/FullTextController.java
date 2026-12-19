@@ -82,7 +82,7 @@ class FullTextController {
         mView.mEntryFragment.restartCurrentEntryLoader();
     }
     void onClickOriginalText() {
-        mView.mEntryFragment.getActivity().runOnUiThread(() -> {
+        UiUtils.RunOnGuiThread(() -> {
             mView.mIsFullTextShown = false;
             mView.update(true);
         });
@@ -91,10 +91,16 @@ class FullTextController {
     void onClickFullText() {
         UiUtils.RunOnGuiThread( () -> {
             mView.mIsFullTextShown = true;
-            final boolean alreadyMobilized = FileUtils.INSTANCE.isMobilized(mView.mEntryLink, mView.mCursor);
+            // 白い熊: the article may have been left meanwhile.
+            final android.database.Cursor cursor = mView.mCursor;
+            if ( cursor == null || cursor.isClosed() || mView.mEntryFragment.getActivity() == null ) {
+                ru.yanus171.feedexfork.sk.SkDiag.article( "full text not shown, entry " + mView.mEntryId + ": the article is gone" );
+                return;
+            }
+            final boolean alreadyMobilized = FileUtils.INSTANCE.isMobilized(mView.mEntryLink, cursor);
 
             if (alreadyMobilized) {
-                mView.mEntryFragment.getActivity().runOnUiThread(() -> mView.update(true));
+                mView.update(true);
             } else
                 LoadFullText(ArticleTextExtractor.MobilizeType.Yes, false, false);
         } );
@@ -109,6 +115,7 @@ class FullTextController {
                 @Override
                 public void run() {
                     new LongOper(R.string.loadFullText, () -> {
+                        ru.yanus171.feedexfork.sk.SkDiag.article( "full text load starts, entry " + mView.mEntryId );
                         FetcherService.mobilizeEntry(mView.mEntryId,
                                                      mView.mEntryFragment.mFilters,
                                                      mobilize,
@@ -117,6 +124,7 @@ class FullTextController {
                                                      true,
                                                      isForceReload,
                                                      withScripts);
+                        ru.yanus171.feedexfork.sk.SkDiag.article( "full text load ended, entry " + mView.mEntryId );
                         mView.onMobilizationFinished();
                         UiUtils.RunOnGuiThread(() -> mView.update( true ) );
                     });
