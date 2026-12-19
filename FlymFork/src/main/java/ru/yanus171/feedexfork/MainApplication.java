@@ -99,6 +99,8 @@ public class MainApplication extends Application {
         LabelVoc.INSTANCE.initInThread();
         BaseActivity.InitLocale( mContext );
 
+        // 白い熊: the diagnostic recordings (UI page → Diagnostics), before the crash handler that feeds them.
+        ru.yanus171.feedexfork.sk.SkDiag.init( this );
         Thread.setDefaultUncaughtExceptionHandler(new DebugApp().new UncaughtExceptionHandler(this));
 
         if (Build.VERSION.SDK_INT >= 24) {

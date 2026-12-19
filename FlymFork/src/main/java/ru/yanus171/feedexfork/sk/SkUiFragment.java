@@ -71,6 +71,7 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             { "toasts",      R.drawable.ic_sk_toast,      SkRole.SEC_FLASH },
             { "backup",      R.drawable.ic_sk_backup,     SkRole.SEC_OUT },
             { "secicons",    R.drawable.ic_style,         SkRole.SEC_BASE },
+            { "diagnostics", R.drawable.ic_sk_bug,        SkRole.SEC_CONTROLS },
             { "maintenance", R.drawable.ic_sync_problem,  SkRole.SEC_WARN },
     };
 
@@ -86,6 +87,13 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             { "autobackup.interval",          R.drawable.clock_white,       SkRole.MENU_CONNECT },
             { "autobackup.toast",             R.drawable.ic_sk_toast,       SkRole.MENU_VIEW },
             { "autobackup_requires_charging", R.drawable.ic_sync,           SkRole.MENU_CONNECT },
+            { "sk_diag_crash",                R.drawable.ic_sk_bug,         SkRole.MENU_BLOCK },
+            { "sk_diag_article",              R.drawable.ic_receipt,        SkRole.MENU_VIEW },
+            { "sk_diag_stored",               R.drawable.ic_info_outline,   SkRole.MENU_VIEW },
+            { "sk_diag_keep",                 R.drawable.clock_white,       SkRole.MENU_CONNECT },
+            { "sk_diag_export",               R.drawable.ic_file_download,  SkRole.MENU_SHARE },
+            { "sk_diag_share",                R.drawable.ic_share,          SkRole.MENU_SHARE },
+            { "sk_diag_purge",                R.drawable.ic_delete,         SkRole.DELETE },
             { "sk_reset_order",               R.drawable.ic_sk_reorder,     SkRole.MENU_CONNECT },
             { "sk_reset_colours",             R.drawable.ic_sk_palette,     SkRole.DELETE },
     };
@@ -246,6 +254,8 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             });
         }
 
+        wireDiagnostics();
+
         click("sk_reset_order", p -> {
             SkPageState.resetOrder();
             applyOrder();
@@ -269,6 +279,208 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             SkWidgets.deletePill(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true);
             return true;
         });
+    }
+
+    // ---- Diagnostics (sk/SkDiag) ---------------------------------------------------------------
+
+    private static final int REQUEST_DIAG_EXPORT = 0x5D1A;
+    private static final String[][] DIAG_SWITCHES = { { "sk_diag_crash", "CRASH" }, { "sk_diag_article", "ARTICLE" } };
+
+    private void wireDiagnostics() {
+        final Activity activity = getActivity();
+        for (String[] row : DIAG_SWITCHES) {
+            final Preference p = mRows.get(row[0]);
+            final SkDiag.Kind kind = SkDiag.Kind.valueOf(row[1]);
+            if (p == null)
+                continue;
+            // The listener runs BEFORE the row shows the new value, so act on newValue.
+            p.setOnPreferenceChangeListener((pref, newValue) -> {
+                SkDiag.set(activity, kind, Boolean.TRUE.equals(newValue));
+                refreshDiagStored();
+                return true;
+            });
+        }
+        refreshDiagSwitches();
+        refreshDiagKeep();
+
+        click("sk_diag_keep", p -> {
+            showDiagKeepDialog();
+            return true;
+        });
+        click("sk_diag_export", p -> {
+            if (SkDiag.files(activity).isEmpty()) {
+                UiUtils.styledToast(activity, R.string.sk_diag_nothing, Toast.LENGTH_SHORT);
+                return true;
+            }
+            final Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            // First offered at /sdcard/tmp.
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                pick.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                        android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:tmp"));
+            try {
+                startActivityForResult(pick, REQUEST_DIAG_EXPORT);
+            } catch (Exception e) {
+                UiUtils.styledToast(activity, getString(R.string.sk_diag_export_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG);
+            }
+            return true;
+        });
+        click("sk_diag_share", p -> {
+            final Intent share = SkDiag.shareIntent(activity);
+            if (share == null)
+                UiUtils.styledToast(activity, R.string.sk_diag_nothing, Toast.LENGTH_SHORT);
+            else
+                startActivity(share);
+            return true;
+        });
+        click("sk_diag_purge", p -> {
+            showDiagPurgeDialog();
+            return true;
+        });
+    }
+
+    // The notification's "Turn all off" may have run while the page was away.
+    private void refreshDiagSwitches() {
+        for (String[] row : DIAG_SWITCHES) {
+            final Preference p = mRows.get(row[0]);
+            if (p instanceof android.preference.CheckBoxPreference)
+                ((android.preference.CheckBoxPreference) p).setChecked(SkDiag.isOn(SkDiag.Kind.valueOf(row[1])));
+        }
+    }
+
+    private String diagKeepText(int days) {
+        return days <= 0 ? getString(R.string.sk_diag_keep_all) : getString(R.string.sk_diag_keep_days, days);
+    }
+
+    private void refreshDiagKeep() {
+        final Preference keep = mRows.get("sk_diag_keep");
+        if (keep != null && getActivity() != null)
+            keep.setSummary(diagKeepText(SkDiag.getKeepDays(getActivity())) + "\n" + getString(R.string.sk_diag_keep_desc));
+    }
+
+    private static String diagSize(Context c, long bytes) {
+        return android.text.format.Formatter.formatShortFileSize(c, bytes);
+    }
+
+    // Files, size and day span, counted off the main thread.
+    private void refreshDiagStored() {
+        final Preference stored = mRows.get("sk_diag_stored");
+        final Activity activity = getActivity();
+        if (stored == null || activity == null)
+            return;
+        final Context app = activity.getApplicationContext();
+        new Thread(() -> {
+            final SkDiag.Summary s = SkDiag.summarize(app);
+            final String text;
+            if (s.files == 0)
+                text = app.getString(R.string.sk_diag_stored_none);
+            else {
+                final String first = s.days.isEmpty() ? "" : s.days.firstKey(), last = s.days.isEmpty() ? "" : s.days.lastKey();
+                final String span = first.equals(last) ? first : app.getString(R.string.sk_diag_stored_span, first, last);
+                text = app.getString(R.string.sk_diag_stored_value, s.files, diagSize(app, s.bytes), span);
+            }
+            UiUtils.RunOnGuiThread(() -> {
+                if (isAdded())
+                    stored.setSummary(text);
+            });
+        }, "sk-diag-count").start();
+    }
+
+    private void showDiagKeepDialog() {
+        final Activity activity = getActivity();
+        final int max = 30;
+        final LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(SkUi.dp(activity, 24), SkUi.dp(activity, 12), SkUi.dp(activity, 24), 0);
+        final TextView value = SkUi.text(activity, diagKeepText(SkDiag.getKeepDays(activity)), 20, SkRoles.get(SkRole.ACCENT), true);
+        root.addView(value);
+        final android.widget.SeekBar bar = new android.widget.SeekBar(activity);
+        bar.setMax(max);
+        bar.setProgress(Math.min(max, SkDiag.getKeepDays(activity)));
+        root.addView(bar);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
+                value.setText(diagKeepText(progress));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        final AlertDialog.Builder builder = Theme.CreateDialog(activity);
+        builder.setTitle(R.string.sk_diag_keep_title);
+        builder.setView(root);
+        builder.setNegativeButton(android.R.string.cancel, null);
+        builder.setPositiveButton(android.R.string.ok, (d, which) -> {
+            SkDiag.setKeepDays(activity, bar.getProgress());
+            refreshDiagKeep();
+        });
+        Theme.TintDialog(builder.show());
+    }
+
+    // The warning states how many files, how big, and which days and time spans, per day and kind.
+    private void showDiagPurgeDialog() {
+        final Activity activity = getActivity();
+        final Context app = activity.getApplicationContext();
+        new Thread(() -> {
+            final SkDiag.Summary s = SkDiag.summarize(app);
+            UiUtils.RunOnGuiThread(() -> {
+                if (!isAdded())
+                    return;
+                if (s.files == 0) {
+                    UiUtils.styledToast(activity, R.string.sk_diag_nothing, Toast.LENGTH_SHORT);
+                    return;
+                }
+                final java.text.SimpleDateFormat clock = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US);
+                final StringBuilder text = new StringBuilder(getString(R.string.sk_diag_purge_ask, s.files, diagSize(activity, s.bytes)));
+                for (Map.Entry<String, java.util.TreeMap<String, long[]>> day : s.days.entrySet())
+                    for (Map.Entry<String, long[]> kind : day.getValue().entrySet()) {
+                        String name = kind.getKey();
+                        for (SkDiag.Kind k : SkDiag.Kind.values())
+                            if (k.key.equals(name))
+                                name = getString(k.titleRes);
+                        final long[] v = kind.getValue();
+                        text.append("\n").append(getString(R.string.sk_diag_purge_line, day.getKey(), name,
+                                clock.format(new java.util.Date(v[0])), clock.format(new java.util.Date(v[1])), diagSize(activity, v[2])));
+                    }
+                final AlertDialog.Builder builder = Theme.CreateDialog(activity);
+                builder.setTitle(R.string.sk_diag_purge);
+                builder.setMessage(text);
+                builder.setNegativeButton(android.R.string.cancel, null);
+                builder.setPositiveButton(R.string.sk_diag_purge_yes, (d, which) -> {
+                    final int n = SkDiag.purge(activity);
+                    UiUtils.styledToast(activity, getString(R.string.sk_diag_purge_done, n), Toast.LENGTH_SHORT);
+                    refreshDiagStored();
+                });
+                final AlertDialog dialog = builder.show();
+                Theme.TintDialog(dialog);
+                SkWidgets.deletePill(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true);
+            });
+        }, "sk-diag-count").start();
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_DIAG_EXPORT || resultCode != Activity.RESULT_OK || data == null || data.getData() == null)
+            return;
+        final Context app = getActivity().getApplicationContext();
+        final android.net.Uri tree = data.getData();
+        new Thread(() -> {
+            String message;
+            try {
+                message = app.getString(R.string.sk_diag_export_done, SkDiag.export(app, tree));
+            } catch (Exception e) {
+                message = app.getString(R.string.sk_diag_export_failed, String.valueOf(e.getMessage()));
+            }
+            final String shown = message;
+            UiUtils.RunOnGuiThread(() -> UiUtils.styledToast(app, shown, Toast.LENGTH_LONG));
+        }, "sk-diag-export").start();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Leaving the page: the recordings older than the kept days go.
+        final Context app = getActivity().getApplicationContext();
+        new Thread(() -> SkDiag.cleanup(app), "sk-diag-cleanup").start();
     }
 
     private void showTokenRow(boolean show) {
@@ -340,6 +552,8 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
         final Preference exim = mRows.get("eximport_open");
         if (exim != null && getActivity() != null)
             exim.setSummary(Eximport.pageSummary(getActivity()));
+        refreshDiagSwitches();
+        refreshDiagStored();
     }
 
     private View buildHeader() {

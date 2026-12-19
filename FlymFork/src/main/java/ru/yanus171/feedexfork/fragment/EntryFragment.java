@@ -321,12 +321,14 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     @Override
     public void onAttach(Activity activity) {
         super.onAttach(activity);
+        ru.yanus171.feedexfork.sk.SkDiag.article( "screen attached" );
 
         ( (EntryActivity) getActivity() ).setFullScreen();
     }
 
     @Override
     public void onDetach() {
+        ru.yanus171.feedexfork.sk.SkDiag.article( "screen detached" );
         ( (EntryActivity) getActivity() ).setFullScreen();
 
         super.onDetach();
@@ -692,6 +694,9 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             return;
         }
         final EntryView view = mEntryPagerAdapter.GetEntryView(loader.getId() );
+        if ( ru.yanus171.feedexfork.sk.SkDiag.articleOn() )
+            ru.yanus171.feedexfork.sk.SkDiag.article( "load finished, page " + loader.getId() + ", entry " + ( view == null ? "no view" : String.valueOf( view.mEntryId ) )
+                    + ", cursor " + ( cursor == null ? "null" : cursor.isClosed() ? "closed" : cursor.getCount() + " row(s)" ) );
         if ( view != null ) {
             view.setCursor( cursor );
             view.loadingDataFinished();
@@ -709,6 +714,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     @Override
     public void onLoaderReset(Loader<Cursor> loader) {
         final EntryView view = mEntryPagerAdapter.GetEntryView( loader.getId() );
+        ru.yanus171.feedexfork.sk.SkDiag.article( "loader reset, page " + loader.getId() );
         if (view != null )
             view.setCursor(null);
     }
@@ -744,6 +750,13 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     }
     public void restartCurrentEntryLoader() {
         UiUtils.RunOnGuiThread(() -> {
+            // 白い熊: a background load can end after the article was left; a detached screen
+            // has no loaders to restart (crashes of 2026-12-18, "detached fragment").
+            if ( !isAttachedForLoaders() ) {
+                ru.yanus171.feedexfork.sk.SkDiag.article( "restart loader skipped: the article screen is gone, page " + mCurrentPagerPos );
+                return;
+            }
+            ru.yanus171.feedexfork.sk.SkDiag.article( "restart loader, page " + mCurrentPagerPos );
             getLoaderManager().restartLoader(mCurrentPagerPos, null, EntryFragment.this);
         });
     }
@@ -823,6 +836,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
                         lastEntryView.onPause();
                 }
                 mCurrentPagerPos = i;
+                ru.yanus171.feedexfork.sk.SkDiag.article( "page selected " + i );
 
                 final boolean isForward = mLastPagerPos < mCurrentPagerPos;
 
@@ -998,9 +1012,20 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     }
     public void RestartSingleEntryViewLoader() {
         UiUtils.RunOnGuiThread(() -> {
+            // 白い熊: see restartCurrentEntryLoader.
+            if ( !isAttachedForLoaders() ) {
+                ru.yanus171.feedexfork.sk.SkDiag.article( "restart single loader skipped: the article screen is gone" );
+                return;
+            }
+            ru.yanus171.feedexfork.sk.SkDiag.article( "restart single loader" );
             if ( GetSelectedEntryView() != null )
                 GetSelectedEntryView().InvalidateContentCache();
             getLoaderManager().restartLoader(0, null, this);
         });
+    }
+
+    // 白い熊: true while the loaders of this screen can be reached.
+    private boolean isAttachedForLoaders() {
+        return isAdded() && !isDetached() && getActivity() != null && !mIsFinishing;
     }
 }

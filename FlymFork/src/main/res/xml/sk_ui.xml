@@ -343,6 +343,75 @@
         android:title="@string/sk_sec_secicons">
     </ru.yanus171.feedexfork.sk.SkSection>
 
+    <!-- Diagnostics (the diagnostics-ui-settings skill): every recording behind its own switch,
+         off by default. The switches are not persisted by the framework: sk/SkDiag keeps them. -->
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_diagnostics"
+        android:title="@string/sk_sec_diagnostics">
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/sk_diag_sub_crashes"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row_deep"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="sk_diag_crash"
+            android:persistent="false"
+            android:title="@string/sk_diag_crash"
+            android:summary="@string/sk_diag_crash_desc"/>
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/sk_diag_sub_article"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row_deep"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="sk_diag_article"
+            android:persistent="false"
+            android:title="@string/sk_diag_article"
+            android:summary="@string/sk_diag_article_desc"/>
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/sk_diag_sub_data"/>
+        <Preference
+            android:layout="@layout/sk_row_deep"
+            android:key="sk_diag_stored"
+            android:persistent="false"
+            android:selectable="false"
+            android:title="@string/sk_diag_stored"
+            android:summary="@string/sk_diag_stored_counting"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_diag_keep"
+            android:title="@string/sk_diag_keep"
+            android:summary="@string/sk_diag_keep_desc"
+            pill:deep="true"
+            pill:main="false"
+            pill:opens="true"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_diag_export"
+            android:title="@string/sk_diag_export"
+            android:summary="@string/sk_diag_export_desc"
+            pill:deep="true"
+            pill:main="true"
+            pill:opens="true"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_diag_share"
+            android:title="@string/sk_diag_share"
+            android:summary="@string/sk_diag_share_desc"
+            pill:deep="true"
+            pill:main="false"
+            pill:opens="true"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_diag_purge"
+            android:title="@string/sk_diag_purge"
+            android:summary="@string/sk_diag_purge_desc"
+            pill:deep="true"
+            pill:main="false"
+            pill:opens="false"
+            pill:danger="true"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
     <ru.yanus171.feedexfork.sk.SkSection
         android:key="sec_maintenance"
         android:title="@string/sk_sec_maintenance">
