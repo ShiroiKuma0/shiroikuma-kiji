@@ -85,10 +85,10 @@
     причиной. Правка кода и прогон — в одном блоке.
 
 12. **Никаких длинных тайм-аутов и ожиданий, кроме компиляции.** Все adb-команды,
-    скачивания, запросы — `timeout 5` максимум. `sleep` для ожидания UI/сети
+    скачивания, запросы — `timeout 15` максимум (для `adb devices` и коротких shell-команд достаточно 5). `sleep` для ожидания UI/сети
     запрещён больше 5 секунд. Если нужно ждать дольше (WebView, Qrator, загрузка
     файла) — разбивать на несколько шагов с возвратом в DeepSeek, чтобы не вешать
-    пользователя. `timeout 10/15/20` и `sleep 30/50` для adb/логов = отступление.
+    пользователя. `timeout` > 15 и `sleep` > 5 для adb/UI = отступление.
 
 ## Буфер и вывод (строго)
 - **Канон вывода:** писать в `$HOME/<step>.log` (`> file 2>&1`),
@@ -146,8 +146,8 @@
   (виджет/балансы/авторизация) — тогда явно сказать «приложение
   запущено, проверьте на устройстве».
 - **Запуск приложения обязателен при `adb install` основного APK:**
-  `adb shell am force-stop <pkg>` (иначе старый процесс маскирует
-  провал запуска) -> `adb shell am start -W -f 0x10800000 -n <pkg>/.MainActivity`
+  `adb shell am force-stop ru.yanus171.feedexfork` (иначе старый процесс маскирует
+  провал запуска) -> `adb shell am start -W -f 0x10800000 -n ru.yanus171.feedexfork/.activity.HomeActivity`
   -> `sleep 3` -> `pidof`. Пустой `pidof` = не запустилось (краш/
   нет launcher) = ошибка шага.
 
@@ -167,7 +167,7 @@
   в bash-части использовать только одинарные кавычки. После вставки
   блока с кавычками проверять их наличие в той же команде
   (`grep -c` по ожидаемой кавыченной строке).
-- **adb-команды оборачивать в `timeout 20 adb ...`** — при зависшем
+- **adb-команды оборачивать в `timeout 15 adb ...`** — при зависшем
   adb команда всё равно дойдёт до `termux-clipboard-set`, буфер
   не останется пустым; перенаправления adb остаются в файлы,
   adb не в пайпе с буфером.
@@ -392,26 +392,26 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
 - **Отделочные маркеры для adb-команд обязательны.** Каждый adb-вызов обрамлять
   `echo '=== <шаг> ==='` до и после. Пустой вывод adb != сбой: без маркеров
   не видно, отработала ли команда и где граница шагов.
-- **Показать Activity на экране:** `am start -W -n <pkg>/<Activity> -d <uri>`.
+- **Показать Activity на экране:** `am start -W -n ru.yanus171.feedexfork/<Activity> -d <uri>`.
   После запуска проверять `dumpsys activity activities | grep mResumedActivity`.
 - **`HomeActivity` принимает URI фида** (`.../feeds/<id>`), не записи.
   URI записи (`.../entries/<id>`) в HomeActivity -> `NumberFormatException`
   в `GetFeedID`. Запись открывать через `EntryActivity` с `entries/<id>`.
 - **`LoadLinkLaterActivity` делает `finish()` сразу** — экрана нет, только
   фоновая запись в БД. Для видимого результата после неё открывать `EntryActivity`.
-- **Перед запуском Activity — `am force-stop <pkg>`**, иначе старый процесс
+- **Перед запуском Activity — `am force-stop ru.yanus171.feedexfork`**, иначе старый процесс
   маскирует результат.
 - **НИКОГДА не читать экран через `uiautomator dump`.** Дамп тянет всю иерархию
   (десятки КБ), в буфер не лезет, обрезается и врёт. Состояние проверять по
   `mResumedActivity`, логам (`logcat`), или скриншотом — но не UI-дампом.
 - Сборка: `bash -ic 'i'` в пайпе висит (интерактивный шелл держит пайп),
   `timeout sh -c "... | termux-clipboard-set"` тоже не доносит вывод.
-  Ассистент использует `bash install.sh`, не `bash -ic 'i'`.
+  Ассистент собирает `./gradlew :FlymFork:assembleFullDebug` и ставит `adb install -r`; ни `install.sh`, ни `bash -ic 'i'`.
   Рабочий шаблон — единый, в разделе «Сборка и коммит».
   — маркер в начале лога, весь лог в буфер без обрезки.
 - Пользователь присылает содержимое буфера; ассистент буфер не видит.
 - Патч и сборку совмещать в одном блоке:
-  `python3 ...` → `echo '=== build started ===' | tee` → `bash install.sh 2>&1 | tee -a`
+  `python3 ...` → `echo '=== build started ===' | tee` → `./gradlew :FlymFork:assembleFullDebug 2>&1 | tee -a`
   → `cat build.log | termux-clipboard-set`.
   Если патч упал (`NOT FOUND ...`), сборка идёт на старом коде —
   ориентироваться по наличию `patched ...` в буфере, а не по
@@ -482,7 +482,7 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
 
 ## Сборка и коммит
 - Патч и сборка — ВСЕГДА в одной команде (один bash-блок):
-  python-патч → `echo '=== build started ===' | tee` → `bash install.sh | tee -a`
+  python-патч → `echo '=== build started ===' | tee` → `./gradlew :FlymFork:assembleFullDebug | tee -a`
   → `cat build.log | termux-clipboard-set`. Не разбивать на «сначала патч,
   потом отдельно сборка».
 - Маркер всегда один: `=== build started ===`.
@@ -508,9 +508,9 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
 - Если правка не влияет на сборку (только комментарии, docs, skills/) —
   сборку можно не запускать.
 - Перед сборкой ВСЕГДА печатать маркер начала: `echo '=== build started ==='`
-  (install.sh сам такой строки не печатает).
+  (сборка сама такой строки не печатает — echo нужен явно).
 - **Шаблон (одна вставка, с возвратом в DeepSeek):**
-  `cd ~/Yandex.Disk/Projects/Flym && : > "$HOME/build.log" && ( echo '=== build started ===' | tee "$HOME/build.log"; bash install.sh 2>&1 | tee -a "$HOME/build.log"; ); { echo "=== build ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build.log" 2>&1; } | termux-clipboard-set; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1`
+  `cd ~/Yandex.Disk/Projects/Flym && : > "$HOME/build.log" && ( echo '=== build started ===' | tee "$HOME/build.log"; ./gradlew :FlymFork:assembleFullDebug 2>&1 | tee -a "$HOME/build.log" && timeout 15 adb install -r FlymFork/build/outputs/apk/full/debug/FlymFork-full-debug.apk 2>&1 | tee -a "$HOME/build.log" && timeout 5 adb shell am force-stop ru.yanus171.feedexfork; timeout 10 adb shell am start -W -f 0x10800000 -n ru.yanus171.feedexfork/.activity.HomeActivity 2>&1 | tee -a "$HOME/build.log"; ); { echo "=== build ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build.log" 2>&1; grep -n -A4 -B2 "error:" "$HOME/build.log" 2>&1; } | termux-clipboard-set; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1`
   `: > "$HOME/build.log"` обнуляет лог до запуска — иначе при
   падении условия буфер покажет СТАРЫЙ успешный результат.
   `echo | tee` кладёт маркер в лог и консоль; `tee -a` дописывает
