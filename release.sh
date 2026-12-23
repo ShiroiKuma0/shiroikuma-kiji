@@ -148,7 +148,7 @@ echo "Версия увеличена: v$OLD_VERSION_NAME ($OLD_VERSION_CODE) ->
 
 # --- сборка ---
 "$GRADLE_BIN" :FlymFork:assembleFullRelease \
-    -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2 \
+    -Pandroid.aapt2FromMavenOverride=$HOME/aapt2_static/build-tools/aapt2 \
     -PKEYSTORE_PATH="$KEYSTORE_PATH" \
     -PKEY_ALIAS="$KEY_ALIAS" \
     -PKEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
