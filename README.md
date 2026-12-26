@@ -9,13 +9,19 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+001`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+006`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
 - **Park a feed, hide a group** — set a feed *inactive* and it keeps its settings and articles but is
   no longer updated; set a group *hidden* and it leaves the side menu with its feeds. Both stay on the
   Feeds screen, dimmed and named, ready to be switched back. A tap on a feed there opens its settings.
+- **Search and filters in one head** — a magnifier in the top bar opens the search over the titles
+  with the count “found / all”, a share bar of unread and read articles, and a fold-under with
+  State, Labels and Sort by, each with live counts. Filtering happens as you tap; chips can be
+  pinned and reordered, and every colour and size of it is on the UI page.
+- **Bot walls never saved as the article** — a Cloudflare or similar verification page is waited
+  past, and if the wall holds, the article keeps the feed’s own text instead of the wall’s.
 - **Japanese** — the whole app is translated into Japanese.
 - **Side-by-side install** — its own package id, content-provider authorities, launcher icon, and name,
   so it coexists with the official Handy News Reader and never collides on updates.
@@ -31,10 +37,10 @@ A personal, rebranded Android RSS reader — a fork of
   title, the in-list text, the feed/category drawer, and the reading view's body & headings — using
   bundled fonts or your own font files.
 - **Black and yellow, every colour yours** — the whole app is black with pure yellow, and nothing is
-  pinned: 73 colour roles — each kind of text, frame, ground, icon and switch state — are set one by
+  pinned: 93 colour roles — each kind of text, frame, ground, icon and switch state — are set one by
   one, each in the section of the thing it colours, with a reset per colour and for all. Every button
   is an outlined pill, every check box of the settings an outlined switch.
-- **A UI page you can find your way in** — the 白い熊 記事 UI page folds into sixteen sections under a
+- **A UI page you can find your way in** — the 白い熊 記事 UI page folds into eighteen sections under a
   chip index you can drag into your own order, with a search field that finds any setting in every
   language at once, an “About this app” block, and the app language as its first section.
 - **Menus you can read at a glance** — every action row of the ⋮ overflow, its submenus and the
