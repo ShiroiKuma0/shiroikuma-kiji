@@ -300,6 +300,13 @@
         android:title="@string/sk_sec_pages">
     </ru.yanus171.feedexfork.sk.SkSection>
 
+    <!-- The filter look of the article list (black-yellow skill, “Filters”): its colour roles
+         (section "filters" of tools/sk_roles.py) and its measures, added in code. -->
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_filters"
+        android:title="@string/sk_sec_filters">
+    </ru.yanus171.feedexfork.sk.SkSection>
+
     <ru.yanus171.feedexfork.sk.SkSection
         android:key="sec_toasts"
         android:title="@string/sk_sec_toasts">
@@ -419,6 +426,13 @@
             android:key="sk_reset_order"
             android:title="@string/sk_reset_order"
             android:summary="@string/sk_reset_order_desc"
+            pill:main="false"
+            pill:opens="false"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_fl_reset_order"
+            android:title="@string/sk_fl_reset_order"
+            android:summary="@string/sk_fl_reset_order_desc"
             pill:main="false"
             pill:opens="false"
             pill:danger="false"/>

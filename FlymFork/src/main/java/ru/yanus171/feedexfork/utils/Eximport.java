@@ -109,6 +109,12 @@ public class Eximport {
         // (sk_ui_*) are not colours: they travel with the other settings.
         if (key.startsWith("sk_") && !key.startsWith("sk_ui_"))
             return CAT_COLORS;
+        // 白い熊: the measures of the filter look (sk/filter/FilterStyle) are part of its look; the
+        // order, the pins and the open state of the filter head belong to the article list.
+        if (key.startsWith("fl_m_"))
+            return CAT_COLORS;
+        if (key.startsWith(ru.yanus171.feedexfork.sk.filter.FilterLookPrefs.PREFIX))
+            return CAT_LIST;
         if (COLOR_KEYS.contains(key) || key.startsWith("chrome_") || key.startsWith("quote_") || key.startsWith("subtitle_"))
             return CAT_COLORS;
         if (LIST_KEYS.contains(key) || key.startsWith("list_")

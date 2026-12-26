@@ -11,6 +11,31 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+### 白い熊 記事
+
+- **A bot wall’s verification page is no longer saved as the article.** Cloudflare’s “Performing
+  security verification … Waiting for … to respond” page (mobilmania.cz) passed every test: the
+  hidden page loader took any page that stood still for half a second, and the wall test looked
+  for its markers only in pages shorter than the loader ever returns. The loader now waits past a
+  challenge page until it moves on to the article or the time runs out, and the wall test judges
+  by the page’s visible text. An article already saved with the wall needs “Reload full text”.
+- **echo24.cz: the author is shown on every article** — also on the free ones, whose text is not
+  in the hidden full-text block; the photo caption comes along the same way.
+- **The article list has the house filter look** (the black-yellow “Filters”): a search field that is
+  always shown, with the count “found / all” and a ✕ that clears every filter; a share bar of
+  **Unread** and **Read** (a tap shows only those, another tap all again — it replaces the
+  “Unread|All” switch); a row with what is on and the fold button with its number; and the
+  fold-under with **State**, **Labels** (the “Filter by labels” dialog, now live, with counts) and
+  **Sort by** (newest or oldest first). Chips are held to explain, carried to reorder or to pin.
+  The UI page has a new section **Filters** with its colours and sizes, and Maintenance has
+  “Reset filter order”. A chip’s count stands dimmed right after its name; in the “Unread” view,
+  which has no states, the row offers the labels while nothing is on. The head is opened and closed
+  by a magnifier in the top bar (白い熊: it need not be open always in this app).
+- **echo24.cz: the e-shop promotion inside the text is cut out** (“Již podvanácté přináší Týdeník
+  Echo … Best of Echo … objednat zde”).
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+001 — 2026-12-19
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.

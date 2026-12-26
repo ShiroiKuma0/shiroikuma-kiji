@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 記事: the filter look of the article list (sk/filter). -->
+<resources>
+    <item name="sk_fl_head" type="id" />
+    <item name="sk_fl_tag_pin" type="id" />
+    <item name="sk_fl_tag_chip" type="id" />
+    <item name="sk_fl_tag_group" type="id" />
+</resources>

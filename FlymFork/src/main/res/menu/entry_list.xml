@@ -2,6 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- 白い熊: opens and closes the filter head (search, share bar, filters); its view is built in code. -->
+    <item
+        android:id="@+id/menu_filter_head"
+        android:icon="@drawable/sk_fl_search"
+        android:title="@string/sk_fl_toggle_head"
+        app:showAsAction="always" />
     <item
         android:id="@+id/menu_grid_layout"
         android:icon="@drawable/ic_view_module"

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 記事: the filter look of the article list (sk/filter) and its section of the UI page. -->
+<resources>
+    <string name="sk_sec_filters">Filters</string>
+    <string name="sk_fl_sub_measures">Sizes and lines</string>
+    <string name="sk_fl_reset_order">Reset filter order</string>
+    <string name="sk_fl_reset_order_desc">The lines of the fold-under, the chips inside them and the pins of the filter row go back to how they came.</string>
+    <string name="sk_fl_reset_order_done">Filter order reset.</string>
+    <string name="sk_fl_search_hint">Search the titles</string>
+    <string name="sk_fl_share_bar">Articles: unread and read</string>
+    <string name="sk_fl_state_unread">Unread</string>
+    <string name="sk_fl_state_read">Read</string>
+    <string name="sk_fl_group_state">State</string>
+    <string name="sk_fl_group_labels">Labels</string>
+    <string name="sk_fl_group_sort">Sort by</string>
+    <string name="sk_fl_sort_newest">Newest first</string>
+    <string name="sk_fl_sort_oldest">Oldest first</string>
+    <string name="sk_fl_all">All</string>
+    <string name="sk_fl_all_help">Shows every article, read or unread.</string>
+    <string name="sk_fl_state_help">Shows only the articles that are “%1$s”. A tap on the chosen state goes back to “All”.</string>
+    <string name="sk_fl_chip_help">Shows only the articles with the label “%1$s”. Several labels together show the articles that carry all of them.</string>
+    <string name="sk_fl_sort_help">Lists the articles “%1$s”.</string>
+    <string name="sk_fl_clear_every_filter">Clear every filter</string>
+    <string name="sk_fl_clear_text">Clear the text</string>
+    <string name="sk_fl_more_actions">More actions</string>
+    <string name="sk_fl_fold_button">Filters</string>
+    <string name="sk_fl_fold_help">Opens and folds the filters under this row. The number on it is how many filters are on.</string>
+    <string name="sk_fl_sister_apps">Sister apps</string>
+    <string name="sk_fl_sister_help">Shows the sister apps only.</string>
+    <string name="sk_fl_all_size">All</string>
+    <string name="sk_fl_less">Less</string>
+    <string name="sk_fl_help_line">Hold a chip and drag it: rearrange, or pin it up in the row.</string>
+    <string name="sk_fl_clear">Clear</string>
+    <string name="sk_fl_switch_off">Switch off %1$s</string>
+    <string name="sk_fl_nothing_on">No filter is on</string>
+    <string name="sk_fl_group_fixed_help">“%1$s” keeps its place.</string>
+    <string name="sk_fl_group_help">Carry the heading of “%1$s” to move the whole line.</string>
+    <string name="sk_fl_drag_help">Held and carried, a chip moves within its line; carried up into the row it is pinned there, and carried back down it is unpinned.</string>
+    <string name="sk_fl_close_btn">Close</string>
+    <string name="sk_fl_m_frame_off">Frame of a chip that is off</string>
+    <string name="sk_fl_m_frame_on">Frame of a chip that is on</string>
+    <string name="sk_fl_m_glow">Glow of a chip that is on</string>
+    <string name="sk_fl_m_glow_strength">Strength of the glow</string>
+    <string name="sk_fl_m_chip_height">Height of a chip</string>
+    <string name="sk_fl_m_chip_text">Text of a chip</string>
+    <string name="sk_fl_m_field_height">Height of the search field</string>
+    <string name="sk_fl_m_field_frame">Frame of the search field</string>
+    <string name="sk_fl_m_bar_height">Share bar</string>
+    <string name="sk_fl_m_bar_chosen">Share bar — the chosen segment</string>
+    <string name="sk_fl_m_bar_dim">Share bar — the others, dimmed to</string>
+    <string name="sk_fl_m_bar_min">Share bar — smallest segment</string>
+    <string name="sk_fl_m_round_button">Round buttons</string>
+    <string name="sk_fl_m_badge">Badge</string>
+    <string name="sk_fl_m_panel_frame">Frame of the fold-under</string>
+    <string name="sk_fl_m_panel_radius">Corners of the fold-under</string>
+    <string name="sk_fl_toggle_head">Search and filters</string>
+    <string name="sk_fl_open_ui_page" translatable="false">白い熊 記事 UI</string>
+</resources>

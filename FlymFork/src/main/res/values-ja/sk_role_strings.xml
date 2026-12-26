@@ -74,4 +74,24 @@
     <string name="sk_role_sec_out">セクションのアイコン — 外とのやり取り</string>
     <string name="sk_role_sec_warn">セクションのアイコン — 警告</string>
     <string name="sk_role_sec_flash">セクションのアイコン — 一瞬の表示</string>
+    <string name="sk_role_fl_field_frame">検索欄 — 枠</string>
+    <string name="sk_role_fl_field_text">検索欄 — 文字</string>
+    <string name="sk_role_fl_field_hint">検索欄 — 案内文</string>
+    <string name="sk_role_fl_count_found">件数 — 該当数</string>
+    <string name="sk_role_fl_count_total">件数 — 総数</string>
+    <string name="sk_role_fl_clear_all">すべての絞り込みを解除する ✕</string>
+    <string name="sk_role_fl_base">基本 — すべて・並べ替え・ボタン</string>
+    <string name="sk_role_fl_badge_ground">バッジ — 地色</string>
+    <string name="sk_role_fl_badge_text">バッジ — 数字</string>
+    <string name="sk_role_fl_panel_frame">折り込み欄 — 枠</string>
+    <string name="sk_role_fl_panel_ground">折り込み欄 — 地色</string>
+    <string name="sk_role_fl_help">説明の行</string>
+    <string name="sk_role_fl_drop_mark">運んだ札の置き場所</string>
+    <string name="sk_role_fl_green">緑 — 未読</string>
+    <string name="sk_role_fl_red">赤</string>
+    <string name="sk_role_fl_orange">橙</string>
+    <string name="sk_role_fl_blue">濃い青 — 既読</string>
+    <string name="sk_role_fl_light_blue">水色 — ラベル</string>
+    <string name="sk_role_fl_rose">薔薇色</string>
+    <string name="sk_role_fl_violet">紫</string>
 </resources>

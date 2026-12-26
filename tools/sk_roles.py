@@ -90,6 +90,27 @@ ROLES = [
  ("SEC_OUT",       "sk_sec_out",         "#FF8000","secicons", "Section icon — reaching out", "セクションのアイコン — 外とのやり取り", ["sk_sec_out"]),
  ("SEC_WARN",      "sk_sec_warn",        "#FF0000","secicons", "Section icon — warning", "セクションのアイコン — 警告", ["sk_sec_warn"]),
  ("SEC_FLASH",     "sk_sec_flash",       "#FF3D7F","secicons", "Section icon — a brief flash", "セクションのアイコン — 一瞬の表示", ["sk_sec_flash"]),
+ # --- Filters (black-yellow skill, “Filters”): the head over the article list
+ ("FL_FIELD_FRAME","sk_fl_field_frame",  Y,        "filters", "Search field — frame", "検索欄 — 枠", []),
+ ("FL_FIELD_TEXT", "sk_fl_field_text",   Y,        "filters", "Search field — text", "検索欄 — 文字", []),
+ ("FL_FIELD_HINT", "sk_fl_field_hint",   "#8C8C00","filters", "Search field — hint", "検索欄 — 案内文", []),
+ ("FL_COUNT_FOUND","sk_fl_count_found",  Y,        "filters", "Count — found", "件数 — 該当数", []),
+ ("FL_COUNT_TOTAL","sk_fl_count_total",  "#C8C800","filters", "Count — total", "件数 — 総数", []),
+ ("FL_CLEAR_ALL",  "sk_fl_clear_all",    Y,        "filters", "✕ that clears every filter", "すべての絞り込みを解除する ✕", []),
+ ("FL_BASE",       "sk_fl_base",         Y,        "filters", "Base — All, sort, buttons", "基本 — すべて・並べ替え・ボタン", []),
+ ("FL_BADGE_GROUND","sk_fl_badge_ground",Y,        "filters", "Badge — ground", "バッジ — 地色", []),
+ ("FL_BADGE_TEXT", "sk_fl_badge_text",   K,        "filters", "Badge — number", "バッジ — 数字", []),
+ ("FL_PANEL_FRAME","sk_fl_panel_frame",  "#C8C800","filters", "Fold-under — frame", "折り込み欄 — 枠", []),
+ ("FL_PANEL_GROUND","sk_fl_panel_ground",K,        "filters", "Fold-under — ground", "折り込み欄 — 地色", []),
+ ("FL_HELP",       "sk_fl_help",         "#C8C800","filters", "Help line", "説明の行", []),
+ ("FL_DROP_MARK",  "sk_fl_drop_mark",    Y,        "filters", "Where a carried chip lands", "運んだ札の置き場所", []),
+ ("FL_GREEN",      "sk_fl_green",        "#00C853","filters", "Green — unread", "緑 — 未読", []),
+ ("FL_RED",        "sk_fl_red",          "#FF0000","filters", "Red", "赤", []),
+ ("FL_ORANGE",     "sk_fl_orange",       "#FF8000","filters", "Orange", "橙", []),
+ ("FL_BLUE",       "sk_fl_blue",         "#0066FF","filters", "Heavy blue — read", "濃い青 — 既読", []),
+ ("FL_LIGHT_BLUE", "sk_fl_light_blue",   "#00B0FF","filters", "Light blue — labels", "水色 — ラベル", []),
+ ("FL_ROSE",       "sk_fl_rose",         "#FF3D7F","filters", "Rose", "薔薇色", []),
+ ("FL_VIOLET",     "sk_fl_violet",       "#A060FF","filters", "Violet", "紫", []),
 ]
 ROOT = "FlymFork/src/main"
 def java():

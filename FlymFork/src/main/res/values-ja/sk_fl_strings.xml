@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 記事: the filter look of the article list (sk/filter) and its section of the UI page. -->
+<resources>
+    <string name="sk_sec_filters">絞り込み</string>
+    <string name="sk_fl_sub_measures">大きさと線</string>
+    <string name="sk_fl_reset_order">絞り込みの並びを元に戻す</string>
+    <string name="sk_fl_reset_order_desc">折り込み欄の行の並び、その中の札の並び、絞り込みの行への固定を、最初の状態に戻します。</string>
+    <string name="sk_fl_reset_order_done">絞り込みの並びを元に戻しました。</string>
+    <string name="sk_fl_search_hint">見出しを検索</string>
+    <string name="sk_fl_share_bar">記事 — 未読と既読</string>
+    <string name="sk_fl_state_unread">未読</string>
+    <string name="sk_fl_state_read">既読</string>
+    <string name="sk_fl_group_state">状態</string>
+    <string name="sk_fl_group_labels">ラベル</string>
+    <string name="sk_fl_group_sort">並べ替え</string>
+    <string name="sk_fl_sort_newest">新しい順</string>
+    <string name="sk_fl_sort_oldest">古い順</string>
+    <string name="sk_fl_all">すべて</string>
+    <string name="sk_fl_all_help">既読も未読も、すべての記事を表示します。</string>
+    <string name="sk_fl_state_help">「%1$s」の記事だけを表示します。選んだ状態をもう一度押すと「すべて」に戻ります。</string>
+    <string name="sk_fl_chip_help">ラベル「%1$s」の付いた記事だけを表示します。複数のラベルを選ぶと、そのすべてが付いた記事を表示します。</string>
+    <string name="sk_fl_sort_help">記事を「%1$s」に並べます。</string>
+    <string name="sk_fl_clear_every_filter">すべての絞り込みを解除</string>
+    <string name="sk_fl_clear_text">文字を消す</string>
+    <string name="sk_fl_more_actions">その他の操作</string>
+    <string name="sk_fl_fold_button">絞り込み</string>
+    <string name="sk_fl_fold_help">この行の下の絞り込みを開いたり、たたんだりします。数字は、オンになっている絞り込みの数です。</string>
+    <string name="sk_fl_sister_apps">姉妹アプリ</string>
+    <string name="sk_fl_sister_help">姉妹アプリだけを表示します。</string>
+    <string name="sk_fl_all_size">すべて</string>
+    <string name="sk_fl_less">一行</string>
+    <string name="sk_fl_help_line">札を長押しして運ぶと並べ替え、上の行へ運ぶと固定できます。</string>
+    <string name="sk_fl_clear">解除</string>
+    <string name="sk_fl_switch_off">%1$sをオフにする</string>
+    <string name="sk_fl_nothing_on">絞り込みはオフです</string>
+    <string name="sk_fl_group_fixed_help">「%1$s」の位置は固定です。</string>
+    <string name="sk_fl_group_help">「%1$s」の見出しを運ぶと、行ごと移動します。</string>
+    <string name="sk_fl_drag_help">長押ししたまま運ぶと、札は同じ行の中で移動します。上の行へ運ぶと固定され、下へ戻すと固定が外れます。</string>
+    <string name="sk_fl_close_btn">閉じる</string>
+    <string name="sk_fl_m_frame_off">オフの札の枠</string>
+    <string name="sk_fl_m_frame_on">オンの札の枠</string>
+    <string name="sk_fl_m_glow">オンの札の光</string>
+    <string name="sk_fl_m_glow_strength">光の強さ</string>
+    <string name="sk_fl_m_chip_height">札の高さ</string>
+    <string name="sk_fl_m_chip_text">札の文字</string>
+    <string name="sk_fl_m_field_height">検索欄の高さ</string>
+    <string name="sk_fl_m_field_frame">検索欄の枠</string>
+    <string name="sk_fl_m_bar_height">割合バー</string>
+    <string name="sk_fl_m_bar_chosen">割合バー — 選んだ区分</string>
+    <string name="sk_fl_m_bar_dim">割合バー — ほかの区分の明るさ</string>
+    <string name="sk_fl_m_bar_min">割合バー — 区分の最小の幅</string>
+    <string name="sk_fl_m_round_button">丸ボタン</string>
+    <string name="sk_fl_m_badge">バッジ</string>
+    <string name="sk_fl_m_panel_frame">折り込み欄の枠</string>
+    <string name="sk_fl_m_panel_radius">折り込み欄の角</string>
+    <string name="sk_fl_toggle_head">検索と絞り込み</string>
+</resources>

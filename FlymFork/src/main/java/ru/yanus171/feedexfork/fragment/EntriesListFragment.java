@@ -167,6 +167,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     private static final String STATE_SHOW_FEED_INFO = "STATE_SHOW_FEED_INFO";
     private static final String STATE_SHOW_TEXT_IN_ENTRY_LIST = "STATE_SHOW_TEXT_IN_ENTRY_LIST";
     private static final String STATE_SHOW_UNREAD_ONLY = "STATE_SHOW_UNREAD";
+    // 白い熊: the state “Read” of the filter head's share bar (the counterpart of “Unread”).
+    private static final String STATE_SHOW_READ_ONLY = "STATE_SHOW_READ";
     private static final String STATE_LAST_VISIBLE_ENTRY_ID = "STATE_LAST_VISIBLE_ENTRY_ID";
     private static final String STATE_LAST_VISIBLE_OFFSET = "STATE_LAST_VISIBLE_OFFSET";
 
@@ -195,6 +197,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     private JSONObject mOptions;
     private EntriesCursorAdapter mEntriesCursorAdapter = null;
     private static boolean mShowUnReadOnly = false;
+    private static boolean mShowReadOnly = false;
+    private EntriesFilterHead mFilterHead = null;
     private EntriesSearch mEntriesSearch = new EntriesSearch();
     private boolean mIsSingleLabelWithoutChildren = false;
     private static final HashSet<String> mWasVisibleList = new HashSet<>();
@@ -221,6 +225,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
             mShowFeedInfo = savedInstanceState.getBoolean(STATE_SHOW_FEED_INFO);
             mShowTextInEntryList = savedInstanceState.getBoolean(STATE_SHOW_TEXT_IN_ENTRY_LIST);
             mShowUnReadOnly = savedInstanceState.getBoolean(STATE_SHOW_UNREAD_ONLY, PrefUtils.getBoolean(STATE_SHOW_UNREAD_ONLY, false ));
+            mShowReadOnly = !mShowUnReadOnly && savedInstanceState.getBoolean(STATE_SHOW_READ_ONLY, PrefUtils.getBoolean(STATE_SHOW_READ_ONLY, false ));
             try {
                 mOptions = savedInstanceState.containsKey( STATE_OPTIONS ) ? new JSONObject( savedInstanceState.getString( STATE_OPTIONS ) ) : new JSONObject();
             } catch (JSONException e) {
@@ -231,8 +236,10 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
             //if ( mShowTextInEntryList )
             //    mNeedSetSelection = true;
             mEntriesCursorAdapter = new EntriesCursorAdapter(getActivity(), mCurrentUri, Constants.EMPTY_CURSOR, mShowFeedInfo, mShowTextInEntryList, mShowUnReadOnly, this);
-        } else
+        } else {
             mShowUnReadOnly = PrefUtils.getBoolean(STATE_SHOW_UNREAD_ONLY, false );
+            mShowReadOnly = !mShowUnReadOnly && PrefUtils.getBoolean(STATE_SHOW_READ_ONLY, false );
+        }
 
         timer.End();
     }
@@ -297,6 +304,13 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
     @NotNull
     public String GetWhereSQL() {
+        return filterWhere(true, true);
+    }
+
+    // 白い熊: the WHERE of the list, with or without the state and the labels — the filter head
+    // counts each state and each label under the view's other filters.
+    @NotNull
+    String filterWhere(boolean withState, boolean withLabels) {
         String labelSQL = "";
         if ( mLabelsID.contains( ALL_LABELS ) )
             labelSQL = DB_AND + _ID + " IN ( SELECT " + EntryLabelColumns.ENTRY_ID + " FROM " + EntryLabelColumns.TABLE_NAME + ")";
@@ -311,9 +325,13 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                         " WHERE " + EntryLabelColumns.LABEL_ID + " = " + item + "))" );
             labelSQL = DB_AND + TextUtils.join(DB_AND, listCondition);
         }
-        final String unreadSQL = mShowUnReadOnly ? DB_AND + EntryColumns.WHERE_UNREAD : "";
-        final String searchSQL = mEntriesSearch.getWhereClause().isEmpty() ? "" : DB_AND + mEntriesSearch.getWhereClause();
-        return EMPTY_WHERE_SQL + labelSQL + unreadSQL + searchSQL;
+        if (!withLabels && !mIsSingleLabel && !mIsSingleLabelWithoutChildren)
+            labelSQL = "";
+        final String stateSQL = !withState ? ""
+                : mShowUnReadOnly ? DB_AND + EntryColumns.WHERE_UNREAD
+                : mShowReadOnly && filterStatesShown() ? DB_AND + EntryColumns.WHERE_READ : "";
+        final String searchSQL = mEntriesSearch.getWhereClause().isEmpty() ? "" : DB_AND + "(" + mEntriesSearch.getWhereClause() + ")";
+        return EMPTY_WHERE_SQL + labelSQL + stateSQL + searchSQL;
     }
 
     public void FilterByLabels() {
@@ -321,6 +339,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
             mLabelsID = checkedLabels;
             restartLoaders();
             UpdateActions();
+            if ( mFilterHead != null )
+                mFilterHead.update();
             return null;
         } );
     }
@@ -336,6 +356,13 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         mTextViewFilterLabels = rootView.findViewById(R.id.filter_by_labels);
         mTextViewFilterLabels.setBackgroundColor(Theme.GetColorInt(Theme.TEXT_COLOR_BACKGROUND, R.string.default_text_color_background ) );
         mTextViewFilterLabels.setOnClickListener(view -> FilterByLabels());
+        // 白い熊: the filter head (black-yellow skill, “Filters”) takes the place of the label line.
+        {
+            final ViewGroup column = (ViewGroup) mTextViewFilterLabels.getParent();
+            mFilterHead = new EntriesFilterHead( this, getActivity() );
+            column.addView( mFilterHead.view(), column.indexOfChild( mTextViewFilterLabels ),
+                            new LinearLayout.LayoutParams( ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT ) );
+        }
         mStatusText  = new StatusText(rootView.findViewById(R.id.statusText ),
                 rootView.findViewById( R.id.errorText ),
                 rootView.findViewById( R.id.progressBarLoader),
@@ -366,6 +393,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
             @Override
             public void onScroll(AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
+                if ( mFilterHead != null )
+                    mFilterHead.onListScrolled( firstVisibleItem );
                 if ( mEntriesCursorAdapter == null || !mIsResumed )
                     return;
                 String item = new VisibleReadItem( GetUri(firstVisibleItem).toString(), false ).ToString();
@@ -435,6 +464,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         int value = mListView.getFirstVisiblePosition();
         if ( getActivity() == null )
             return;
+        if ( mFilterHead != null )
+            mFilterHead.applyShown( !GetIsActionBarEntryListHidden() );
         getBaseActivity().UpdateHeader(max,
                 value,
                 getHeaderStep(),
@@ -468,6 +499,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         PrefUtils.unregisterOnPrefChangeListener(mPrefListener);
 
         PrefUtils.putBoolean(STATE_SHOW_UNREAD_ONLY, mShowUnReadOnly);
+        PrefUtils.putBoolean(STATE_SHOW_READ_ONLY, mShowReadOnly);
         PrefUtils.putLong( STATE_LAST_VISIBLE_ENTRY_ID, mLastVisibleTopEntryID );
         PrefUtils.putInt( STATE_LAST_VISIBLE_OFFSET, mLastListViewTopOffset );
 
@@ -484,6 +516,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         outState.putBoolean(STATE_SHOW_FEED_INFO, mShowFeedInfo);
         outState.putBoolean(STATE_SHOW_TEXT_IN_ENTRY_LIST, mShowTextInEntryList);
         outState.putBoolean(STATE_SHOW_UNREAD_ONLY, mShowUnReadOnly);
+        outState.putBoolean(STATE_SHOW_READ_ONLY, mShowReadOnly);
         if ( mOptions != null )
             outState.putString( STATE_OPTIONS, mOptions.toString() );
         super.onSaveInstanceState(outState);
@@ -496,14 +529,10 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
         inflater.inflate(R.menu.entry_list, menu);
 
-        final MenuItem searchItem = menu.findItem(R.id.menu_search);
-        final SearchView searchView = (SearchView) searchItem.getActionView();
-
-        if (searchView != null) {
-            mEntriesSearch.setupSearchView(searchView, searchItem, newText -> {
-                setData(mCurrentUri, true, false, mOptions);
-            }, () -> { setData(mCurrentUri, true, false, mOptions); getActivity().invalidateOptionsMenu(); }, mToolbar);
-        }
+        // 白い熊: the search lives in the filter head's field now; a top-bar button opens the head.
+        menu.findItem(R.id.menu_search).setVisible(false);
+        if ( mFilterHead != null )
+            mFilterHead.installToggle( menu.findItem( R.id.menu_filter_head ) );
 
         UpdateActions();
 
@@ -841,6 +870,54 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         return mLabelsID.size() == 1 && mIsSingleLabel ? (Long) mLabelsID.toArray()[0] : NO_LABEL;
     }
 
+    // ---- 白い熊: what the filter head (EntriesFilterHead) reads and sets -----------------------
+
+    Uri filterUri() { return mCurrentUri; }
+
+    /** Unread / Read mean something here: not in the “Unread” view, where every article is unread. */
+    boolean filterStatesShown() {
+        return mCurrentUri == null || FeedDataContentProvider.URI_MATCHER.match(mCurrentUri) != FeedDataContentProvider.URI_UNREAD_ENTRIES;
+    }
+
+    /** The labels are a filter of their own except in a label's own view. */
+    boolean filterLabelsShown() {
+        return !mIsSingleLabel && !mIsSingleLabelWithoutChildren && !mLabelsID.contains( ALL_LABELS );
+    }
+
+    String filterState() {
+        return mShowUnReadOnly ? EntriesFilterHead.STATE_UNREAD : mShowReadOnly ? EntriesFilterHead.STATE_READ : null;
+    }
+
+    void filterSetState( String state ) {
+        mShowUnReadOnly = EntriesFilterHead.STATE_UNREAD.equals( state );
+        mShowReadOnly = EntriesFilterHead.STATE_READ.equals( state );
+    }
+
+    HashSet<Long> filterLabels() { return mLabelsID; }
+
+    String filterSearchText() { return mEntriesSearch.getSearchText(); }
+
+    void filterSetSearchText( String text ) {
+        if ( text.equals( mEntriesSearch.getSearchText() ) )
+            return;
+        mEntriesSearch.setSearchText( text );
+        filterChanged();
+    }
+
+    void filterOpenMenu() {
+        if ( mToolbar != null )
+            mToolbar.showOverflowMenu();
+    }
+
+    /** A filter changed: the list is loaded again (the head is redrawn when it arrives). */
+    void filterChanged() {
+        if ( mCurrentUri != null )
+            restartLoaders();
+        UpdateActions();
+        if ( mFilterHead != null )
+            mFilterHead.update();
+    }
+
     //============END OF PUBLIC ===========================================================
 
     private void addShortcut() {
@@ -1010,6 +1087,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                         RestoreListScrollPosition();
 
                 getActivity().setProgressBarIndeterminateVisibility(false);
+                if ( mFilterHead != null )
+                    mFilterHead.onLoaded( data == null ? -1 : data.getCount() );
                 if ( mTapActions != null )
                     mTapActions.Update();
                 UiUtils.RunOnGuiThread( () -> UpdateHeader(), 1000 );
@@ -1137,7 +1216,9 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         boolean isRefresh = PrefUtils.getBoolean( PrefUtils.IS_REFRESHING, false );
         mMenu.findItem(R.id.menu_cancel_refresh).setVisible( isRefresh );
         mMenu.findItem(R.id.menu_refresh).setVisible( !isRefresh && isCanRefresh );
-        mMenu.findItem(R.id.menu_filter_by_labels).setVisible( !mIsSingleLabel );
+        // 白い熊: the labels, the state and the sort are in the filter head now.
+        mMenu.findItem(R.id.menu_filter_by_labels).setVisible( false );
+        mMenu.findItem(R.id.menu_toogle_toogle_unread_all).setVisible( false );
 
         if ( getBaseActivity().mProgressBarRefresh != null ) {
             if (isRefresh)
@@ -1146,7 +1227,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                 getBaseActivity().mProgressBarRefresh.setVisibility(View.GONE);
         }
 
-        mTextViewFilterLabels.setVisibility((mIsSingleLabel || mEntriesSearch.hasSearch() || mLabelsID.isEmpty()) ? View.GONE : View.VISIBLE );
+        mTextViewFilterLabels.setVisibility( View.GONE );
         mTextViewFilterLabels.setText(Html.fromHtml( getContext().getString( R.string.filter_label_title ) + ": " + LabelVoc.INSTANCE.getStringList(mLabelsID ) ) );
         if (mFab != null )
             mFab.setVisibility( PrefUtils.getBoolean("show_mark_all_as_read_button", true) ? View.VISIBLE : View.GONE );

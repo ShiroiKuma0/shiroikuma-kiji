@@ -28,6 +28,16 @@ public class EntriesSearch {
         return getSearchWhereClause(mSearchText);
     }
 
+    // 白い熊: the filter head's field sets the text directly.
+    @NotNull
+    public String getSearchText() {
+        return mSearchText;
+    }
+
+    public void setSearchText(@NotNull String text) {
+        mSearchText = text.trim();
+    }
+
     public boolean hasSearch() {
         return !mSearchText.isEmpty();
     }
