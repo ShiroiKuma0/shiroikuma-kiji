@@ -74,7 +74,10 @@ public final class WebViewPageLoader {
                         if (finished.get()) return;
                         String v = unescape(value);
                         boolean valid = isValidHtml(value);
-                        boolean stable = valid && v.equals(lastHtml[0]);
+                        // 白い熊: a bot wall's challenge page (Cloudflare's "Performing security
+                        // verification") stands still while it works; it is never the result —
+                        // keep polling until it moves on to the article or the timeout ends it.
+                        boolean stable = valid && v.equals(lastHtml[0]) && !isChallengePage(v);
                         if (stable) {
                             html[0] = v;
                             finishSuccess.run();
@@ -119,6 +122,21 @@ public final class WebViewPageLoader {
         if (error[0] != null) throw new Exception("WebView failed", error[0]);
         if (html[0] == null || html[0].isEmpty()) throw new Exception("Empty HTML");
         return html[0];
+    }
+
+    // 白い熊: markers that appear only on a challenge page, never on an article behind the same wall
+    // (Cloudflare also injects /cdn-cgi/challenge-platform/ into ordinary pages, so that one is no marker).
+    static final String[] CHALLENGE_MARKERS = {
+            "_cf_chl_opt", "cf-chl-", "Performing security verification", "Verifying you are human",
+            "Just a moment...", "__qrator", "qauth.js", "DDoS-Guard", "captcha-delivery.com" };
+
+    public static boolean isChallengePage(String html) {
+        if (html == null)
+            return false;
+        for (String marker : CHALLENGE_MARKERS)
+            if (html.contains(marker))
+                return true;
+        return false;
     }
 
     private static boolean isValidHtml(String value) {
