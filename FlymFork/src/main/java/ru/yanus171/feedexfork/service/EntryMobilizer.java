@@ -339,11 +339,21 @@ public final class EntryMobilizer {
     static boolean isStillWall(@Nullable String html) {
         if (html == null || html.trim().isEmpty())
             return true;
-        final String head = html.substring(0, Math.min(html.length(), 6000));
-        for (String marker : WALL_MARKERS)
-            if (head.contains(marker) && html.length() < 20000)
+        // 白い熊: the WebView loader returns only pages of 20 000 characters or more, so the old test
+        // (a marker AND a page under 20 000) never fired and Cloudflare's "Performing security
+        // verification" page was saved as the article. Judge by the visible text instead: a wall
+        // carries a marker and next to no text of its own; an article that merely names one does not.
+        final int textLength = Jsoup.parse(html).text().trim().length();
+        if (textLength < 200)
+            return true;
+        if (textLength < 1500) {
+            if (WebViewPageLoader.isChallengePage(html))
                 return true;
-        return Jsoup.parse(html).text().trim().length() < 200;
+            for (String marker : WALL_MARKERS)
+                if (html.contains(marker))
+                    return true;
+        }
+        return false;
     }
 
     private static boolean isAntibotPage(int code, @Nullable byte[] bytes) {

@@ -744,11 +744,18 @@ public class ArticleTextExtractor {
         // 白い熊: echo24.cz places a related-article card (aside.articleNewDetail__articleInner)
         // and an e-shop banner (aside.js-nonSeznam) inside the article body block.
         doc.select( "aside.articleNewDetail__articleInner, aside.js-nonSeznam" ).remove();
+        // 白い熊: echo24.cz's in-text promotion of its own e-shop ("Již podvanácté přináší Týdeník Echo …
+        // Best of Echo … objednat zde") is a div.blockquote2 linking to eshop.echomedia.cz.
+        doc.select( "div.blockquote2:has(a[href*=eshop.echomedia.cz])" ).remove();
         // 白い熊: echo24.cz ships the full text of a Týdeník article in a hidden block (div.js-cso) near the
         // end of the page, which is what gets extracted; the photo caption (often a pull quote) and the
         // author line sit above it in article.articleNewDetail and were lost. Copy both into the block.
-        final Element echoFullText = doc.selectFirst( "div.js-cso" );
+        // An article without the hidden block (a free one) has its text in div.articleNewDetail__content;
+        // the author line and the caption sit outside that block too, so they are copied there.
+        Element echoFullText = doc.selectFirst( "div.js-cso" );
         final Element echoArticle = doc.selectFirst( "article.articleNewDetail" );
+        if ( echoFullText == null && echoArticle != null )
+            echoFullText = echoArticle.selectFirst( "div.articleNewDetail__content" );
         if ( echoFullText != null && echoArticle != null ) {
             final StringBuilder authors = new StringBuilder();
             for ( Element a : echoArticle.select( ".articleNewDetail__info a[rel=author]" ) ) {
