@@ -77,7 +77,27 @@ public enum SkRole {
     SEC_FRAME("sk_sec_frame", 0xFF0066FF, "secicons", R.string.sk_role_sec_frame, new int[]{ R.color.sk_sec_frame }),
     SEC_OUT("sk_sec_out", 0xFFFF8000, "secicons", R.string.sk_role_sec_out, new int[]{ R.color.sk_sec_out }),
     SEC_WARN("sk_sec_warn", 0xFFFF0000, "secicons", R.string.sk_role_sec_warn, new int[]{ R.color.sk_sec_warn }),
-    SEC_FLASH("sk_sec_flash", 0xFFFF3D7F, "secicons", R.string.sk_role_sec_flash, new int[]{ R.color.sk_sec_flash });
+    SEC_FLASH("sk_sec_flash", 0xFFFF3D7F, "secicons", R.string.sk_role_sec_flash, new int[]{ R.color.sk_sec_flash }),
+    FL_FIELD_FRAME("sk_fl_field_frame", 0xFFFFFF00, "filters", R.string.sk_role_fl_field_frame, new int[]{  }),
+    FL_FIELD_TEXT("sk_fl_field_text", 0xFFFFFF00, "filters", R.string.sk_role_fl_field_text, new int[]{  }),
+    FL_FIELD_HINT("sk_fl_field_hint", 0xFF8C8C00, "filters", R.string.sk_role_fl_field_hint, new int[]{  }),
+    FL_COUNT_FOUND("sk_fl_count_found", 0xFFFFFF00, "filters", R.string.sk_role_fl_count_found, new int[]{  }),
+    FL_COUNT_TOTAL("sk_fl_count_total", 0xFFC8C800, "filters", R.string.sk_role_fl_count_total, new int[]{  }),
+    FL_CLEAR_ALL("sk_fl_clear_all", 0xFFFFFF00, "filters", R.string.sk_role_fl_clear_all, new int[]{  }),
+    FL_BASE("sk_fl_base", 0xFFFFFF00, "filters", R.string.sk_role_fl_base, new int[]{  }),
+    FL_BADGE_GROUND("sk_fl_badge_ground", 0xFFFFFF00, "filters", R.string.sk_role_fl_badge_ground, new int[]{  }),
+    FL_BADGE_TEXT("sk_fl_badge_text", 0xFF000000, "filters", R.string.sk_role_fl_badge_text, new int[]{  }),
+    FL_PANEL_FRAME("sk_fl_panel_frame", 0xFFC8C800, "filters", R.string.sk_role_fl_panel_frame, new int[]{  }),
+    FL_PANEL_GROUND("sk_fl_panel_ground", 0xFF000000, "filters", R.string.sk_role_fl_panel_ground, new int[]{  }),
+    FL_HELP("sk_fl_help", 0xFFC8C800, "filters", R.string.sk_role_fl_help, new int[]{  }),
+    FL_DROP_MARK("sk_fl_drop_mark", 0xFFFFFF00, "filters", R.string.sk_role_fl_drop_mark, new int[]{  }),
+    FL_GREEN("sk_fl_green", 0xFF00C853, "filters", R.string.sk_role_fl_green, new int[]{  }),
+    FL_RED("sk_fl_red", 0xFFFF0000, "filters", R.string.sk_role_fl_red, new int[]{  }),
+    FL_ORANGE("sk_fl_orange", 0xFFFF8000, "filters", R.string.sk_role_fl_orange, new int[]{  }),
+    FL_BLUE("sk_fl_blue", 0xFF0066FF, "filters", R.string.sk_role_fl_blue, new int[]{  }),
+    FL_LIGHT_BLUE("sk_fl_light_blue", 0xFF00B0FF, "filters", R.string.sk_role_fl_light_blue, new int[]{  }),
+    FL_ROSE("sk_fl_rose", 0xFFFF3D7F, "filters", R.string.sk_role_fl_rose, new int[]{  }),
+    FL_VIOLET("sk_fl_violet", 0xFFA060FF, "filters", R.string.sk_role_fl_violet, new int[]{  });
 
     /** The preference key the colour is stored under, as "#RRGGBB". */
     public final String key;

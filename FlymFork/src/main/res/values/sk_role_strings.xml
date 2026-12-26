@@ -74,4 +74,24 @@
     <string name="sk_role_sec_out">Section icon — reaching out</string>
     <string name="sk_role_sec_warn">Section icon — warning</string>
     <string name="sk_role_sec_flash">Section icon — a brief flash</string>
+    <string name="sk_role_fl_field_frame">Search field — frame</string>
+    <string name="sk_role_fl_field_text">Search field — text</string>
+    <string name="sk_role_fl_field_hint">Search field — hint</string>
+    <string name="sk_role_fl_count_found">Count — found</string>
+    <string name="sk_role_fl_count_total">Count — total</string>
+    <string name="sk_role_fl_clear_all">✕ that clears every filter</string>
+    <string name="sk_role_fl_base">Base — All, sort, buttons</string>
+    <string name="sk_role_fl_badge_ground">Badge — ground</string>
+    <string name="sk_role_fl_badge_text">Badge — number</string>
+    <string name="sk_role_fl_panel_frame">Fold-under — frame</string>
+    <string name="sk_role_fl_panel_ground">Fold-under — ground</string>
+    <string name="sk_role_fl_help">Help line</string>
+    <string name="sk_role_fl_drop_mark">Where a carried chip lands</string>
+    <string name="sk_role_fl_green">Green — unread</string>
+    <string name="sk_role_fl_red">Red</string>
+    <string name="sk_role_fl_orange">Orange</string>
+    <string name="sk_role_fl_blue">Heavy blue — read</string>
+    <string name="sk_role_fl_light_blue">Light blue — labels</string>
+    <string name="sk_role_fl_rose">Rose</string>
+    <string name="sk_role_fl_violet">Violet</string>
 </resources>

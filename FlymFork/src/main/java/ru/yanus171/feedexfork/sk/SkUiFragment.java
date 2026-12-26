@@ -68,6 +68,7 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             { "reading",     R.drawable.ic_receipt,       SkRole.SEC_BASE },
             { "bars",        R.drawable.ic_sk_bars,       SkRole.SEC_FRAME },
             { "pages",       R.drawable.ic_settings,      SkRole.SEC_BASE },
+            { "filters",     R.drawable.sk_fl_layers,     SkRole.SEC_CONTROLS },
             { "toasts",      R.drawable.ic_sk_toast,      SkRole.SEC_FLASH },
             { "backup",      R.drawable.ic_sk_backup,     SkRole.SEC_OUT },
             { "secicons",    R.drawable.ic_style,         SkRole.SEC_BASE },
@@ -95,6 +96,7 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             { "sk_diag_share",                R.drawable.ic_share,          SkRole.MENU_SHARE },
             { "sk_diag_purge",                R.drawable.ic_delete,         SkRole.DELETE },
             { "sk_reset_order",               R.drawable.ic_sk_reorder,     SkRole.MENU_CONNECT },
+            { "sk_fl_reset_order",            R.drawable.ic_sk_reorder,     SkRole.MENU_CONNECT },
             { "sk_reset_colours",             R.drawable.ic_sk_palette,     SkRole.DELETE },
     };
 
@@ -137,7 +139,7 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
         // The colour roles, each in the section of its item. Under the sub-heading "Colours" where
         // the section has other rows too, one step deeper.
         for (SkSection section : mSections.values()) {
-            final boolean mixed = section.getPreferenceCount() > 0 && !"reading".equals(section.id());
+            final boolean mixed = (section.getPreferenceCount() > 0 && !"reading".equals(section.id())) || "filters".equals(section.id());
             boolean first = true;
             for (SkRole role : SkRole.values()) {
                 if (!role.section.equals(section.id()))
@@ -152,6 +154,20 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
                 final SkColorRow row = new SkColorRow(c, role, mixed, this::onColourChanged);
                 row.setIcon(SkUi.icon(c, R.drawable.ic_sk_palette, glyphColour(role)));
                 section.addRow(row);
+            }
+        }
+
+        // The measures of the filter look, under their own sub-heading after its colours.
+        final SkSection filters = mSections.get("filters");
+        if (filters != null) {
+            final PreferenceCategory sub = new PreferenceCategory(c);
+            sub.setLayoutResource(R.layout.preference_font_subhead);
+            sub.setTitle(R.string.sk_fl_sub_measures);
+            filters.addRow(sub);
+            for (ru.yanus171.feedexfork.sk.filter.FilterStyle.Measure m : ru.yanus171.feedexfork.sk.filter.FilterStyle.MEASURES) {
+                final SkMeasureRow row = new SkMeasureRow(c, m, () -> { });
+                row.setIcon(SkUi.icon(c, R.drawable.ic_format_size, SkRoles.get(SkRole.MENU_VIEW)));
+                filters.addRow(row);
             }
         }
 
@@ -261,6 +277,12 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             applyOrder();
             rebuildChips();
             UiUtils.styledToast(activity, R.string.sk_reset_order_done, Toast.LENGTH_SHORT);
+            return true;
+        });
+
+        click("sk_fl_reset_order", p -> {
+            ru.yanus171.feedexfork.sk.filter.FilterLookPrefs.resetOrder(activity);
+            UiUtils.styledToast(activity, R.string.sk_fl_reset_order_done, Toast.LENGTH_SHORT);
             return true;
         });
 
