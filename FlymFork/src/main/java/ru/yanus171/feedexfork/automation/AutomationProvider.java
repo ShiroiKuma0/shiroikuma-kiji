@@ -115,6 +115,8 @@ public class AutomationProvider extends ContentProvider {
             return start( ctx, extras, false );
         if ( METHOD_IMPORT.equals( method ) )
             return start( ctx, extras, true );
+        if ( ScreenState.METHOD.equals( method ) )
+            return ScreenState.call( ctx );
         if ( METHOD_CANCEL.equals( method ) ) {
             AutomationJobs.cancel( extras == null ? null : extras.getString( KEY_JOB_ID ) );
             return result( "OK:cancelled" );
