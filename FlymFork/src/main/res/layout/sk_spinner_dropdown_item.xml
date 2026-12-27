@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊: one row of a Spinner's drop-down — the menu label colour on the framed menu panel
+     (android:popupBackground="@drawable/popup_menu_frame" on the Spinner). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/text1"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:singleLine="true"
+    android:ellipsize="end"
+    android:textSize="18sp"
+    android:textColor="@color/sk_menu_label" />

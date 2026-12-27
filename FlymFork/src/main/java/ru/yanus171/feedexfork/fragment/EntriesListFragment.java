@@ -144,6 +144,7 @@ import ru.yanus171.feedexfork.provider.FeedDataContentProvider;
 import ru.yanus171.feedexfork.service.FetcherService;
 import ru.yanus171.feedexfork.utils.DebugApp;
 import ru.yanus171.feedexfork.utils.Dog;
+import ru.yanus171.feedexfork.utils.FeedOutOfUnread;
 import ru.yanus171.feedexfork.utils.EntryUrlVoc;
 import ru.yanus171.feedexfork.utils.GridLayoutPrefs;
 import ru.yanus171.feedexfork.utils.Label;
@@ -199,6 +200,64 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     private static boolean mShowUnReadOnly = false;
     private static boolean mShowReadOnly = false;
     private EntriesFilterHead mFilterHead = null;
+    // 白い熊: picking several articles at once (EntrySelection).
+    private final EntrySelection mSelection = new EntrySelection( new EntrySelection.Host() {
+        @Override public void onSelectionChanged() { applySelectionLook(); }
+        @Override public void onSelectionEnded() { applySelectionLook(); }
+        @Override public ArrayList<Long> allIds() {
+            final ArrayList<Long> ids = new ArrayList<>();
+            if ( mEntriesCursorAdapter != null )
+                for ( int i = 0; i < mEntriesCursorAdapter.getCount(); i++ ) {
+                    final long id = mEntriesCursorAdapter.getItemIDByPosition( i );
+                    if ( id >= 0 ) ids.add( id );
+                }
+            return ids;
+        }
+        @Override public ArrayList<Long> idsBetween( long fromId, long toId ) {
+            final ArrayList<Long> ids = new ArrayList<>();
+            if ( mEntriesCursorAdapter == null )
+                return ids;
+            int a = mEntriesCursorAdapter.getItemPosition( fromId ), b = mEntriesCursorAdapter.getItemPosition( toId );
+            if ( a < 0 ) a = b;
+            if ( b < 0 ) return ids;
+            for ( int i = Math.min( a, b ); i <= Math.max( a, b ); i++ ) {
+                final long id = mEntriesCursorAdapter.getItemIDByPosition( i );
+                if ( id >= 0 ) ids.add( id );
+            }
+            return ids;
+        }
+        @Override public void markSelected( ArrayList<Long> ids, boolean read ) { markSelectedAsReadUnRead( ids, read ); }
+    } );
+
+    public EntrySelection selection() { return mSelection; }
+
+    /** Back ends a selection first. */
+    public boolean selectionBack() {
+        if ( !mSelection.isActive() )
+            return false;
+        mSelection.end();
+        return true;
+    }
+
+    private void applySelectionLook() {
+        final boolean on = mSelection.isActive();
+        if ( mToolbar != null ) {
+            if ( on && mSelectionBar == null && mToolbar.getParent() instanceof ViewGroup ) {
+                final ViewGroup parent = (ViewGroup) mToolbar.getParent();
+                mSelectionBar = mSelection.bar( getActivity() );
+                parent.addView( mSelectionBar, parent.indexOfChild( mToolbar ) + 1,
+                                new ViewGroup.LayoutParams( ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT ) );
+            }
+            mToolbar.setVisibility( on ? View.GONE : View.VISIBLE );
+        }
+        if ( mSelectionBar != null )
+            mSelectionBar.setVisibility( on ? View.VISIBLE : View.GONE );
+        if ( mFilterHead != null )
+            mFilterHead.view().setVisibility( on ? View.GONE : View.VISIBLE );
+        if ( mListView != null )
+            mListView.invalidateViews();
+    }
+    private View mSelectionBar = null;
     private EntriesSearch mEntriesSearch = new EntriesSearch();
     private boolean mIsSingleLabelWithoutChildren = false;
     private static final HashSet<String> mWasVisibleList = new HashSet<>();
@@ -331,7 +390,13 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                 : mShowUnReadOnly ? DB_AND + EntryColumns.WHERE_UNREAD
                 : mShowReadOnly && filterStatesShown() ? DB_AND + EntryColumns.WHERE_READ : "";
         final String searchSQL = mEntriesSearch.getWhereClause().isEmpty() ? "" : DB_AND + "(" + mEntriesSearch.getWhereClause() + ")";
-        return EMPTY_WHERE_SQL + labelSQL + stateSQL + searchSQL;
+        // 白い熊: the Unread and All lists leave out the feeds kept out of them (FeedOutOfUnread), and with
+        // the list everything built on this condition: its counts, “mark all as read”, “mark all visible”.
+        // A label's own view (the same address as All) still shows them.
+        final boolean isUnreadOrAll = EntryColumns.UNREAD_ENTRIES_CONTENT_URI.equals( mCurrentUri ) ||
+            ( EntryColumns.CONTENT_URI.equals( mCurrentUri ) && !mIsSingleLabel && !mIsSingleLabelWithoutChildren && !mLabelsID.contains( ALL_LABELS ) );
+        final String outSQL = isUnreadOrAll ? DB_AND + FeedOutOfUnread.WHERE_IN_UNREAD_AND_ALL : "";
+        return EMPTY_WHERE_SQL + labelSQL + stateSQL + searchSQL + outSQL;
     }
 
     public void FilterByLabels() {
@@ -718,9 +783,10 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                 return true;
             }
             case R.id.menu_toogle_toogle_unread_all: {
-                mShowUnReadOnly = !mShowUnReadOnly;
-                setData( mCurrentUri, mShowFeedInfo, mShowTextInEntryList, mOptions );
-                UpdateActions();
+                // 白い熊: Unread ↔ All, kept in step with the filter head's state chips (a Read-only
+                // state set in the head counts as “not unread only” and goes to All).
+                filterSetState( mShowUnReadOnly ? null : EntriesFilterHead.STATE_UNREAD );
+                filterChanged();
                 return true;
             }
             case R.id.menu_force_orientation_by_sensor: {
@@ -771,6 +837,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         Timer timer = new Timer( "EntriesListFragment.setData" );
 
         Dog.v( String.format( "EntriesListFragment.setData( %s )", uri.toString() ) );
+        mSelection.end(); // 白い熊: another list: the selection does not carry over
         mCurrentUri = uri;
         mShowFeedInfo = showFeedInfo;
         mShowTextInEntryList = showTextInEntryList;
@@ -1216,9 +1283,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         boolean isRefresh = PrefUtils.getBoolean( PrefUtils.IS_REFRESHING, false );
         mMenu.findItem(R.id.menu_cancel_refresh).setVisible( isRefresh );
         mMenu.findItem(R.id.menu_refresh).setVisible( !isRefresh && isCanRefresh );
-        // 白い熊: the labels, the state and the sort are in the filter head now.
+        // 白い熊: the labels and the sort are in the filter head now; the Unread ↔ All toggle stays in the bar.
         mMenu.findItem(R.id.menu_filter_by_labels).setVisible( false );
-        mMenu.findItem(R.id.menu_toogle_toogle_unread_all).setVisible( false );
 
         if ( getBaseActivity().mProgressBarRefresh != null ) {
             if (isRefresh)
@@ -1524,6 +1590,40 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                 }
             }.start();
         }
+    }
+    // 白い熊: the selection's Mark read / Mark unread, with Undo on the snackbar.
+    private void markSelectedAsReadUnRead( final ArrayList<Long> ids, final boolean read ) {
+        final Uri listUri = mCurrentUri;
+        final View snackbarTarget = getActivity().findViewById(R.id.coordinator_layout);
+        Snackbar snackbar = Snackbar.make(snackbarTarget, read ? R.string.marked_as_read : R.string.marked_as_unread, Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> writeReadState( ids, !read, listUri ));
+        UiUtils.styleSnackbar(snackbar, snackbarTarget);
+        snackbar.show();
+        writeReadState( ids, read, listUri );
+    }
+    private static void writeReadState( final ArrayList<Long> ids, final boolean read, final Uri listUri ) {
+        // The list keeps read states of its own (marked while scrolling, not yet written): drop the
+        // selected articles from it so the rows show what is written now.
+        synchronized ( EntriesCursorAdapter.class ) {
+            for ( long id : ids ) {
+                EntriesCursorAdapter.mMarkAsReadList.remove( EntriesCursorAdapter.EntryUri( id ).toString() );
+                EntriesCursorAdapter.mDBReadMap.remove( id );
+            }
+        }
+        new Thread() {
+            @Override
+            public void run() {
+                final ContentResolver cr = MainApplication.getContext().getContentResolver();
+                final String where = _ID + " IN (" + TextUtils.join( ",", ids ) + ')';
+                cr.update( EntryColumns.CONTENT_URI, read ? FeedData.getReadContentValues() : FeedData.getUnreadContentValues(), where, null );
+                if ( read && Constants.NOTIF_MGR != null )
+                    for ( long id : ids )
+                        Constants.NOTIF_MGR.cancel( (int) id );
+                // The provider can be holding its notifications back (another job's SetNotifyEnabled(false)).
+                if ( listUri != null )
+                    cr.notifyChange( listUri, null );
+            }
+        }.start();
     }
     private void unstarAllFeedEntries(){
         int status = Status().Start("unstarAllFeedEntries", true);

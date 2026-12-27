@@ -843,6 +843,14 @@
     <string name="settings_font_row_weight">weight</string>
     <string name="settings_font_row_size">size</string>
     <string name="request_jpeg">Request pictures as JPEG</string>
+    <string name="sk_sel_select">Select</string>
+    <string name="sk_sel_count">%d selected</string>
+    <string name="sk_sel_mark_read">Mark read</string>
+    <string name="sk_sel_mark_unread">Mark unread</string>
+    <string name="sk_sel_select_all">Select all</string>
+    <string name="sk_sel_close">End the selection</string>
+    <string name="older_pages">Load older pages</string>
+    <string name="older_pages_summary">Once, on the next refresh: also reads the feed’s older pages (“?paged=2”, “?paged=3”, … as WordPress sites serve them) into this feed, then switches itself off. Turning it on sets the articles keep time to Forever, so the older articles are not skipped or deleted.</string>
     <string name="request_jpeg_summary">Asks image servers that take the format in the address (fm=png, as Deník N’s does) for a much smaller JPEG, so large pictures and thumbnails download.</string>
     <string name="feed_inactive">Inactive</string>
     <string name="feed_inactive_summary">The feed stays in the list with its settings and articles, but is no longer updated — not by the automatic refresh, nor by refreshing everything or its group. Refreshing this feed alone still works.</string>
@@ -851,6 +859,9 @@
     <string name="menu_search_previous">Previous match</string>
     <string name="settings_language">Language</string>
     <string name="setting_convert_xml_symbols_before_parsing">Convert XML symbols before parsing</string>
+    <string name="out_of_unread">Keep out of Unread and All</string>
+    <string name="out_of_unread_feed_summary">The feed’s articles do not appear in the Unread and All lists, nor in their counts, so “mark all as read” there leaves them alone. Read them in the feed itself or in its group. A group can keep all its feeds out at once.</string>
+    <string name="out_of_unread_group_summary">The articles of every feed in this group do not appear in the Unread and All lists, nor in their counts, so “mark all as read” there leaves them alone. Read them in the group or its feeds.</string>
     <string name="group_hidden">Hidden</string>
     <string name="group_hidden_summary">The group and its feeds leave the side menu. They stay here on the Feeds screen, keep their articles and go on being updated.</string>
     <string name="group_hidden_mark">%s — hidden</string>

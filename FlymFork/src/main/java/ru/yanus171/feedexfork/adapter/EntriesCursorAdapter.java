@@ -151,6 +151,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import ru.yanus171.feedexfork.Constants;
 import ru.yanus171.feedexfork.MainApplication;
 import ru.yanus171.feedexfork.R;
+import ru.yanus171.feedexfork.fragment.EntrySelection;
 import ru.yanus171.feedexfork.fragment.EntriesListFragment;
 import ru.yanus171.feedexfork.fragment.EntryFragment;
 import ru.yanus171.feedexfork.parser.FeedFilters;
@@ -417,7 +418,21 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
                             final int pos = getItemPosition(holder.entryID);
                             ArrayList<Integer> posList = new ArrayList<>();
 
+                            // 白い熊: while selecting, a long-press selects the run from the last pick to here.
+                            final EntrySelection selection = mEntriesListFragment != null ? mEntriesListFragment.selection() : null;
+                            if ( selection != null && selection.isActive() ) {
+                                isPress = false;
+                                vibrator.vibrate(VIBRATE_DURATION);
+                                selection.selectRangeTo( holder.entryID );
+                                return;
+                            }
+
                             final MenuItem[] items = {
+                                new MenuItem(R.string.sk_sel_select, R.drawable.ic_check_box, (_1, _2) -> {
+                                    if ( selection != null )
+                                        selection.start( holder.entryID );
+                                } ).mark(),
+
                                 new MenuItem(R.string.context_menu_delete, R.drawable.ic_delete, (_1, _2) ->
                                     EntriesListFragment.ShowDeleteDialog(view.getContext(), holder.titleTextView.getText().toString(), holder.entryID, holder.entryLink) ).destructive(),
 
@@ -487,7 +502,10 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
                                 Math.abs(paddingY) < minY &&
                                 SystemClock.elapsedRealtime() - downTime < ViewConfiguration.getLongPressTimeout() ) {
 
-                                if ( manageLabels != null &&
+                                final EntrySelection selection = mEntriesListFragment != null ? mEntriesListFragment.selection() : null;
+                                if ( selection != null && selection.isActive() )
+                                    selection.toggle( holder.entryID );
+                                else if ( manageLabels != null &&
                                     ( isViewUnderTouch( event, holder.urlTextView ) ||
                                       isViewUnderTouch( event, holder.dateTextView ) ||
                                       isViewUnderTouch( event, holder.labelTextView ) ) )
@@ -581,6 +599,14 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         final ViewHolder holder = (ViewHolder) view.getTag(R.id.holder);
         holder.entryID = cursor.getLong(mIdPos);
         holder.entryLink = cursor.getString(mUrlPos);
+        // 白い熊: a selected article (EntrySelection) wears the accent frame and a ✓.
+        {
+            final View root = view.findViewById(R.id.entry_list_layout_root);
+            if ( root instanceof FrameLayout ) {
+                final boolean selected = mEntriesListFragment != null && mEntriesListFragment.selection().isSelected( holder.entryID );
+                ((FrameLayout) root).setForeground( selected ? EntrySelection.selectedMark( context ) : null );
+            }
+        }
 
         final int lineCount = holder.isTextExpanded() && PrefUtils.getLong(STATE_TEXT_LINE_COUNT_ENTRY_ID, 0 ) == holder.entryID ? PrefUtils.getInt(STATE_TEXT_LINE_COUNT, MAX_LINES_STEP ) : MAX_LINES_STEP;
         holder.textTextView.setMaxLines( lineCount );
@@ -644,10 +670,14 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         if ( !isTextShown && getBoolean( "setting_show_article_icon", true ) ) {
             holder.iconUrl = cursor.getString(mMainImgPos);
             holder.iconUrl = TextUtils.isEmpty(holder.iconUrl) ? null : NetworkUtils.getDownloadedOrDistantImageUrl(holder.entryLink, holder.iconUrl);
+            // 白い熊: iconUrl is a "file://" URI, percent-encoded by Uri.fromFile; the image register holds plain
+            // file names. A name with "=" in it (Noema's signed imgix addresses give ".1amps=<signature>" as
+            // the extension) became "%3D" in the URI, was never found, and the tile stayed empty.
+            final String iconPath = holder.iconUrl == null ? null : android.net.Uri.parse(holder.iconUrl).getPath();
 
             //ColorGenerator generator = ColorGenerator.DEFAULT;
             //int color = generator.getColor(feedId); // The color is specific to the feedId (which shouldn't change)
-            if ( showBigImage && holder.iconUrl != null && mImageFileVoc.isExists(holder.iconUrl) ) {
+            if ( showBigImage && iconPath != null && mImageFileVoc.isExists(iconPath) ) {
                 holder.mainBigImgView.setVisibility( View.VISIBLE );
                 //setupImageViewClick(holder.mainBigImgView, feedTitle, mainImgUrl);
                 Glide.with(context).load(holder.iconUrl)
@@ -670,7 +700,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
                         }
                     })
                     .into(holder.mainBigImgView);
-            } else if ( holder.iconUrl != null && mImageFileVoc.isExists(holder.iconUrl) ) {
+            } else if ( iconPath != null && mImageFileVoc.isExists(iconPath) ) {
                 final int dim = UiUtils.dpToPixel(70);
                 //String lettersForName = feedName != null ? (feedName.length() < 2 ? feedName.toUpperCase() : feedName.substring(0, 2).toUpperCase()) : "";
                 //TextDrawable letterDrawable = TextDrawable.builder().buildRect(lettersForName, color);

@@ -192,6 +192,10 @@ public class RssAtomParser extends DefaultHandler {
     private String mFeedTitle;
     private boolean mDone = false;
     private boolean mFetchImages = false;
+    // 白い熊: an older page of the feed ("?paged=N", FeedOlderPages): every item is older than the feed's
+    // last real update, so that border is not applied, and the feed's own state is not moved back.
+    private boolean mOlderPage = false;
+    private int mItemCount = 0;
     private boolean mRetrieveFullText;
     private boolean mCancelled = false;
     private long mNow = System.currentTimeMillis();
@@ -420,6 +424,7 @@ public class RssAtomParser extends DefaultHandler {
                 mDateTagEntered = false;
             } else if (TAG_ENTRY.equals(localName) || TAG_ITEM.equals(localName)) {
                 mEntryTagEntered = false;
+                mItemCount++;
 
                 boolean updateOnly = false;
                 // Old mEntryDate but recent update date => we need to not insert it!
@@ -626,6 +631,14 @@ public class RssAtomParser extends DefaultHandler {
         }
     }
 
+    public void setOlderPage(boolean olderPage) {
+        mOlderPage = olderPage;
+    }
+
+    public int getItemCount() {
+        return mItemCount;
+    }
+
     public void setFetchImages(boolean fetchImages) {
         this.mFetchImages = fetchImages;
     }
@@ -732,7 +745,8 @@ public class RssAtomParser extends DefaultHandler {
         }
         values.putNull(FeedColumns.ERROR);
         values.put(FeedColumns.LAST_UPDATE, System.currentTimeMillis() - 3000); // by precaution to not miss some feeds
-        values.put(FeedData.FeedColumns.REAL_LAST_UPDATE, mNewRealLastUpdate);
+        if ( !mOlderPage )
+            values.put(FeedData.FeedColumns.REAL_LAST_UPDATE, mNewRealLastUpdate);
         cr.update(FeedColumns.CONTENT_URI(mId), values, null, null);
 
         super.endDocument();

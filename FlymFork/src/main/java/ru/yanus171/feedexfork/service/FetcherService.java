@@ -894,8 +894,13 @@ public class FetcherService extends IntentService {
                     final boolean isLoadImages = NetworkUtils.needDownloadPictures() && (IsAutoDownloadImages(feedID) == AutoDownloadEntryImages.Yes);
                     final int status = Status().Start(cursor.getString(titlePosition), false);
                     try {
-                        if (isRss)
+                        if (isRss) {
                             newCount = FeedParser.ParseRSSAndAddEntries(feedUrl, cursor, keepDateBorderTime, feedID);
+                            // 白い熊: “Load older pages”, once, then the switch removes itself.
+                            final int olderPages = FeedOlderPages.pages(jsonOptions);
+                            if (olderPages != 0)
+                                newCount += FeedOlderPages.load(feedUrl, cursor, keepDateBorderTime, feedID, olderPages);
+                        }
                         else if (isOneWebPage)
                             newCount = OneWebPageParser.INSTANCE.parse(keepDateBorderTime, feedID, feedUrl, jsonOptions, isLoadImages, 0);
                         else {

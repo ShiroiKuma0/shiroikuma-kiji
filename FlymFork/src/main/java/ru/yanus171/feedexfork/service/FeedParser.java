@@ -100,6 +100,15 @@ public final class FeedParser {
     }
 
     static int ParseRSSAndAddEntries(String feedUrl, Cursor cursor, long keepDateBorderTime, String feedId) {
+        return ParseRSSAndAddEntries(feedUrl, cursor, keepDateBorderTime, feedId, false);
+    }
+
+    /**
+     * 白い熊: with {@code olderPage} the address is an older page of the feed (FeedOlderPages): the feed's
+     * last-real-update border is not applied, nothing is written to the feed row on failure, no favicon is
+     * fetched, and the result is -1 when the page could not be read or holds no item (the end of the feed).
+     */
+    static int ParseRSSAndAddEntries(String feedUrl, Cursor cursor, long keepDateBorderTime, String feedId, boolean olderPage) {
         RssAtomParser handler = null;
 
         int fetchModePosition = cursor.getColumnIndex(FeedColumns.FETCH_MODE);
@@ -156,13 +165,14 @@ public final class FeedParser {
                 cr.update(FeedColumns.CONTENT_URI(feedId), values, null, null);
             }
 
-            handler = new RssAtomParser(new Date(cursor.getLong(realLastUpdatePosition)),
+            handler = new RssAtomParser(olderPage ? new Date(0) : new Date(cursor.getLong(realLastUpdatePosition)),
                     keepDateBorderTime,
                     feedId,
                     cursor.getString(titlePosition),
                     feedUrl,
                     cursor.getInt(retrieveFullscreenPosition) == 1);
             handler.setFetchImages(NetworkUtils.needDownloadPictures() && autoDownloadImages);
+            handler.setOlderPage(olderPage);
 
             InputStream inputStream = connection.getInputStream();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -216,8 +226,11 @@ public final class FeedParser {
                     break;
                 }
             }
-            retrieveFavicon(feedUrl, feedId, handler);
+            if (!olderPage)
+                retrieveFavicon(feedUrl, feedId, handler);
         } catch (FileNotFoundException e) {
+            if (olderPage)
+                return -1;
             if (handler == null || (!handler.isDone() && !handler.isCancelled())) {
                 ContentValues values = new ContentValues();
                 values.put(FeedColumns.FETCH_MODE, 0);
@@ -227,6 +240,8 @@ public final class FeedParser {
                 FetcherService.addNotUpdatedFeed(feedId, cursor.getString(titlePosition), e);
             }
         } catch (Exception e) {
+            if (olderPage && (handler == null || (!handler.isDone() && !handler.isCancelled())))
+                return -1;
             if (handler == null || (!handler.isDone() && !handler.isCancelled())) {
                 ContentValues values = new ContentValues();
                 values.put(FeedColumns.FETCH_MODE, 0);
@@ -239,6 +254,8 @@ public final class FeedParser {
             if (connection != null)
                 connection.disconnect();
         }
+        if (olderPage && (handler == null || handler.getItemCount() == 0))
+            return -1;
         return handler != null ? handler.getNewCount() : 0;
     }
 

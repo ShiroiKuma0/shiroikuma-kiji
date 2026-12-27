@@ -4,6 +4,7 @@ import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import ru.yanus171.feedexfork.utils.GroupHidden;
+import ru.yanus171.feedexfork.utils.FeedOutOfUnread;
 import ru.yanus171.feedexfork.utils.UiUtils;
 import static ru.yanus171.feedexfork.provider.FeedDataContentProvider.getFeedTitle;
 
@@ -101,6 +102,16 @@ class GroupActionModeCallBack implements ActionMode.Callback {
         hiddenSummary.setTextColor(mFragment.getResources().getColor(R.color.menu_pref_fg));
         hiddenSummary.setAlpha(0.7f);
         hiddenSummary.setTextSize(13);
+        // 白い熊: and the group's “Keep out of Unread and All” switch (FeedOutOfUnread).
+        final CheckBox outOfUnread = new CheckBox(mFragment.getActivity());
+        outOfUnread.setText(R.string.out_of_unread);
+        outOfUnread.setTextColor(mFragment.getResources().getColor(R.color.menu_pref_fg));
+        outOfUnread.setChecked(FeedOutOfUnread.isOn(groupId));
+        final TextView outOfUnreadSummary = new TextView(mFragment.getActivity());
+        outOfUnreadSummary.setText(R.string.out_of_unread_group_summary);
+        outOfUnreadSummary.setTextColor(mFragment.getResources().getColor(R.color.menu_pref_fg));
+        outOfUnreadSummary.setAlpha(0.7f);
+        outOfUnreadSummary.setTextSize(13);
         final LinearLayout box = new LinearLayout(mFragment.getActivity());
         box.setOrientation(LinearLayout.VERTICAL);
         final int pad = UiUtils.dpToPixel(16);
@@ -109,6 +120,9 @@ class GroupActionModeCallBack implements ActionMode.Callback {
         box.addView(hidden);
         box.addView(hiddenSummary);
         hiddenSummary.setPadding(UiUtils.dpToPixel(32), 0, 0, 0);
+        box.addView(outOfUnread);
+        box.addView(outOfUnreadSummary);
+        outOfUnreadSummary.setPadding(UiUtils.dpToPixel(32), 0, 0, 0);
         Theme.TintDialog( new AlertDialog.Builder(mFragment.getActivity())
                 .setTitle(R.string.edit_group_title)
                 .setView(box)
@@ -123,6 +137,7 @@ class GroupActionModeCallBack implements ActionMode.Callback {
                             cr.update(FeedData.FeedColumns.CONTENT_URI(groupId), values, null, null);
                         }
                         GroupHidden.set(groupId, hidden.isChecked());
+                        FeedOutOfUnread.set(groupId, outOfUnread.isChecked());
                     }
                 }.start()).setNegativeButton(android.R.string.cancel, null).show() );
     }

@@ -151,6 +151,20 @@
                                             android:alpha="0.7"
                                             android:textSize="13sp"
                                             android:text="@string/feed_inactive_summary" />
+                                        <CheckBox
+                                            android:textColor="@color/sk_text"
+                                            android:id="@+id/feed_out_of_unread"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/out_of_unread" />
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:paddingStart="32dp"
+                                            android:textColor="@color/sk_text"
+                                            android:alpha="0.7"
+                                            android:textSize="13sp"
+                                            android:text="@string/out_of_unread_feed_summary" />
 
                                         <LinearLayout
                                             android:id="@+id/layout_group"
@@ -167,6 +181,8 @@
 
                                             <Spinner
                                                 android:id="@+id/spin_group"
+                                                android:popupBackground="@drawable/popup_menu_frame"
+                                                android:backgroundTint="@color/sk_text"
                                                 android:layout_width="wrap_content"
                                                 android:layout_height="wrap_content"
                                                 android:choiceMode="singleChoice"
@@ -224,6 +240,37 @@
                                             android:text="@string/request_jpeg_summary" />
 
                                         <LinearLayout
+                                            android:id="@+id/layout_older_pages"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:orientation="vertical">
+
+                                            <CheckBox
+                                                android:textColor="@color/sk_text"
+                                                android:id="@+id/cb_older_pages"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:text="@string/older_pages" />
+
+                                            <Spinner
+                                                android:id="@+id/spin_older_pages"
+                                                android:popupBackground="@drawable/popup_menu_frame"
+                                                android:backgroundTint="@color/sk_text"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:choiceMode="singleChoice" />
+
+                                            <TextView
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:paddingStart="32dp"
+                                                android:textColor="@color/sk_text"
+                                                android:alpha="0.7"
+                                                android:textSize="13sp"
+                                                android:text="@string/older_pages_summary" />
+                                        </LinearLayout>
+
+                                        <LinearLayout
                                             android:id="@+id/layout_refresh_interval"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
@@ -238,6 +285,8 @@
 
                                             <Spinner
                                                 android:id="@+id/spin_RefreshInterval"
+                                                android:popupBackground="@drawable/popup_menu_frame"
+                                                android:backgroundTint="@color/sk_text"
                                                 android:layout_width="wrap_content"
                                                 android:layout_height="wrap_content"
                                                 android:choiceMode="singleChoice"
@@ -259,6 +308,8 @@
 
                                             <Spinner
                                                 android:id="@+id/spin_keeptime"
+                                                android:popupBackground="@drawable/popup_menu_frame"
+                                                android:backgroundTint="@color/sk_text"
                                                 android:layout_width="wrap_content"
                                                 android:layout_height="wrap_content"
                                                 android:choiceMode="singleChoice"
