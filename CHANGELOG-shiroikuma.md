@@ -11,7 +11,9 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.37+2026-12-13.16-36.g50464e8f+014 — 2026-12-27
+
+Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
 
 ### 白い熊 記事
 
@@ -43,6 +45,10 @@ starts again at `+000` on every new upstream commit.
   counts in the side menu, so “mark all as read” there (the ✓✓ button, “Mark all visible”) cannot
   reach them. They are read in their own feed or group, where nothing changes. Meant for long
   reads such as Noēma beside the day’s news.
+
+### Upstream Handy News Reader
+
+Nothing new: the base is unchanged since `1.1.37+2026-12-13.16-36.g50464e8f+000`.
 
 ## 1.1.37+2026-12-13.16-36.g50464e8f+007 — 2026-12-27
 
