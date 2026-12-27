@@ -9,10 +9,17 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+007`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+014`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
+- **Long reads kept apart from the news** — a feed or a whole group can be kept out of Unread and
+  All, so scanning the day’s news and marking it all read never sweeps away a magazine’s articles;
+  they wait in their own feed. **Load older pages** reads a WordPress feed’s back catalogue
+  (`?paged=2`, `?paged=3`, …) into the same feed once, then switches itself off.
+- **Select several articles at once** — “Select” in an article’s long-press menu; then a tap picks
+  or drops an article, a long-press picks the whole run up to it, and a bar marks them read or
+  unread, with Undo.
 - **Park a feed, hide a group** — set a feed *inactive* and it keeps its settings and articles but is
   no longer updated; set a group *hidden* and it leaves the side menu with its feeds. Both stay on the
   Feeds screen, dimmed and named, ready to be switched back. A tap on a feed there opens its settings.
