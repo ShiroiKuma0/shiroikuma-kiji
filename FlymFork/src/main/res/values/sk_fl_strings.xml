@@ -55,4 +55,6 @@
     <string name="sk_fl_m_panel_radius">Corners of the fold-under</string>
     <string name="sk_fl_toggle_head">Search and filters</string>
     <string name="sk_fl_open_ui_page" translatable="false">白い熊 記事 UI</string>
+    <string name="sk_fl_close_head">Close the search</string>
+    <string name="sk_fl_clear_all_help">Clears every filter that is on: the state, the labels and the sort order. The search text stays; the ✕ inside the field empties it.</string>
 </resources>

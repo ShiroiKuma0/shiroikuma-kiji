@@ -134,7 +134,10 @@ public final class FilterHead extends LinearLayout {
     private boolean mFiltersShown = true;
     private final LinearLayout mFieldSlot;
     private final TextView mCount;
-    private final ImageView mClearAll;
+    /** 白い熊 (2026-12-27): “clear every filter” is a pill in the filter row, not in the search line. */
+    private final TextView mClearAll;
+    @Nullable
+    private ImageView mCloseHead;
     private final LinearLayout mEndIcons;
     private final ImageView mMore;
     @Nullable
@@ -190,11 +193,6 @@ public final class FilterHead extends LinearLayout {
         mCount.setPadding(dp(6), 0, dp(2), 0);
         mSearchRow.addView(mCount, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        mClearAll = iconButton(R.drawable.sk_fl_close, R.string.sk_fl_clear_every_filter, 26);
-        mClearAll.setOnClickListener(v -> {
-            if (mListener != null) mListener.onClearAll();
-        });
-        mSearchRow.addView(mClearAll);
         mEndIcons = new LinearLayout(context);
         mEndIcons.setOrientation(HORIZONTAL);
         mEndIcons.setGravity(Gravity.CENTER_VERTICAL);
@@ -251,6 +249,21 @@ public final class FilterHead extends LinearLayout {
         tsLp.leftMargin = dp(2);
         tsLp.rightMargin = dp(2);
         mRow.addView(mTokenScroll, tsLp);
+        // Fixed at the right of the row, beside the fold button; shown while two or more filters
+        // are on (with one, its token's own ✕ does the same).
+        mClearAll = new TextView(context);
+        mClearAll.setText(R.string.sk_fl_all);
+        mClearAll.setContentDescription(context.getString(R.string.sk_fl_clear_every_filter));
+        mClearAll.setOnClickListener(v -> {
+            if (mListener != null) mListener.onClearAll();
+        });
+        mClearAll.setOnLongClickListener(v -> {
+            explain(context.getString(R.string.sk_fl_clear_every_filter), context.getString(R.string.sk_fl_clear_all_help));
+            return true;
+        });
+        LayoutParams caLp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        caLp.rightMargin = dp(6);
+        mRow.addView(mClearAll, caLp);
         mFold = new FrameLayout(context);
         mFoldChevron = new ImageView(context);
         mFoldChevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -418,6 +431,18 @@ public final class FilterHead extends LinearLayout {
         return mMore;
     }
 
+    /**
+     * The ✕ at the far right of the search line that closes the head (白い熊, 2026-12-27), for a
+     * screen whose head can be closed; drawn a little heavier than the field's own ✕.
+     */
+    public void setCloseHead(@NonNull View.OnClickListener onClick) {
+        if (mCloseHead == null) {
+            mCloseHead = iconButton(R.drawable.sk_fl_close_heavy, R.string.sk_fl_close_head, 34);
+            mSearchRow.addView(mCloseHead);
+        }
+        mCloseHead.setOnClickListener(onClick);
+    }
+
     @NonNull
     public View getOverflowButton() {
         return mMore;
@@ -531,9 +556,18 @@ public final class FilterHead extends LinearLayout {
         }
         mCount.setTextSize(TypedValue.COMPLEX_UNIT_PX, FilterStyle.px(c, FilterStyle.CHIP_TEXT) * 1.05f);
         int on = m.onCount();
-        mClearAll.setVisibility(on > 0 || m.queryOn ? VISIBLE : GONE);
-        mClearAll.setColorFilter(FilterStyle.color(c, FilterStyle.CLEAR_ALL));
         mMore.setColorFilter(FilterStyle.color(c, FilterStyle.FIELD_TEXT));
+        if (mCloseHead != null) mCloseHead.setColorFilter(FilterStyle.color(c, FilterStyle.FIELD_TEXT));
+        mClearAll.setVisibility(on >= 2 && mFiltersShown ? VISIBLE : GONE);
+        plainPill(mClearAll);
+        Drawable cx = ContextCompat.getDrawable(c, R.drawable.sk_fl_close);
+        if (cx != null) {
+            cx = cx.mutate();
+            cx.setTint(FilterStyle.color(c, FilterStyle.CLEAR_ALL));
+            int s = dp(14);
+            cx.setBounds(0, 0, s, s);
+            mClearAll.setCompoundDrawablesRelative(cx, null, null, null);
+        }
 
         // 2. The share bar.
         mBar.setVisibility(m.states.isEmpty() || !mFiltersShown ? GONE : VISIBLE);
