@@ -11,7 +11,9 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.37+2026-12-13.16-36.g50464e8f+015 — 2026-12-27
+
+Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
 
 ### 白い熊 記事
 
@@ -20,6 +22,10 @@ starts again at `+000` on every new upstream commit.
   place in physical screen pixels, so that a sentence tapped in a screenshot can be ringed and
   linked. It answers within a second or with an error, and only for the page in front. Measured
   on the unfolded phone: the places sit within about a pixel of the words, a call takes 60–85 ms.
+
+### Upstream Handy News Reader
+
+Nothing new: the base is unchanged since `1.1.37+2026-12-13.16-36.g50464e8f+000`.
 
 ## 1.1.37+2026-12-13.16-36.g50464e8f+014 — 2026-12-27
 
