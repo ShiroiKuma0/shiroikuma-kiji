@@ -11,6 +11,39 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+### 白い熊 記事
+
+- **The feed editor’s pickers are black-yellow.** The group list, the refresh interval and the
+  articles keep time open on the framed black menu panel with yellow rows, and the chosen value
+  is yellow instead of white.
+- **“Show full article” is on for a new feed** — added by hand, shared to the app or opened from
+  a link. Feeds that already exist keep their setting.
+- **“Auto images load” is on for a feed shared to the app or opened from a link**, as it already
+  was for one added by hand (it came up off, so such a feed got no tile pictures).
+- **The Unread ↔ All button is back in the article list's top bar** (lost in `+003` when the
+  filter head took over the states). It and the head's Unread / Read chips now move together.
+- **Article list pictures whose file name holds “=” are shown** (Noema: every tile was empty). The
+  list asked the image register for the file under its percent-encoded `file://` form, so such a
+  picture was downloaded and shown in the article but never found for the tile.
+- **“Load older pages” in the feed editor** (RSS feeds). Once, on the next refresh, the feed’s older
+  pages — `?paged=2`, `?paged=3`, … as WordPress sites serve them — are read into the same feed:
+  2, 5, 10, 20 or 50 pages, or all of them (up to 500). An article already in the feed is not
+  doubled, and the switch turns itself off afterwards. Turning it on sets the feed’s articles keep
+  time to Forever.
+- **Select several articles and mark them read or unread.** “Select” heads an article’s long-press
+  menu. While selecting, a tap selects or deselects an article instead of opening it, and a
+  long-press selects every article from the last one picked to this one. A selected article wears
+  a thick accent frame and a ✓. A bar takes the top bar’s place with the count and the pills
+  “Mark read”, “Mark unread” and “Select all”, and ✕; Back ends the selection too. Marking shows
+  the usual snackbar with Undo.
+- **“Keep out of Unread and All”**, a switch in the feed editor and in a group’s edit dialog. The
+  feed’s articles — or those of every feed of the group — leave the Unread and All lists and their
+  counts in the side menu, so “mark all as read” there (the ✓✓ button, “Mark all visible”) cannot
+  reach them. They are read in their own feed or group, where nothing changes. Meant for long
+  reads such as Noēma beside the day’s news.
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+007 — 2026-12-27
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.

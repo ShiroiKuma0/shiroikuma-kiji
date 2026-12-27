@@ -394,6 +394,9 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
 
 
     public void onBackPressed() {
+        // 白い熊: Back ends a selection of articles first.
+        if (mEntriesFragment != null && mEntriesFragment.selectionBack())
+            return;
         // Before exiting from app the navigation drawer is opened
         if (mDrawerLayout != null && !mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
             mDrawerLayout.openDrawer(GravityCompat.START);

@@ -29,6 +29,14 @@
         <item>172800000</item>
         <item>259200000</item>
     </string-array>
+    <string-array name="older_pages_values" translatable="false">
+        <item>2</item>
+        <item>5</item>
+        <item>10</item>
+        <item>20</item>
+        <item>50</item>
+        <item>-1</item>
+    </string-array>
     <string-array name="settings_keep_time_values" translatable="false">
         <item>0.04</item>
         <item>0.5</item>

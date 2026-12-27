@@ -804,6 +804,14 @@
     <string name="settings_font_row_weight">太さ</string>
     <string name="settings_font_row_size">サイズ</string>
     <string name="request_jpeg">画像を JPEG で要求する</string>
+    <string name="sk_sel_select">選択</string>
+    <string name="sk_sel_count">%d 件を選択中</string>
+    <string name="sk_sel_mark_read">既読にする</string>
+    <string name="sk_sel_mark_unread">未読にする</string>
+    <string name="sk_sel_select_all">すべて選択</string>
+    <string name="sk_sel_close">選択を終了</string>
+    <string name="older_pages">過去のページを読み込む</string>
+    <string name="older_pages_summary">次の更新時に一度だけ、フィードの過去のページ（WordPress サイトの「?paged=2」「?paged=3」…）もこのフィードに読み込み、その後は自動的にオフになります。オンにすると記事の保存期間が「無期限」になり、古い記事が読み飛ばされたり削除されたりしません。</string>
     <string name="request_jpeg_summary">アドレスで形式を指定できる画像サーバー（Deník N のような fm=png）に、はるかに小さい JPEG を要求します。大きな画像やサムネイルもダウンロードできるようになります。</string>
     <string name="feed_inactive">休止中</string>
     <string name="feed_inactive_summary">フィードは設定と記事を保ったまま一覧に残りますが、更新されなくなります。自動更新でも、全体やグループの更新でも対象になりません。このフィードだけを個別に更新することはできます。</string>
@@ -812,6 +820,9 @@
     <string name="menu_search_previous">前の一致</string>
     <string name="settings_language">言語</string>
     <string name="setting_convert_xml_symbols_before_parsing">解析の前に XML の記号を変換する</string>
+    <string name="out_of_unread">「未読」と「すべて」に含めない</string>
+    <string name="out_of_unread_feed_summary">このフィードの記事は「未読」と「すべて」の一覧にもその件数にも含まれないため、そこで「すべて既読にする」を使っても既読になりません。記事はフィード自体かそのグループで読みます。グループ単位で所属フィードをまとめて除外することもできます。</string>
+    <string name="out_of_unread_group_summary">このグループのすべてのフィードの記事は「未読」と「すべて」の一覧にもその件数にも含まれないため、そこで「すべて既読にする」を使っても既読になりません。記事はグループかそのフィードで読みます。</string>
     <string name="group_hidden">非表示</string>
     <string name="group_hidden_summary">グループとそのフィードを横のメニューに表示しません。このフィード画面には残り、記事は保たれ、更新も続きます。</string>
     <string name="group_hidden_mark">%s — 非表示</string>

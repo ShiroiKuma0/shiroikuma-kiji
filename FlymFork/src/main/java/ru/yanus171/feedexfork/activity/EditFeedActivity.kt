@@ -82,6 +82,8 @@ import ru.yanus171.feedexfork.Constants.HTTPS_SCHEME
 import ru.yanus171.feedexfork.Constants.HTTP_SCHEME
 import ru.yanus171.feedexfork.MainApplication.getContext
 import ru.yanus171.feedexfork.R
+import ru.yanus171.feedexfork.service.FeedOlderPages
+import ru.yanus171.feedexfork.utils.FeedOutOfUnread
 import ru.yanus171.feedexfork.adapter.FiltersCursorAdapter
 import ru.yanus171.feedexfork.fragment.EntryFragment.NEW_TASK_EXTRA
 import ru.yanus171.feedexfork.fragment.FeedActionCallBack
@@ -175,6 +177,10 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
     private lateinit var mOneWebPageLayout: LinearLayout
     private lateinit var mIsAutoSetAsRead: CheckBox
     private lateinit var mRequestJpegCb: CheckBox
+    private lateinit var mOutOfUnreadCb: CheckBox
+    private lateinit var mOlderPagesCb: CheckBox
+    private lateinit var mOlderPagesSpinner: Spinner
+    private lateinit var mOlderPagesValues: Array<String>
     private lateinit var mInactiveCb: CheckBox
 
     private lateinit var mTabHost: TabHost
@@ -211,6 +217,25 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         mIsAutoSetAsRead.isChecked = false
         mRequestJpegCb = SetupSmallTextView(R.id.request_jpeg) as CheckBox
         mRequestJpegCb.isChecked = false
+        mOutOfUnreadCb = SetupSmallTextView(R.id.feed_out_of_unread) as CheckBox
+        mOutOfUnreadCb.isChecked = false
+        // 白い熊: “Load older pages” (FeedOlderPages) — once, on the next refresh.
+        mOlderPagesCb = SetupSmallTextView(R.id.cb_older_pages) as CheckBox
+        mOlderPagesValues = resources.getStringArray(R.array.older_pages_values)
+        mOlderPagesSpinner = findViewById(R.id.spin_older_pages)
+        mOlderPagesSpinner.adapter = skSpinnerAdapter(R.array.older_pages_labels)
+        mOlderPagesSpinner.setSelection(2)
+        mOlderPagesCb.isChecked = false
+        mOlderPagesSpinner.visibility = View.GONE
+        mOlderPagesCb.setOnCheckedChangeListener { _, isChecked ->
+            mOlderPagesSpinner.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (isChecked) {
+                // Older articles would be skipped on loading, and deleted later, under a shorter keep time.
+                mKeepTimeCB.isChecked = true
+                val forever = mKeepTimeValues.indexOfFirst { it.toDouble() == 0.0 }
+                if (forever >= 0) mKeepTimeSpinner.setSelection(forever)
+            }
+        }
         mInactiveCb = SetupSmallTextView(R.id.feed_inactive) as CheckBox
         mInactiveCb.isChecked = false
         mFiltersListView = findViewById(android.R.id.list)
@@ -220,6 +245,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         mKeepTimeCB.setOnCheckedChangeListener { _, _ -> UpdateSpinnerKeepTime() }
         mKeepTimeValues = resources.getStringArray(R.array.settings_keep_time_values)
         mKeepTimeSpinner = findViewById(R.id.spin_keeptime)
+        mKeepTimeSpinner.adapter = skSpinnerAdapter(R.array.settings_keep_times)
         mKeepTimeSpinner.setSelection(3)
         for (i in mKeepTimeValues.indices) if (mKeepTimeValues[i].toDouble() == FetcherService.GetDefaultKeepTime().toDouble()) {
             mKeepTimeSpinner.setSelection(i)
@@ -230,6 +256,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         mRefreshIntervalCB.setOnCheckedChangeListener { _, _ -> UpdateSpinnerRefreshInterval() }
         mRefreshIntervalValues = resources.getStringArray(R.array.settings_interval_values)
         mRefreshIntervalSpinner = findViewById(R.id.spin_RefreshInterval)
+        mRefreshIntervalSpinner.adapter = skSpinnerAdapter(R.array.settings_intervals)
         mRefreshIntervalSpinner.setSelection(4)
         for (i in mRefreshIntervalValues.indices) if (mRefreshIntervalValues[i].toDouble() == FetcherService.GetDefaultRefreshInterval().toDouble()) {
             mRefreshIntervalSpinner.setSelection(i)
@@ -254,7 +281,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
             mTabHost.currentTab = savedInstanceState.getInt(STATE_CURRENT_TAB)
         }
         val adapter: ResourceCursorAdapter = object : ResourceCursorAdapter(this,
-                android.R.layout.simple_spinner_item,
+                R.layout.sk_spinner_item,
                 contentResolver.query(FeedColumns.GROUPS_CONTENT_URI, arrayOf(FeedColumns._ID, FeedColumns.NAME), null, null, FeedColumns.NAME),
                 0) {
             override fun bindView(view: View, context: Context, cursor: Cursor) {
@@ -262,7 +289,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
                 nameTextView.text = cursor.getString(1)
             }
         }
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        adapter.setDropDownViewResource(R.layout.sk_spinner_dropdown_item)
         mGroupSpinner.adapter = adapter
         mIsAutoImageLoadCb.visibility = if (PrefUtils.getPreloadImagesMode().equals(Constants.FETCH_PICTURE_MODE_NEVER )) View.GONE else View.VISIBLE
         PrefUtils.putBoolean(DIALOG_IS_SHOWN, false)
@@ -284,6 +311,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         tabWidget.visibility = View.GONE
         if (Intent.ACTION_INSERT == intent.action) {
             mHasGroupCb.isChecked = false
+            mRetrieveFulltextCb.isChecked = true // 白い熊: a new feed shows the full article
             mIsAutoImageLoadCb.isChecked = true
             mKeepTimeCB.isChecked = false
             mRefreshIntervalCB.isChecked = false
@@ -291,6 +319,8 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         } else if (Intent.ACTION_SEND == intent.action || Intent.ACTION_VIEW == intent.action) {
             if (intent.hasExtra(Intent.EXTRA_TEXT)) mUrlEditText.setText(intent.getStringExtra(Intent.EXTRA_TEXT)) else if (intent.dataString != null) mUrlEditText.setText(intent.dataString)
             mLoadTypeRG.check(R.id.rbRss)
+            mRetrieveFulltextCb.isChecked = true // 白い熊: a new feed shows the full article
+            mIsAutoImageLoadCb.isChecked = true // 白い熊: and loads its pictures, as one added by hand does
         } else if (Intent.ACTION_WEB_SEARCH == intent.action) {
             if (intent.hasExtra(SearchManager.QUERY)) mUrlEditText.setText(intent.getStringExtra(SearchManager.QUERY))
         } else if (Intent.ACTION_EDIT == intent.action) {
@@ -357,7 +387,18 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
                         }
                         if (jsonOptions.has(AUTO_SET_AS_READ) && jsonOptions.getBoolean(AUTO_SET_AS_READ)) mIsAutoSetAsRead.isChecked = true
                         mRequestJpegCb.isChecked = jsonOptions.optBoolean(FeedImageFormat.REQUEST_JPEG, false)
+                        FeedOlderPages.pages(jsonOptions).let { pages ->
+                            if (pages != 0) {
+                                val i = mOlderPagesValues.indexOf(pages.toString())
+                                if (i >= 0) mOlderPagesSpinner.setSelection(i)
+                                mOlderPagesSpinner.visibility = View.VISIBLE
+                                mOlderPagesCb.setOnCheckedChangeListener(null)
+                                mOlderPagesCb.isChecked = true
+                                mOlderPagesCb.setOnCheckedChangeListener { _, isChecked -> mOlderPagesSpinner.visibility = if (isChecked) View.VISIBLE else View.GONE }
+                            }
+                        }
                         mInactiveCb.isChecked = jsonOptions.optBoolean(FeedInactive.KEY, false)
+                        mOutOfUnreadCb.isChecked = jsonOptions.optBoolean(FeedOutOfUnread.KEY, false)
                         mNextPageClassName.setText(jsonOptions.getString(FetcherService.NEXT_PAGE_URL_CLASS_NAME))
                         mNextPageMaxCount.setText(jsonOptions.getString(FetcherService.NEXT_PAGE_MAX_COUNT))
                         if (jsonOptions.has(FetcherService.IS_ONE_WEB_PAGE) && jsonOptions.getBoolean(FetcherService.IS_ONE_WEB_PAGE)) {
@@ -459,6 +500,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         mRetrieveFulltextCb.isEnabled = (isRss || isOneWebPage) && !isWebPageSearch
         findViewById<LinearLayout>(R.id.feed_edit_controls).visibility = if (isWebPageSearch) View.GONE else View.VISIBLE
         findViewById<View>(R.id.layout_next_page).visibility = if (isRss) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.layout_older_pages).visibility = if (isRss && !isWebPageSearch) View.VISIBLE else View.GONE
         //window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         UpdateSpinnerGroup()
         UpdateSpinnerKeepTime()
@@ -472,6 +514,13 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
 
     private fun UpdateSpinnerGroup() {
         mGroupSpinner.visibility = if (mHasGroupCb.isChecked) View.VISIBLE else View.GONE
+    }
+
+    // 白い熊: the black-yellow look for a Spinner filled from a string array.
+    private fun skSpinnerAdapter(arrayId: Int): ArrayAdapter<CharSequence> {
+        val a = ArrayAdapter.createFromResource(this, arrayId, R.layout.sk_spinner_item)
+        a.setDropDownViewResource(R.layout.sk_spinner_dropdown_item)
+        return a
     }
 
     private fun UpdateSpinnerKeepTime() {
@@ -535,7 +584,10 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
                 jsonOptions.put(FetcherService.NEXT_PAGE_MAX_COUNT, mNextPageMaxCount.text.toString())
                 jsonOptions.put(AUTO_SET_AS_READ, mIsAutoSetAsRead.isChecked)
                 jsonOptions.put(FeedImageFormat.REQUEST_JPEG, mRequestJpegCb.isChecked)
+                if (mOlderPagesCb.isChecked && mLoadTypeRG.checkedRadioButtonId == R.id.rbRss)
+                    jsonOptions.put(FeedOlderPages.KEY, mOlderPagesValues[mOlderPagesSpinner.selectedItemPosition].toInt())
                 jsonOptions.put(FeedInactive.KEY, mInactiveCb.isChecked)
+                jsonOptions.put(FeedOutOfUnread.KEY, mOutOfUnreadCb.isChecked)
                 if (mLoadTypeRG.checkedRadioButtonId == R.id.rbOneWebPage) {
                     jsonOptions.put(ONE_WEB_PAGE_ARTICLE_CLASS_NAME, mOneWebPageArticleClassName.text.toString())
                     jsonOptions.put(ONE_WEB_PAGE_URL_CLASS_NAME, mOneWebPageUrlClassName.text.toString())

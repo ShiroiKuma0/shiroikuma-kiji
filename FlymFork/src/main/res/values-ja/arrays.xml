@@ -82,4 +82,12 @@
     <string-array name="font_weight_entries">
         <item>既定</item><item>極細 (100)</item><item>細字 (300)</item><item>標準 (400)</item><item>中字 (500)</item><item>やや太字 (600)</item><item>太字 (700)</item><item>極太 (900)</item>
     </string-array>
+    <string-array name="older_pages_labels">
+        <item>2 ページ</item>
+        <item>5 ページ</item>
+        <item>10 ページ</item>
+        <item>20 ページ</item>
+        <item>50 ページ</item>
+        <item>全ページ</item>
+    </string-array>
 </resources>
