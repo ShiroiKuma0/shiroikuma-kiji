@@ -11,6 +11,16 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+### 白い熊 記事
+
+- **The automation method `screen_state`.** 自由作業盤 asks
+  which article is on screen and gets its address, title, feed and every visible word with its
+  place in physical screen pixels, so that a sentence tapped in a screenshot can be ringed and
+  linked. It answers within a second or with an error, and only for the page in front. Measured
+  on the unfolded phone: the places sit within about a pixel of the words, a call takes 60–85 ms.
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+014 — 2026-12-27
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.

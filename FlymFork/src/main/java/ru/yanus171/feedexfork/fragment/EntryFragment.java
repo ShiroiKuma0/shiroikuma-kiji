@@ -359,6 +359,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             mTapZones.onResume();
         update();
         markPrevArticleAsRead();
+        ru.yanus171.feedexfork.automation.ScreenState.onResume( this );
     }
 
     @Override
@@ -384,6 +385,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
 
     @Override
     public void onPause() {
+        ru.yanus171.feedexfork.automation.ScreenState.onPause( this );
         EntryView entryView = mEntryPagerAdapter.GetEntryView( mEntryPager.getCurrentItem() );
         if (entryView != null)
             entryView.SaveScrollPos();
