@@ -11,7 +11,9 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.37+2026-12-13.16-36.g50464e8f+007 — 2026-12-27
+
+Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
 
 ### 白い熊 記事
 
@@ -20,6 +22,10 @@ starts again at `+000` on every new upstream commit.
   (before, only a second tap on the top bar’s magnifier did, and nothing said so). “Clear every
   filter” left the search line: it is now a pill “✕ All” at the right of the filter row, beside
   the fold button, shown while two or more filters are on, and it leaves the search text alone.
+
+### Upstream Handy News Reader
+
+Nothing new: the base is unchanged since `1.1.37+2026-12-13.16-36.g50464e8f+000`.
 
 ## 1.1.37+2026-12-13.16-36.g50464e8f+006 — 2026-12-26
 
