@@ -11,6 +11,16 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+### 白い熊 記事
+
+- **The search line of the article list has one ✕ for each job.** The ✕ inside the field only
+  empties the search text; a heavier ✕ at the far right of the line closes the search and filters
+  (before, only a second tap on the top bar’s magnifier did, and nothing said so). “Clear every
+  filter” left the search line: it is now a pill “✕ All” at the right of the filter row, beside
+  the fold button, shown while two or more filters are on, and it leaves the search text alone.
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+006 — 2026-12-26
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.

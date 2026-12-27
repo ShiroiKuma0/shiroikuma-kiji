@@ -54,4 +54,6 @@
     <string name="sk_fl_m_panel_frame">折り込み欄の枠</string>
     <string name="sk_fl_m_panel_radius">折り込み欄の角</string>
     <string name="sk_fl_toggle_head">検索と絞り込み</string>
+    <string name="sk_fl_close_head">検索を閉じる</string>
+    <string name="sk_fl_clear_all_help">オンになっている絞り込み（状態、ラベル、並び順）をすべて解除します。検索の文字は残ります。消すには、欄の中の ✕ を押します。</string>
 </resources>

@@ -86,6 +86,13 @@ final class EntriesFilterHead {
         mHead.useOwnField(R.string.sk_fl_search_hint);
         mHead.setQueryText(fragment.filterSearchText());
         mHead.setOverflow(v -> fragment.filterOpenMenu());
+        mHead.setCloseHead(v -> {
+            PrefUtils.putBoolean(SHOWN_KEY, false);
+            final android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+                    activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(mHead.getWindowToken(), 0);
+            applyShown(mBarAllowed);
+        });
         mHead.setListener(new Listener());
         update();
     }
@@ -273,8 +280,7 @@ final class EntriesFilterHead {
             mFragment.filterSetState(null);
             mFragment.filterLabels().clear();
             PrefUtils.putBoolean(PrefUtils.DISPLAY_OLDEST_FIRST, false);
-            mHead.setQueryText("");
-            mFragment.filterSetSearchText("");
+            // The search text is not a filter: only the field's own ✕ empties it (白い熊, 2026-12-27).
             mFragment.filterChanged();
         }
 
