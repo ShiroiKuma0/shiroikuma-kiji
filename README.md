@@ -9,7 +9,7 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+014`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+015`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
@@ -93,6 +93,9 @@ A personal, rebranded Android RSS reader — a fork of
   identified by the system and checked three ways — exact package name, a uid cross-check, and a
   pinned signing certificate — because it is the caller that supplies the destination. Restoring
   is only ever available through that identified channel, never over a broadcast.
+- **What is on screen, word by word** — the same identified caller can ask which article is open
+  and get every visible word with its exact place in screen pixels, so a sentence tapped in a
+  screenshot can be marked and linked back to the article.
 - **Exports that finish** — the work runs in a foreground service holding a wakelock, not inside a
   broadcast receiver, so a long backup survives the screen going off instead of being killed
   part-way with nothing written and nobody told.
