@@ -2,15 +2,17 @@
 
 ## Шаблон (одна вставка, с возвратом в DeepSeek)
 
-cd ~/Yandex.Disk/Projects/Flym && : > "$HOME/build.log" && ( echo '=== build started ===' | tee "$HOME/build.log"; bash gradlew :FlymFork:assembleFullDebug 2>&1 | tee -a "$HOME/build.log" && timeout 15 adb install -r FlymFork/build/outputs/apk/full/debug/FlymFork-full-debug.apk 2>&1 | tee -a "$HOME/build.log" && timeout 5 adb shell am force-stop ru.yanus171.feedexfork; timeout 10 adb shell am start -W -f 0x10800000 -n ru.yanus171.feedexfork/.activity.HomeActivity 2>&1 | tee -a "$HOME/build.log"; ); { echo "=== build ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build.log" 2>&1; grep -n -A4 -B2 "error:" "$HOME/build.log" 2>&1; } | termux-clipboard-set; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1
+cd ~/Yandex.Disk/Projects/Flym && bash build_ai.sh; { echo "=== build_ai ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|APK:|Success|PID:|DONE|NOT_FOUND|FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build_ai.log" 2>&1; grep -n -A4 -B2 "error:" "$HOME/build_ai.log" 2>&1; } | termux-clipboard-set; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1
+
+Скрипт `build_ai.sh` (в корне проекта) делает всё: Gradle wrapper, `:FlymFork:assembleFullDebug`, `aapt2FromMavenOverride`, install, force-stop, am start, sleep 3, pidof. Лог: `$HOME/build_ai.log`.
 
 ## Правила
 
 - **Одна вставка: патч + сборка + install + запуск + лог.** Не разбивать на «сначала патч, потом отдельно сборка».
 - **Запрещено** отвечать после `BUILD SUCCESSFUL` одним сообщением без install+запуска+лога.
 - **Ориентир успеха — `patched ...` и `BUILD SUCCESSFUL`** в буфере, а не только `BUILD SUCCESSFUL` (он бывает и на старом коде после неудачного патча).
-- **Маркер всегда один: `=== build started ===`.** `echo` до пайпа в `tee` не попадает — маркер писать только через `tee`.
-- **`: > "$HOME/build.log"`** обнуляет лог до запуска — иначе при падении условия буфер покажет СТАРЫЙ успешный результат.
+- **Маркер всегда один: `=== build_ai ===`.** Вывод скрипта идёт в `$HOME/build_ai.log`; в буфер — фильтр по логу.
+- **Скрипт сам обнуляет `$HOME/build_ai.log`** (`: > "$LOG"`) — старый успешный результат не всплывёт.
 - **Сборка нужна ДО коммита как проверка правки, но не является его частью.**
 - **`BUILD FAILED` — стоп.** Install/start/прогон НЕ запускать в той же или следующей вставке. Сначала показать текст ошибки, исправить, пересобрать до `BUILD SUCCESSFUL`.
 - **При `BUILD FAILED` в буфер обязательно выводить сами ошибки**, а не только `BUILD FAILED`. Фильтр `grep -E "BUILD SUCCESSFUL|BUILD FAILED|error:|^e:|What went wrong|Execution failed|Caused by"` плюс контекст вокруг первой ошибки.

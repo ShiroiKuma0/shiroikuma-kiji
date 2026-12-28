@@ -2,7 +2,7 @@
 
 Проект: `~/Yandex.Disk/Projects/Flym`, модуль `FlymFork/`.
 Навыки: `$SKILLS = $HOME/Yandex.Disk/Projects/Flym/skills` (вне `FlymFork/`).
-Сборка: `bash gradlew :FlymFork:assembleFullDebug` (см. build).
+Сборка: `bash build_ai.sh` (см. build).
 Флейвор: **`full`** (FullDebug). APK: `ru.yanus171.feedexfork_fullDebug_<ver>_<code>.apk`.
 
 ## Как читать навыки
