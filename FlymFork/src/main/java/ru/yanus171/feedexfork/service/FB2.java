@@ -67,6 +67,7 @@ public class FB2 {
         content = removeTags(content);
         content = removeWrongChars(content);
         content = convertXMLSymbols(content);
+        content = content.replaceAll("<p><b>(\\d+)</b></p>", "<h1>$1</h1>");
         content = AddFB2TableOfContent( content );
         saveToDB(entryId, fileLink, title, content);
         Status().ChangeProgress("");
