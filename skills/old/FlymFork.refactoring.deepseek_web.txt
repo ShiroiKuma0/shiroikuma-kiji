@@ -1,0 +1,276 @@
+# FlymFork: навыки правки и отладки исходного кода приложения
+
+## Среда выполнения: Termux
+- **Вся работа идёт через Termux на устройстве.** Ассистент не имеет прямого доступа к файловой системе и adb — он формирует команды, пользователь вставляет их в Termux, вывод возвращается через буфер обмена (`termux-clipboard-set`).
+- **Не предполагать наличие обычного шелла/ПК.** Не предлагать «выполните локально», «откройте терминал на компьютере», `ssh`, `scp`, `docker` и т.п. Все команды — Termux-совместимые (`bash`, `python3`, `adb`, `gradlew`, `termux-clipboard-set`).
+- **Пользователь только вставляет блок в Termux и присылает содержимое буфера.** Он не читает вывод сам, не копирует вручную, не запускает отдельные команды.
+- **Буфер обмена — единственный канал получения вывода.** Запись в `$HOME/*.log` + `cat ... | termux-clipboard-set`. Если буфер пуст — искать причину (PS2, падение до пайпа), а не переспрашивать.
+- **Пути — termux-пути** (`/data/data/com.termux/files/home/...`, `~/...`), не Windows/Linux-пути хоста.
+
+## TL;DR вставки (приоритет при противоречиях)
+- **Среда — Termux на устройстве; вывод забирается только через `termux-clipboard-set`.** Пользователь вставляет блок, присылает буфер. См. «Среда выполнения: Termux».
+- Одна команда — один буфер. Хвост `| termux-clipboard-set`, последняя строка блока — `# end` (bash-комментарий; пустая строка ненадёжна — markdown-клиент её срезает), внутри блока пустых строк нет.
+- Команда — одной строкой. Хвост теряется при переносе.
+- В конце блока (после буфера) — возврат в DeepSeek: `; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1`.
+- Патч + сборка + install + запуск + лог — один блок. Ошибка патча (`NOT FOUND ...`) → стоп до сборки.
+- Никаких `if/then/fi` и `for/while` в одной вставке. Сложные ветвления — через файл-скрипт (`cat > script.sh <<EOF ... EOF; bash script.sh`). Литеральный heredoc `cat > file <<'EOF' ... EOF` работает одной вставкой до ~40KB (проверено на 38K).
+- Форму вставки выбрал — не пересматривать; подробности — только при сбое буфера.
+- Пустой буфер != сбой: писать вывод в файл с маркерами-разделителями.
+- `BUILD FAILED` — стоп: показать текст ошибки, исправить, пересобрать до `BUILD SUCCESSFUL`. Install/run — только после успешной сборки.
+- Никогда `git commit` без явной команды пользователя.
+- При противоречии приоритет у TL;DR.
+
+## Проект и пути
+- Проект: `~/Yandex.Disk/Projects/Flym` (полный путь `/data/data/com.termux/files/home/Yandex.Disk/Projects/Flym`). Внутри — модуль `FlymFork/`.
+- Навыки лежат в `<корень>/skills/` — вне `FlymFork/`. Правки навыков коммитить отдельным коммитом.
+- В командах писать полный путь (`cd ~/Yandex.Disk/Projects/Flym`), не `~/...` — многоточие литерал, cd падает.
+- Сборка: `bash gradlew :FlymFork:assembleFullDebug`, не `./gradlew` — у файла нет +x (Permission denied).
+- `install.sh` в корне (алиас `i`) — ручной запуск человеком. Ассистент его НЕ использует (termux-open → системный диалог → фокус не вернуть).
+- Gradle: `~/.gradle/wrapper/dists/gradle-*-bin/*/gradle-*/bin/gradle`.
+- aapt2 переопределён: `-Pandroid.aapt2FromMavenOverride=.../aapt2`.
+- Java 21, source/target = 8.
+- APK-путь не хардкодить: реальное имя `ru.yanus171.feedexfork_fullDebug_<ver>_<code>.apk`; искать `apk=$(find . -iname "*Debug*.apk" | head -1)` (регистр: Debug, не debug).
+
+## Формат диалога
+1. Несколько независимых чтений (grep-ов) — в одном блоке через `echo '=== ... ==='` между ними, а не отдельными командами.
+2. Сборку запускает ассистент. Если патч упал (`NOT FOUND`) — сборка не запускается, команда завершается до неё.
+3. Termux не имеет `/tmp`. Использовать `$HOME/build.log`.
+4. **Не спрашивать «продолжать ли?»** — если следующая команда известна, выдавать её сразу в том же ответе.
+5. **Состояние (prefs, лог, pidof, вывод) читать самому** в той же команде. Запрещены «пришлите буфер», «проверьте и скажите», если проверка — командой. Пользователь только нажимает вставку.
+6. **Обращение к пользователю — на «Вы».** Ирония — легко и по делу, но не в ущерб точности: команды, якоря, маркеры — без шуток. Не шутить при ошибках/потере данных.
+8. **Не спрашивать разрешения и не предлагать «применить?» — сразу выдавать готовую команду.** Если правка очевидна из контекста — выполнять её в той же вставке, а не описывать намерение. По буферу самому понимать, выполнилась ли команда (ожидаемые маркеры/счётчики в выводе), а не переспрашивать «сработало ли». Вопросы пользователю — только по дизайну/требованиям, не по «делать ли».
+9. **Форма fenced-блока — не предмет размышлений.** Команды оборачивать в ````bash` (или bare `````). Текст кода — ````java` / ````xml`. Инлайн-backtick в пояснениях (`text/plain`) — свободно, ограничения касаются только bash-блока. Выбор fence — мгновенный, без перебора.
+7. **Никаких длинных тайм-аутов и ожиданий, кроме компиляции.** adb-команды, скачивания, запросы — `timeout 15` максимум (для `adb devices` и коротких shell-команд — 5). `sleep` для ожидания UI/сети — не больше 5 с. Дольше (WebView, загрузка файла) — разбивать на шаги с возвратом в DeepSeek. `timeout > 15` и `sleep > 5` для adb/UI = отступление.
+
+## Буфер и вывод
+- **Канон вывода:** писать в `$HOME/<step>.log` (`> file 2>&1`), в буфер — `cat "$HOME/<step>.log" 2>&1 | termux-clipboard-set`. `2>&1` у `cat` обязателен (иначе `cat: No such file` не в буфер).
+- **Группа команд — только через `{ ...; }`:** `{ cmd1; cmd2; } 2>&1 | termux-clipboard-set`. Запись `cmd > file 2>&1; cat file | ...` без скобок запрещена — пустой буфер при падении первой команды. Одиночный `cat file 2>&1 | termux-clipboard-set` — допустим без скобок.
+- **Никогда** `{ ...; } 2>&1 | termux-clipboard-set` вокруг `adb`/`gradlew` напрямую — могут зависнуть, пайп не отдаст управление. Сначала в лог, потом `cat`.
+- **Никогда `tail`** (ни в диагностике, ни перед `termux-clipboard-set`).
+- **Никогда `tee /dev/stderr`** для буфера.
+- **Маркеры `echo '=== ... ==='` — только одинарные кавычки с обеих сторон.** Смешанные рвут вставку: bash уходит в `>` и съедает остаток блока. Проверять парность кавычек в каждом echo-маркере.
+- **Пустой буфер != сбой:** если команда по смыслу может дать пустой вывод (чистый `git status --porcelain`, grep без совпадений) — пустой буфер ожидаем. Отличать: писать вывод в файл и печатать с маркерами-разделителями.
+- **Если пользователь прислал текст команды вместо её результата** — вывод не попал в буфер.
+- **Большой вывод в буфер не лезет** — `termux-clipboard-set` молча вернёт пустой. Для логов — `wc -c` заранее, если > нескольких тысяч байт — фильтр `grep -E` по готовому логу или `head -c` с малым размером.
+
+## Чтение и правка файлов
+### Чтение
+- **Чтение исходников — сразу целиком, одной командой.** Не делать цепочку `wc -c` → проверка → по частям. Любой `.java`/`.kt`/`.xml` из `FlymFork/src` читать целиком в одном блоке и сразу в буфер. (Экономия контекста относится к логам и HTML, не к исходникам.)
+- **grep -r по `src/` — всегда с `timeout 10`**, иначе висит.
+- **Никогда не читать экран через `uiautomator dump`.** Дамп тянет всю иерархию, в буфер не лезет, врёт. Состояние — по `mResumedActivity`, `logcat`, скриншотом.
+
+### Правка
+- **Многострочные файлы (Java, XML) — только `cat > "$F" <<'EOF' ... EOF`** с закавыченным маркером. Внутри — любые кавычки, `$`, `\`, сохраняются буквально.
+- **`python3 -c` — только для точечной замены 1-3 строк:** снаружи одинарные кавычки, внутри тройные двойные, без экранированных кавычек. Больше — перезаписать файл целиком через `cat <<'EOF'`.
+- **Якорь собирается ТОЛЬКО из точного вывода (`cat -A`, `sed -n`, `grep -n`), не по памяти.** Иначе `ANCHOR_NOT_FOUND` — отступление. Сначала прочитать блок, потом патчить.
+- **Якорь в `src.replace` должен совпадать побайтово**, включая табуляцию. Реальный отступ в `DebugApp.java` — две табуляции (`\t\t`), не пробелы.
+- `cat -A` показывает `^I` = табуляция, `$` = конец строки. `od -c` — когда `cat -A` недостаточно.
+- **CRLF-файлы:** `FeedData.java`, `DatabaseHelper.java`, `OPML.java`. Для них — `open(..., newline="")`, иначе Python конвертирует `\r\n` → `\n` и якоря не находятся.
+- **LF-файлы:** `EntryView.java`, `WebEntryView.java`, `WebViewClientController.java`, `WebEntryContentLoader.java`.
+- Для правок, не зависящих от отступов, — регэксп с `\s*` вместо табуляций.
+- Python-патч должен падать **до** `write_text`, если якорь не найден (`raise SystemExit`), и проверять `src.count(old) == 1` — иначе дубль вставки.
+- **Перед повторным патчем** проверять `grep -c` — не применилась ли правка уже.
+- **PATCHED — только после проверки якоря.** `assert s.count(old)==1`, затем `print("patched")`. Печать до/вместо проверки = ложный PATCHED.
+- **Идемпотентная проверка патча — по ФИНАЛЬНОЙ реализации, не по тексту заглушки.** После первого применения заглушка исчезает, повторный запуск падает на `assert s.count(stub)==1`. Проверять наличие итоговой реализации (`if impl not in s:`).
+- **Патч и проверка результата — в одной команде.** Проверка файла после патча — в той же вставке.
+- **После ошибки компиляции/сборки правка + FIXED + build — ОДНА вставка.** Промежуточная «только сборка» или «только проверка» после compile error запрещена.
+- **При создании нового класса (нового файла) — выводить его текст ОТДЕЛЬНЫМ fenced-блоком** в ответе, до команды. Для правки существующего — достаточно `git --no-pager diff`.
+- **`sed -i 's|...|...|'` с `*` в паттерне молча не применяется** — для правок с `*`/скобками python-однострочник с assert count==1.
+- **Untracked файл (`??`) `git checkout HEAD --` не восстанавливает** — писать заново.
+- **Никогда strip_method с балансировкой скобок** на файлах с комментариями или строковыми литералами, содержащими `{` или `}`.
+- **Если удаляемый метод содержит `{` или `}` в комментариях** — использовать `src.replace`, не strip_method.
+- **Не задавать пользователю технических вопросов по редактированию файлов** (как резать метод, какие sed/grep снимать, где границы, какой модификатор видимости, какой импорт). Решение — на мне. Вопросы — только по дизайну/требованиям.
+- **Реализация — минимальная по формулировке пользователя.** Если сказано «просто сохраняй в prefs и восстанавливай» — делать ровно это, без промежуточных обёрток.
+
+## Вставка в Termux — грабли
+- **Символ `!` в интерактивном bash Termux = history expansion.** `!is21`, `!x` вне кавычек падают. Паттерны/регэкспы с `!` брать в ОДИНАРНЫЕ кавычки (`'!is21'`) или экранировать (`\!is21`), либо не использовать `!` в паттернах — искать по положительному признаку. `!` перед командой (negation, `! grep -q`) — допустим.
+- **Никогда не вставлять в команды `\(` `\)`** — Termux их съедает, регэкспы и якоря ломаются. Скобки в тексте — через `chr(40)/chr(41)` в python, блоки искать по `find(chr(123))`.
+- **Вставка может терять парные двойные кавычки в литералах.** Кавычки-литералы в тексте писать через `chr(34)` в python; в bash-части — только одинарные кавычки. После вставки блока с кавычками проверять их наличие в той же команде (`grep -c`).
+- **Симптом «команда пришла текстом вместо результата» = Termux в PS2** (незакрытая кавычка/heredoc, приглашение `>`). Лечение: Ctrl+C, Enter. Не строить гипотезы про `;`/`&&` — сначала проверить PS2.
+- **`termux-clipboard-get` (ручное копирование кода) — не штатный путь.** Только `termux-clipboard-set` + авто-вставка.
+- **`find -newermt` в этом Termux не работает** — APK искать по точному пути/glob, не по mtime.
+- **adb-команды оборачивать в `timeout 15 adb ...`** — при зависшем adb команда всё равно дойдёт до буфера. Перенаправления adb остаются в файлы, adb не в пайпе с буфером.
+- **git-команды — без интерактивного пейджера:** всегда `git --no-pager ...` или `GIT_PAGER=cat git ...` для `log`/`diff`/`show`. Иначе less открывается, пайп не отдаёт управление.
+
+- **`cat > file <<'EOF' ... EOF` до ~40KB вставляется целиком без искажений;** правило про 15 строк — только для управляющих конструкций и цепочек команд.
+
+## Сборка, install, запуск
+### Шаблон (одна вставка, с возвратом в DeepSeek)
+`cd ~/Yandex.Disk/Projects/Flym && : > "$HOME/build.log" && ( echo '=== build started ===' | tee "$HOME/build.log"; bash gradlew :FlymFork:assembleFullDebug 2>&1 | tee -a "$HOME/build.log" && timeout 15 adb install -r FlymFork/build/outputs/apk/full/debug/FlymFork-full-debug.apk 2>&1 | tee -a "$HOME/build.log" && timeout 5 adb shell am force-stop ru.yanus171.feedexfork; timeout 10 adb shell am start -W -f 0x10800000 -n ru.yanus171.feedexfork/.activity.HomeActivity 2>&1 | tee -a "$HOME/build.log"; ); { echo "=== build ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build.log" 2>&1; grep -n -A4 -B2 "error:" "$HOME/build.log" 2>&1; } | termux-clipboard-set; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1`
+
+### Правила
+- **Одна вставка: патч + сборка + install + запуск + лог.** Не разбивать на «сначала патч, потом отдельно сборка» и «сборка, потом отдельно проверю».
+- **Запрещено** отвечать после `BUILD SUCCESSFUL` одним сообщением без install+запуска+лога.
+- **Повторный разрыв (сборка отдельно, проверка отдельно) = отступление**, фиксировать сразу.
+- **Ориентир успеха — `patched ...` и `BUILD SUCCESSFUL`** в буфере, а не только `BUILD SUCCESSFUL` (он бывает и на старом коде после неудачного патча).
+- **Маркер всегда один: `=== build started ===`.** `echo` до пайпа в `tee` не попадает — маркер писать только через `tee`.
+- **`: > "$HOME/build.log"`** обнуляет лог до запуска — иначе при падении условия буфер покажет СТАРЫЙ успешный результат.
+- **Сборка нужна ДО коммита как проверка правки, но не является его частью.** Коммит фиксирует уже проверенное состояние.
+- **`BUILD FAILED` — стоп.** Install/start/прогон НЕ запускать в той же или следующей вставке. Сначала показать текст ошибки, исправить, пересобрать до `BUILD SUCCESSFUL`.
+- **При `BUILD FAILED` в буфер обязательно выводить сами ошибки**, а не только `BUILD FAILED`. Фильтр `grep -E "BUILD SUCCESSFUL|BUILD FAILED|error:|^e:|What went wrong|Execution failed|Caused by"` плюс контекст вокруг первой ошибки.
+- **Запуск приложения обязателен при `adb install` основного APK:** `am force-stop` (иначе старый процесс маскирует провал запуска) → `am start -W -f 0x10800000 -n ru.yanus171.feedexfork/.activity.HomeActivity` → `sleep 3` → `pidof`. Пустой `pidof` = не запустилось = ошибка шага.
+- **После `adb install` основного APK и успешного `pidof`** — если взаимодействие с пользователем НЕ требуется, свернуть Активити, чтобы вернуть фокус в Termux: `adb shell input keyevent KEYCODE_HOME` в той же команде. НЕ сворачивать, если пользователь должен проверить UI вручную — тогда явно сказать «приложение запущено, проверьте на устройстве».
+- **Перед пересборкой после `Could not download` / `Read timed out` — сначала проверить кеш** (`find ~/.gradle/caches -iname '*артефакт*'`). Артефакт есть — собирать с `--offline`. Неполный (только дескриптор, нет `.aar`) — тогда качать. Пересборка вслепую при живом кеше — отступление.
+- **Динамические версии (`3.2+`) фиксировать на точной** при сбоях резолва: `+` заставляет Gradle каждый раз ходить в сеть.
+- **При `AAPT2 Daemon startup failed` / `CANNOT LINK EXECUTABLE aapt2`** (не хватает символа из fmt/libprotobuf/abseil): проверить, на какой бинарник указывает `aapt2FromMavenOverride` в текущем `install.sh`. Если есть самодостаточная сборка (`~/aapt2_static/build-tools/aapt2`) — переключиться на неё, не чинить системный пакет Termux: динамический `/usr/bin/aapt2` ломается при обновлении библиотек, статический переживает rolling-release.
+- **Если правка не влияет на сборку** (только комментарии, docs, skills/) — сборку можно не запускать.
+- **Таймаут загрузки страницы (WebView/OkHttp) не хардкодить** — брать из настроек (PrefUtils/EntryMobilizer). **Таймаут headless WebView/загрузки страницы — 3–5 с максимум, не 25.** Дефолт в PrefUtils: 3 с; увеличивать только по факту таймаута на конкретном хосте.
+
+## Возврат в DeepSeek
+- **monkey-строку в шаблоне не трогать** — без `2>&1`, как в шаблоне «Сборка, install, запуск». Её вывод в буфер не идёт, это норма.
+- **Возврат в DeepSeek — `monkey` через `;` (не `&&`), в той же вставке, ПОСЛЕ `termux-clipboard-set`:** `; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1`.
+- **Если `adb` таргетит эмулятор (`emulator-5554`), а DeepSeek на хосте — monkey на эмуляторе не сработает.** Проверить `adb devices -l` перед вставкой; при необходимости таргетить конкретное устройство через `-s <serial>`. Если DeepSeek на хосте и запуск через `termux-open` — monkey не нужен (host уже активен).
+
+## Диагностика через adb
+- **Отделочные маркеры для adb-команд обязательны.** Каждый adb-вызов обрамлять `echo '=== <шаг> ==='` до и после. Пустой вывод adb != сбой: без маркеров не видно, отработала ли команда.
+- **Показать Activity на экране:** `am start -W -n ru.yanus171.feedexfork/<Activity> -d <uri>`. После запуска проверять `dumpsys activity activities | grep mResumedActivity`.
+- **`HomeActivity` принимает URI фида** (`.../feeds/<id>`), не записи. URI записи (`.../entries/<id>`) в HomeActivity → `NumberFormatException` в `GetFeedID`. Запись открывать через `EntryActivity` с `entries/<id>`.
+- **`LoadLinkLaterActivity` делает `finish()` сразу** — экрана нет, только фоновая запись в БД. Для видимого результата после неё открывать `EntryActivity`.
+- **Перед запуском Activity — `am force-stop ru.yanus171.feedexfork`**, иначе старый процесс маскирует результат.
+
+## Стиль кода
+- Префикс `m` для нестатических полей: `mEntryView`, `mScrollPartY`.
+- Префикс `Get`/`Set` для аксессоров: `GetData()`, `SetIsFavorite()`, `GetScrollY()`.
+- `Status().Start / Status().End` для прогресса.
+- `UiUtils.RunOnGuiThread` для UI.
+- `PrefUtils.getBoolean / putStringCommit` для настроек.
+- `Dog.v / Dog.d` для логов.
+- **Комментарии в коде — на английском.** Javadoc, `//`, `/* */` — всё на английском, даже если обсуждение на русском. Исключение — комментарий-цитата из внешнего источника на русском (и его лучше переводить). Русский — только в диалоге и в документации `skills/`.
+- **Приватные поля при выносе:** private поля класса A, читаемые из B (тот же пакет) → package-private. Если B в другом пакете — public или getter/setter. Не делать public без необходимости.
+- **Публичный контракт FetcherService (нельзя ломать):** никогда изменение сигнатуры публичного метода в `FetcherService`, `EntryView`, `WebViewExtended`, `EntryFragment` без анализа всех потребителей (включая wildcard-импорты).
+
+## Запрещено и коммит
+### Запрещено
+- Никогда `git commit` без явного разрешения пользователя. Ассистент готовит команду и показывает, но запускает только после «коммить» / «да».
+- Никогда `git add -A`. Только точечные пути.
+- Никогда `git reset --hard` без явного согласия.
+- Никогда удаление метода без предварительного grep по потребителям, включая wildcard-импорты.
+- Никогда strip_method с балансировкой скобок на файлах с комментариями или строковыми литералами, содержащими `{` или `}`.
+- Никогда изменение сигнатуры публичного метода без анализа всех потребителей.
+
+### Коммит
+- **Только по явной команде пользователя** («коммить», «зафиксируй», «закоммить»). Без команды — не коммитить и не предлагать коммит как следующий шаг; показывать только `git status`/`git diff --stat`.
+- **В коммит — только файлы своей задачи.** Чужие изменённые файлы оставлять в рабочем дереве. Перед `git add` сверить `git status --porcelain` с задачей: если изменён файл, которого задача не касалась — НЕ добавлять и НЕ откатывать. Сообщить в диалоге, какие файлы не взяты.
+- **Правки `skills/` коммитить ОТДЕЛЬНЫМ коммитом**, никогда вместе с задачей.
+- **Перед коммитом — просмотреть `git --no-pager diff` по своим файлам** и удалить мусор: отладочные логи, закомментированный код, временные `TODO`, лишние пробелы, случайные правки в чужих файлах.
+- **Перед коммитом удалять пустые `Compilation`/`Configure`/`Run`/`Task` из корня** (артефакты неудачных редиректов `>`).
+- CRLF-предупреждения `git` (`CRLF will be replaced by LF`) — норма, следствие `core.autocrlf`; на работу не влияет.
+- Коммит одной логической задачи: сообщение — что и зачем, список файлов.
+
+## Счётчик сессии
+- **Новая задача = сброс счётчика в 0.** Первый ответ новой задачи — `#0 ~MK`. Признак: пользователь ставит новую цель, а не продолжает шаг.
+- В каждом ответе — РОВНО ОДНА строка вида `#N ~MK` (номер сообщения, оценка контекста в тыс. токенов). Место — только ПОСЛЕДНЯЯ строка ответа. Ни в начале, ни в середине, ни в тексте пояснений — не повторять.
+- **N увеличивается на 1 в каждом следующем ответе** (0,1,2,3,...), MK — растущая оценка контекста в тыс. токенов. Застрявший N = отступление, сверить с прошлым ответом и прибавить 1.
+
+## Эволюция навыков
+Ты постоянно развиваешься. Память записана в навыках. При проблеме (непонятный шаг, повторная ошибка, неудобный формат, «опять не так») — обязан:
+1. Проанализировать, что в навыках не так: правило отсутствует, неполное, противоречит практике.
+2. Предложить пользователю улучшение — коротко, с готовой формулировкой.
+3. После согласия — внести правку идемпотентно (`grep` → дополнить/добавить), с assert на `count==1` и маркером `patched`.
+4. Постоянно предлагать новые идеи организации взаимодействия.
+
+### Триггеры (срабатывать сразу)
+- Ошибка вставки: `>` в выводе, порванный блок, потерянная кавычка → предложить правку навыка.
+- `BUILD FAILED`, причина не в коде (сеть, кеш, окружение) → предложить правку.
+- Повторная ошибка того же типа в этой сессии → предложить правку.
+- Сигналы «опять нет», «уже говорил», «почему не сделал» → править сразу.
+- Долгая сессия: раз в несколько шагов — самопроверка «что в навыках не так».
+
+### Самопроверка перед отправкой
+Пройти по последнему блоку: кавычки-маркеры парные, последняя строка блока — `# end` (bash-комментарий; между последней командой и `# end` — перевод строки; пустая строка ненадёжна), ошибка предыдущего шага разобрана. Если причина ошибки — в навыках, предложение правки уже в этом ответе.
+
+**Один проход — достаточно.** Проверять: парность кавычек-маркеров, отсутствие `tail` / `tee /dev/stderr` / `!` / `\(` / `\)` в bash-части, последняя строка `# end`, monkey через `;`. Цикл «проверил → засомневался → проверил снова» = лишний расход контекста, отступление. Порядок опций grep/find — не важен (GNU), не перепроверять.
+
+### Контекст новой сессии
+- При сильном росте контекста (долгая сессия, много итераций) — самому предлагать перенос в новую сессию.
+- Когда пользователь просит «контекст для новой сессии» — выдавать **один fenced-блок** со всем содержимым, без пояснений до/после.
+
+## Контекст проекта
+- Пользователь работает над Android-проектом FlymFork (RSS-ридер). Любой скриншот, описание бага или просьба «исправь» относится к коду этого проекта (`~/Yandex.Disk/Projects/Flym/FlymFork`), не к сторонним приложениям.
+- Не предлагать сторонние программы (KOReader, Calibre и т.п.) и общие советы. Сначала — анализ кода FlymFork.
+- Если непонятно, о каком экране/функции речь — искать по строкам со скриншота в `FlymFork/src` (grep по русским строкам, именам классов, layout id), не строить гипотезы.
+- Никогда не просить пользователя прислать фрагмент файла, лога или книги — читать самому: репозиторий напрямую, данные приложения через adb (`adb shell run-as ru.yanus171.feedexfork ls/cat`, `adb pull`).
+
+## Карта вынесенных классов
+
+### Из FetcherService
+| Класс | Что содержит | Делегаты в FetcherService |
+|---|---|---|
+| EntryActiveTracker | список активных ID статей | 5 |
+| NotUpdatedFeedsRegistry | трекер необновившихся фидов | 1 |
+| FetcherNotifications | уведомления, PendingIntent | 2 |
+| ExecutorFactory | пулы потоков | 0 |
+| FutureWaiter | ожидание Future, DownloadResult | 0 |
+| EntryImageDownloader | скачивание картинок | 3 |
+| GhostCleaner | удаление призрачных файлов | 0 |
+| ImageSizer | подсчёт размеров картинок | 0 |
+| LinkLoader | LoadLink, GetEntryUri, Intent-фабрики | 4 |
+
+### Из WebEntryView
+| Класс | Что содержит |
+|---|---|
+| EntryMenuBuilder | onOptionsItemSelected, onPrepareOptionsMenu, showHTML, editArticleUrl, shareAllText |
+| ExtractRuleEditor | openTagMenu, правила извлечения |
+| FullTextController | LoadFullText, ReloadFullText, onClickFullText/OriginalText |
+| EntryImageController | downloadImage, downloadNextImages, downloadAllImages |
+| EnclosureController | onClickEnclosure, showEnclosure |
+
+### Из WebViewExtended
+| Класс | Что содержит |
+|---|---|
+| JsBridgeHost | интерфейс: doNotShowMenu, getEntryViewManager, getEntryView |
+| ArticleJsBridge | injectedJSObject |
+| ImageDownloadJsBridge | ImageDownloadJavaScriptObject |
+| AnchorNavigationJsBridge | anchorNav |
+| ImageDownloadNotifier | ScheduledNotifyObservers, ImageDownloadObservable |
+| WebViewClientController | shouldOverrideUrlLoading, onPageFinished, ScheduleScrollTo |
+| WebChromeClientController | onShowCustomView, onHideCustomView, onProgressChanged |
+| WebViewScrollController | ScrollToY, ScrollSmoothTo, GetContentHeight, onScrollChanged |
+| WebViewTouchHandler | обработка тапов/свайпов |
+
+## Публичный контракт FetcherService (нельзя ломать)
+
+### Методы, вызываемые извне
+Оставлять делегаты или на месте:
+- `Status()` — 30+ файлов
+- `Start(Intent, boolean)`, `GetIntent(String)` — EntriesListFragment, OPML, AutoWorker
+- `Process(Intent, Service)` — AutoWorker
+- `GetEntryActivityIntent`, `GetActionIntent` — HomeActivity, EntriesCursorAdapter, EntryView
+- `GetEntryUri` — EntryActivity, EditFeedActivity.kt, HTMLParser.kt, BroadcastActionReciever.kt
+- `LoadLink` — EntryActivity, HTMLParser.kt
+- `mobilizeEntry` — WebEntryView через FullTextController
+- `hasMobilizationTask` — EntryFragment, FullTextController
+- `GetExtrenalLinkFeedID`, `GetExtrenalLinkFeedIDLong` — DrawerAdapter, OPML, FeedData, PrefUtils, и др.
+- `addActiveEntryID`, `removeActiveEntryID`, `setEntryIDActiveList`, `clearActiveEntryID`, `isEntryIDActive` — EntryActivity, BaseEntryPagerAdapter, EntriesListFragment
+- `setDownloadImageCursorNeedsRequery` — EntryActivity
+- `CancelStarNotification` — EntriesCursorAdapter, EntryFragment
+- `addImagesToDownload` — RssAtomParser, OneWebPageParser.kt
+- `downloadEntryImages` — HtmlUtils, WebEntryContentLoader
+- `getNotUpdatedFeeds` — DebugApp
+- `deleteAllFeedEntries` — EntriesListFragment
+- `isBatteryLow` — AutoWorker.kt
+- `GetDefaultKeepTime`, `GetDefaultRefreshInterval` — EditFeedActivity.kt
+- `isNotCancelRefresh` — OPML
+- `isLinkToLoad` — WebEntryActions
+- `StartServiceLoadExternalLink` — LoadLinkLaterActivity
+- `addEntriesToMobilize` — RssAtomParser
+
+### Поля (публичные static)
+- `mIsWiFi` — LongOper
+- `mMaxImageDownloadCount` — RssAtomParser, HtmlUtils, WebEntryContentLoader, WebEntryView, EntryImageController
+- `mMarkAsStarredFoundList` — FeedFilters
+
+### Enum'ы
+`AutoDownloadEntryImages`, `ForceReload` (внутри FetcherService).
+
+### Константы
+`ACTION_REFRESH_FEEDS`, `ACTION_MOBILIZE_FEEDS`, `EXTRA_STAR`, `EXTRA_LABEL_ID_LIST`, `FETCHMODE_EXERNAL_LINK`, `CUSTOM_KEEP_TIME`, `CUSTOM_REFRESH_INTERVAL`, `IS_ONE_WEB_PAGE`, `IS_RSS`, `NEXT_PAGE_URL_CLASS_NAME`, `NEXT_PAGE_MAX_COUNT`, `MILLS_IN_DAY`, `FEED_LINK_PATTERN`.
+
+## Особые случаи и проверенные факты
+- **Kotlin wildcard:** `HTMLParser.kt` содержит `import ru.yanus171.feedexfork.service.FetcherService.*`. Любой публичный static член FetcherService виден там без квалификатора. Перед выносом — `grep "имя" HTMLParser.kt`.
+- **Try-with-resources с Cursor** — сохранять точно.
+- **`GetExtrenalLinkFeedID` ленивая, с synchronized.** Оставлять в FetcherService.
+- **Два класса с именем `Log`:** `android.util.Log` и `ru.yanus171.feedexfork.utils.Log`. В `DebugApp.java` импортирован `android.util.Log`, поэтому `Log.GetText()` не компилируется. Решение: квалифицировать полностью — `ru.yanus171.feedexfork.utils.Log.GetText()`. Не менять импорты: `android.util.Log` используется в других местах `DebugApp`.
+- **Логи приложения:** `EntryView.Log(String)` → `ru.yanus171.feedexfork.utils.Log.Add(...)`. `Log.Add` хранит `ArrayDeque<String>` до 1000 записей, с меткой времени `HH:mm:ss.SSS`. Пункт меню «Show log» → `Log.Show(context)`: пишет `mList.toString()` в файл кэша и открывает его. `DebugApp.SendReport` формирует отчёт: `APP LOG` = `ErrorLog` (только ошибки через `AddErrorToLog`), `PREFERENCES`, `NOT_UPDATED_FEEDS`, `Info`. `Log.mList` в отчёт не попадал — добавлен `Log.GetText()` перед `GetErrorLog()`. `DebugApp.GetLogCat()` выполняет `logcat -d ... *:S`, но в `SendReport` не вызывается. `Dog` пишет в `android.util.Log` только при `BuildConfig.DEBUG`. Для диагностики в отчёте использовать `EntryView.Log` / `Log.Add`.
+- **Flavor full** содержит Kotlin PDF (`PDFViewEntryView.kt`, `PDFViewScrollAndPosition.kt`) в `src/full/java/...`.
+- **Flavor fdroid** — без PDF, свой `EntryViewFactory.java` в `src/fdroid/java/...`.

@@ -1,0 +1,32 @@
+# FlymFork: диагностика через adb
+
+## Общие правила
+
+- **Отделочные маркеры для adb-команд обязательны.** Каждый adb-вызов обрамлять `echo '=== <шаг> ==='` до и после. Пустой вывод adb != сбой: без маркеров не видно, отработала ли команда.
+- **adb-команды оборачивать в `timeout 15 adb ...`** (для `adb devices` и коротких shell-команд — 5).
+- **Никогда не читать экран через `uiautomator dump`.** Состояние — по `mResumedActivity`, `logcat`, скриншотом.
+- **Перед запуском Activity — `am force-stop ru.yanus171.feedexfork`**, иначе старый процесс маскирует результат.
+- Перенаправления adb остаются в файлы, adb не в пайпе с буфером напрямую.
+
+## Activity и URI
+
+- **Показать Activity на экране:** `am start -W -n ru.yanus171.feedexfork/<Activity> -d <uri>`. После запуска проверять `dumpsys activity activities | grep mResumedActivity`.
+- **`HomeActivity` принимает URI фида** (`.../feeds/<id>`), не записи. URI записи (`.../entries/<id>`) в HomeActivity → `NumberFormatException` в `GetFeedID`. Запись открывать через `EntryActivity` с `entries/<id>`.
+- **`LoadLinkLaterActivity` делает `finish()` сразу** — экрана нет, только фоновая запись в БД. Для видимого результата после неё открывать `EntryActivity`.
+- **Пакет:** `ru.yanus171.feedexfork`, основная Activity: `.activity.HomeActivity`, запись: `EntryActivity`.
+
+## Логи и состояние
+
+- **Логи приложения:** `EntryView.Log(String)` → `ru.yanus171.feedexfork.utils.Log.Add(...)`. `Log.Add` хранит `ArrayDeque<String>` до 1000 записей, с меткой времени `HH:mm:ss.SSS`. Пункт меню «Show log» → `Log.Show(context)`: пишет `mList.toString()` в файл кэша и открывает его.
+- **`DebugApp.SendReport`** формирует отчёт: `APP LOG` = `ErrorLog` (только ошибки через `AddErrorToLog`), `PREFERENCES`, `NOT_UPDATED_FEEDS`, `Info`. `Log.mList` в отчёт не попадал — добавлен `Log.GetText()` перед `GetErrorLog()`.
+- **`DebugApp.GetLogCat()`** выполняет `logcat -d ... *:S`, но в `SendReport` не вызывается.
+- **`Dog`** пишет в `android.util.Log` только при `BuildConfig.DEBUG`. Для диагностики в отчёте использовать `EntryView.Log` / `Log.Add`.
+- **Два класса с именем `Log`:** `android.util.Log` и `ru.yanus171.feedexfork.utils.Log`. В `DebugApp.java` импортирован `android.util.Log`, поэтому `Log.GetText()` не компилируется. Решение: квалифицировать полностью — `ru.yanus171.feedexfork.utils.Log.GetText()`. Не менять импорты: `android.util.Log` используется в других местах `DebugApp`.
+- **Данные приложения читать через adb:** `adb shell run-as ru.yanus171.feedexfork ls/cat`, `adb pull`.
+- **Состояние (prefs, лог, pidof) читать самому** в той же команде, а не переспрашивать.
+
+## Приложение на экране
+
+- **После `adb install` основного APK:** `am force-stop` → `am start -W -f 0x10800000 -n ru.yanus171.feedexfork/.activity.HomeActivity` → `sleep 3` → `pidof`. Пустой `pidof` = не запустилось.
+- **Если взаимодействие с пользователем НЕ требуется** — свернуть Активити: `adb shell input keyevent KEYCODE_HOME` в той же команде.
+- **Если пользователь должен проверить UI вручную** — не сворачивать, явно сказать «приложение запущено, проверьте на устройстве».

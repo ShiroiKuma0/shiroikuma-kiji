@@ -1,0 +1,106 @@
+# FlymFork: код — контракт, стиль, особые случаи, карта классов
+
+## Публичный контракт FetcherService (нельзя ломать)
+
+### Методы, вызываемые извне
+Оставлять делегаты или на месте:
+- `Status()` — 30+ файлов
+- `Start(Intent, boolean)`, `GetIntent(String)` — EntriesListFragment, OPML, AutoWorker
+- `Process(Intent, Service)` — AutoWorker
+- `GetEntryActivityIntent`, `GetActionIntent` — HomeActivity, EntriesCursorAdapter, EntryView
+- `GetEntryUri` — EntryActivity, EditFeedActivity.kt, HTMLParser.kt, BroadcastActionReciever.kt
+- `LoadLink` — EntryActivity, HTMLParser.kt
+- `mobilizeEntry` — WebEntryView через FullTextController
+- `hasMobilizationTask` — EntryFragment, FullTextController
+- `GetExtrenalLinkFeedID`, `GetExtrenalLinkFeedIDLong` — DrawerAdapter, OPML, FeedData, PrefUtils, и др.
+- `addActiveEntryID`, `removeActiveEntryID`, `setEntryIDActiveList`, `clearActiveEntryID`, `isEntryIDActive` — EntryActivity, BaseEntryPagerAdapter, EntriesListFragment
+- `setDownloadImageCursorNeedsRequery` — EntryActivity
+- `CancelStarNotification` — EntriesCursorAdapter, EntryFragment
+- `addImagesToDownload` — RssAtomParser, OneWebPageParser.kt
+- `downloadEntryImages` — HtmlUtils, WebEntryContentLoader
+- `getNotUpdatedFeeds` — DebugApp
+- `deleteAllFeedEntries` — EntriesListFragment
+- `isBatteryLow` — AutoWorker.kt
+- `GetDefaultKeepTime`, `GetDefaultRefreshInterval` — EditFeedActivity.kt
+- `isNotCancelRefresh` — OPML
+- `isLinkToLoad` — WebEntryActions
+- `StartServiceLoadExternalLink` — LoadLinkLaterActivity
+- `addEntriesToMobilize` — RssAtomParser
+
+### Поля (публичные static)
+- `mIsWiFi` — LongOper
+- `mMaxImageDownloadCount` — RssAtomParser, HtmlUtils, WebEntryContentLoader, WebEntryView, EntryImageController
+- `mMarkAsStarredFoundList` — FeedFilters
+
+### Enum'ы
+`AutoDownloadEntryImages`, `ForceReload` (внутри FetcherService).
+
+### Константы
+`ACTION_REFRESH_FEEDS`, `ACTION_MOBILIZE_FEEDS`, `EXTRA_STAR`, `EXTRA_LABEL_ID_LIST`, `FETCHMODE_EXERNAL_LINK`, `CUSTOM_KEEP_TIME`, `CUSTOM_REFRESH_INTERVAL`, `IS_ONE_WEB_PAGE`, `IS_RSS`, `NEXT_PAGE_URL_CLASS_NAME`, `NEXT_PAGE_MAX_COUNT`, `MILLS_IN_DAY`, `FEED_LINK_PATTERN`.
+
+## Особые случаи и проверенные факты
+
+- **Kotlin wildcard:** `HTMLParser.kt` содержит `import ru.yanus171.feedexfork.service.FetcherService.*`. Любой публичный static член FetcherService виден там без квалификатора. Перед выносом — `grep "имя" HTMLParser.kt`.
+- **Try-with-resources с Cursor** — сохранять точно.
+- **`GetExtrenalLinkFeedID` ленивая, с synchronized.** Оставлять в FetcherService.
+- **Два класса с именем `Log`:** `android.util.Log` и `ru.yanus171.feedexfork.utils.Log`. В `DebugApp.java` импортирован `android.util.Log`, поэтому `Log.GetText()` не компилируется. Решение: квалифицировать полностью — `ru.yanus171.feedexfork.utils.Log.GetText()`. Не менять импорты: `android.util.Log` используется в других местах `DebugApp`.
+- **Логи приложения:** `EntryView.Log(String)` → `ru.yanus171.feedexfork.utils.Log.Add(...)`. `Log.Add` хранит `ArrayDeque<String>` до 1000 записей, с меткой времени `HH:mm:ss.SSS`. Пункт меню «Show log» → `Log.Show(context)`: пишет `mList.toString()` в файл кэша и открывает его. `DebugApp.SendReport` формирует отчёт: `APP LOG` = `ErrorLog` (только ошибки через `AddErrorToLog`), `PREFERENCES`, `NOT_UPDATED_FEEDS`, `Info`. `Log.mList` в отчёт не попадал — добавлен `Log.GetText()` перед `GetErrorLog()`. `DebugApp.GetLogCat()` выполняет `logcat -d ... *:S`, но в `SendReport` не вызывается. `Dog` пишет в `android.util.Log` только при `BuildConfig.DEBUG`. Для диагностики в отчёте использовать `EntryView.Log` / `Log.Add`.
+- **Flavor full** содержит Kotlin PDF (`PDFViewEntryView.kt`, `PDFViewScrollAndPosition.kt`) в `src/full/java/...`.
+- **Flavor fdroid** — без PDF, свой `EntryViewFactory.java` в `src/fdroid/java/...`.
+- **CRLF-файлы:** `FeedData.java`, `DatabaseHelper.java`, `OPML.java`. Для них — `open(..., newline="")`.
+- **LF-файлы:** `EntryView.java`, `WebEntryView.java`, `WebViewClientController.java`, `WebEntryContentLoader.java`.
+
+## Стиль кода
+
+- Префикс `m` для нестатических полей: `mEntryView`, `mScrollPartY`.
+- Префикс `Get`/`Set` для аксессоров: `GetData()`, `SetIsFavorite()`, `GetScrollY()`.
+- `Status().Start / Status().End` для прогресса.
+- `UiUtils.RunOnGuiThread` для UI.
+- `PrefUtils.getBoolean / putStringCommit` для настроек.
+- `Dog.v / Dog.d` для логов.
+- **Комментарии в коде — на английском.** Javadoc, `//`, `/* */` — всё на английском, даже если обсуждение на русском. Исключение — комментарий-цитата из внешнего источника на русском. Русский — только в диалоге и в документации `skills/`.
+- **Приватные поля при выносе:** private поля класса A, читаемые из B (тот же пакет) → package-private. Если B в другом пакете — public или getter/setter. Не делать public без необходимости.
+- **Публичный контракт FetcherService (нельзя ломать):** никогда изменение сигнатуры публичного метода в `FetcherService`, `EntryView`, `WebViewExtended`, `EntryFragment` без анализа всех потребителей (включая wildcard-импорты).
+
+## Запрещено (код)
+
+- Никогда удаление метода без предварительного grep по потребителям, включая wildcard-импорты.
+- Никогда strip_method с балансировкой скобок на файлах с комментариями или строковыми литералами, содержащими `{` или `}`.
+- Никогда изменение сигнатуры публичного метода без анализа всех потребителей.
+
+## Карта вынесенных классов
+
+### Из FetcherService
+| Класс | Что содержит | Делегаты в FetcherService |
+|---|---|---|
+| EntryActiveTracker | список активных ID статей | 5 |
+| NotUpdatedFeedsRegistry | трекер необновившихся фидов | 1 |
+| FetcherNotifications | уведомления, PendingIntent | 2 |
+| ExecutorFactory | пулы потоков | 0 |
+| FutureWaiter | ожидание Future, DownloadResult | 0 |
+| EntryImageDownloader | скачивание картинок | 3 |
+| GhostCleaner | удаление призрачных файлов | 0 |
+| ImageSizer | подсчёт размеров картинок | 0 |
+| LinkLoader | LoadLink, GetEntryUri, Intent-фабрики | 4 |
+
+### Из WebEntryView
+| Класс | Что содержит |
+|---|---|
+| EntryMenuBuilder | onOptionsItemSelected, onPrepareOptionsMenu, showHTML, editArticleUrl, shareAllText |
+| ExtractRuleEditor | openTagMenu, правила извлечения |
+| FullTextController | LoadFullText, ReloadFullText, onClickFullText/OriginalText |
+| EntryImageController | downloadImage, downloadNextImages, downloadAllImages |
+| EnclosureController | onClickEnclosure, showEnclosure |
+
+### Из WebViewExtended
+| Класс | Что содержит |
+|---|---|
+| JsBridgeHost | интерфейс: doNotShowMenu, getEntryViewManager, getEntryView |
+| ArticleJsBridge | injectedJSObject |
+| ImageDownloadJsBridge | ImageDownloadJavaScriptObject |
+| AnchorNavigationJsBridge | anchorNav |
+| ImageDownloadNotifier | ScheduledNotifyObservers, ImageDownloadObservable |
+| WebViewClientController | shouldOverrideUrlLoading, onPageFinished, ScheduleScrollTo |
+| WebChromeClientController | onShowCustomView, onHideCustomView, onProgressChanged |
+| WebViewScrollController | ScrollToY, ScrollSmoothTo, GetContentHeight, onScrollChanged |
+| WebViewTouchHandler | обработка тапов/свайпов |
