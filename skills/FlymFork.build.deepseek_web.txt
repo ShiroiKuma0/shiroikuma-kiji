@@ -2,7 +2,7 @@
 
 ## Шаблон (одна вставка, с возвратом в DeepSeek)
 
-cd ~/Yandex.Disk/Projects/Flym && bash build_ai.sh; { echo "=== build_ai ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|APK:|Success|PID:|DONE|NOT_FOUND|FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build_ai.log" 2>&1; grep -n -A4 -B2 "error:" "$HOME/build_ai.log" 2>&1; } | termux-clipboard-set; timeout 15 adb shell monkey -p com.deepseek.chat -c android.intent.category.LAUNCHER 1
+cd ~/Yandex.Disk/Projects/Flym && bash build_ai.sh; { echo "=== build_ai ==="; grep -E "BUILD SUCCESSFUL|BUILD FAILED|APK:|Success|PID:|DONE|NOT_FOUND|FAILED|error:|^e:|What went wrong|Execution failed|Caused by" "$HOME/build_ai.log" 2>&1; grep -n -A4 -B2 "error:" "$HOME/build_ai.log" 2>&1; } | termux-clipboard-set; bash ~/Yandex.Disk/Projects/Flym/back_to_deepseek.sh
 
 Скрипт `build_ai.sh` (в корне проекта) делает всё: Gradle wrapper, `:FlymFork:assembleFullDebug`, `aapt2FromMavenOverride`, install, force-stop, am start, sleep 3, pidof. Лог: `$HOME/build_ai.log`.
 
@@ -38,6 +38,5 @@ cd ~/Yandex.Disk/Projects/Flym && bash build_ai.sh; { echo "=== build_ai ==="; g
 
 ## Возврат в DeepSeek
 
-- **monkey-строку в шаблоне не трогать** — без `2>&1`, как в шаблоне. Её вывод в буфер не идёт, это норма.
-- **Возврат в DeepSeek — `monkey` через `;` (не `&&`), в той же вставке, ПОСЛЕ `termux-clipboard-set`.**
+- **Возврат в DeepSeek — `; bash ~/Yandex.Disk/Projects/Flym/back_to_deepseek.sh`** (через `;`, не `&&`), в той же вставке, ПОСЛЕ `termux-clipboard-set`. Скрипт делает `monkey -p com.deepseek.chat`.
 - **Если `adb` таргетит эмулятор (`emulator-5554`), а DeepSeek на хосте — monkey на эмуляторе не сработает.** Проверить `adb devices -l` перед вставкой; при необходимости таргетить конкретное устройство через `-s <serial>`.
