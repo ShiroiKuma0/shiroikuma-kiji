@@ -30,6 +30,20 @@ starts again at `+000` on every new upstream commit.
   the article loads. Further articles of the site then load without asking, for as long as the
   site’s pass holds. After a failed check, background loading leaves the site alone for five minutes.
 
+### Upstream Handy News Reader 1.1.39 (`50464e8f` → `521a6849`)
+
+Eleven upstream commits, 2026-12-13 to 2026-12-28. The fork is rebased onto `521a6849`, upstream’s
+branch tip.
+
+- **FB2 books:** the reader is offered for FB2 files sent as `application/octet-stream`,
+  `application/x-zip-compressed` and `application/xml`.
+- **FB2 headings:** a bold block that holds only a number now shows as a heading.
+- **Version:** upstream’s own version literal moves to 1.1.39 (version code 376). The fork’s name
+  still comes from its own version file.
+- **Upstream’s developer tooling:** the `skills/` directory and the scripts `build_ai.sh`,
+  `back_to_deepseek.sh` and `release.sh` belong to upstream’s own AI helpers. They are not part of
+  the app.
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+015 — 2026-12-27
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.
