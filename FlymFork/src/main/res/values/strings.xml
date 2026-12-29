@@ -852,6 +852,8 @@
     <string name="older_pages">Load older pages</string>
     <string name="older_pages_summary">Once, on the next refresh: also reads the feed’s older pages (“?paged=2”, “?paged=3”, … as WordPress sites serve them) into this feed, then switches itself off. Turning it on sets the articles keep time to Forever, so the older articles are not skipped or deleted.</string>
     <string name="request_jpeg_summary">Asks image servers that take the format in the address (fm=png, as Deník N’s does) for a much smaller JPEG, so large pictures and thumbnails download.</string>
+    <string name="feed_cover">Cover for articles without a picture</string>
+    <string name="feed_cover_summary">Articles that have no picture of their own show the feed’s cover in the list, as podcast feeds often carry only the show’s cover. It appears after the feed’s next refresh, on the articles already loaded too.</string>
     <string name="feed_inactive">Inactive</string>
     <string name="feed_inactive_summary">The feed stays in the list with its settings and articles, but is no longer updated — not by the automatic refresh, nor by refreshing everything or its group. Refreshing this feed alone still works.</string>
     <string name="feed_inactive_mark">%s — inactive</string>
@@ -865,4 +867,11 @@
     <string name="group_hidden">Hidden</string>
     <string name="group_hidden_summary">The group and its feeds leave the side menu. They stay here on the Feeds screen, keep their articles and go on being updated.</string>
     <string name="group_hidden_mark">%s — hidden</string>
+    <string name="site_check_not_finished">%s: the site’s browser check did not finish. The article keeps the text it has.</string>
+    <string name="site_page_not_loaded">%s: the page did not load in time. The article keeps the text it has.</string>
+    <string name="site_check_open">Open the check</string>
+    <string name="site_page_open">Open the page</string>
+    <string name="site_check_dismiss">Dismiss</string>
+    <string name="site_check_note">Pass the site’s check here. When the article appears, this page closes by itself and the article is loaded.</string>
+    <string name="site_check_use">Use this page</string>
 </resources>

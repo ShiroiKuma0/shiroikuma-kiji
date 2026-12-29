@@ -78,6 +78,7 @@ import ru.yanus171.feedexfork.provider.FeedData.EntryColumns;
 import ru.yanus171.feedexfork.provider.FeedData.FeedColumns;
 import ru.yanus171.feedexfork.service.FetcherService;
 import ru.yanus171.feedexfork.utils.ArticleTextExtractor;
+import ru.yanus171.feedexfork.utils.FeedCover;
 import ru.yanus171.feedexfork.utils.FeedImageFormat;
 import ru.yanus171.feedexfork.utils.Dog;
 import ru.yanus171.feedexfork.utils.HtmlUtils;
@@ -114,6 +115,9 @@ public class RssAtomParser extends DefaultHandler {
     private static final String TAG_AUTHOR = "author";
     private static final String TAG_CREATOR = "creator";
     private static final String TAG_NAME = "name";
+    private static final String TAG_IMAGE = "image";
+    private static final String TAG_URL = "url";
+    private static final String TAG_LOGO = "logo";
 
     private static final String ATTRIBUTE_URL = "url";
     private static final String ATTRIBUTE_HREF = "href";
@@ -158,6 +162,12 @@ public class RssAtomParser extends DefaultHandler {
     private final Date mRealLastUpdateDate;
     private final String mId;
     private final boolean mRequestJpeg; // 白い熊: the feed's "Request pictures as JPEG" switch
+    // 白い熊: the feed's cover (FeedCover): <itunes:image href> in the channel, else <image><url> or Atom's <logo>.
+    private final boolean mFeedCover;
+    private String mItunesCoverUrl = null;
+    private String mPlainCoverUrl = null;
+    private boolean mChannelImageEntered = false;
+    private StringBuilder mCoverText = null;
     private final Uri mFeedEntriesUri;
     private final String mFeedName;
     private final String mFeedBaseUrl;
@@ -213,6 +223,7 @@ public class RssAtomParser extends DefaultHandler {
         mNewRealLastUpdate = realLastUpdateDate.getTime();
         mId = id;
         mRequestJpeg = FeedImageFormat.isOn( id );
+        mFeedCover = FeedCover.isOn( id );
         mFeedName = feedName;
         mFeedEntriesUri = EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI(id);
         mRetrieveFullText = retrieveFullText;
@@ -225,6 +236,8 @@ public class RssAtomParser extends DefaultHandler {
 
     @Override
     public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
+        if ( mFeedCover )
+            startCover( localName, attributes );
         if (TAG_UPDATED.equals(localName)) {
             mUpdatedTagEntered = true;
             mDateStringBuilder = new StringBuilder();
@@ -346,6 +359,41 @@ public class RssAtomParser extends DefaultHandler {
         }
     }
 
+    private void startCover( String localName, Attributes attributes ) {
+        // CleanRSS has stripped the prefix: <itunes:image href="…"/> arrives as <image href="…"/>.
+        if ( TAG_IMAGE.equals( localName ) ) {
+            final String href = attributes.getValue( "", ATTRIBUTE_HREF );
+            if ( mEntryTagEntered ) {
+                // An episode with a picture of its own keeps it.
+                if ( mMainImageUrl == null && isWebAddress( href ) )
+                    mMainImageUrl = href.trim();
+            } else if ( isWebAddress( href ) )
+                mItunesCoverUrl = href.trim();
+            else
+                mChannelImageEntered = true;
+        } else if ( !mEntryTagEntered && ( TAG_LOGO.equals( localName ) || mChannelImageEntered && TAG_URL.equals( localName ) ) )
+            mCoverText = new StringBuilder();
+    }
+
+    private void endCover( String localName ) {
+        if ( TAG_IMAGE.equals( localName ) )
+            mChannelImageEntered = false;
+        else if ( mCoverText != null && ( TAG_LOGO.equals( localName ) || TAG_URL.equals( localName ) ) ) {
+            if ( isWebAddress( mCoverText.toString() ) )
+                mPlainCoverUrl = mCoverText.toString().trim();
+            mCoverText = null;
+        }
+    }
+
+    private static boolean isWebAddress( String url ) {
+        return url != null && ( url.trim().startsWith( Constants.HTTP_SCHEME ) || url.trim().startsWith( Constants.HTTPS_SCHEME ) );
+    }
+
+    /** The feed's cover, or null; read only when the feed's switch is on. */
+    public String getCoverUrl() {
+        return mItunesCoverUrl != null ? mItunesCoverUrl : mPlainCoverUrl;
+    }
+
     private void startEnclosure(Attributes attributes, String url) {
         // 白い熊: an image enclosure is the item's picture when the feed gives no media:thumbnail.
         final String enclosureType = attributes.getValue("", ATTRIBUTE_TYPE);
@@ -370,7 +418,9 @@ public class RssAtomParser extends DefaultHandler {
 
     @Override
     public void characters(char[] ch, int start, int length) throws SAXException {
-            if (mTitleTagEntered) {
+            if ( mCoverText != null )
+                mCoverText.append( ch, start, length );
+            else if (mTitleTagEntered) {
                 mTitle.append(ch, start, length);
             } else if (mLinkTagEntered) {
                 mEntryLink.append(ch, start, length);
@@ -389,6 +439,8 @@ public class RssAtomParser extends DefaultHandler {
 
     @Override
     public void endElement(String uri, String localName, String qName) throws SAXException {
+            if ( mFeedCover )
+                endCover( localName );
             if (TAG_TITLE.equals(localName)) {
                 mTitleTagEntered = false;
             } else if (TAG_DESCRIPTION.equals(localName) || TAG_MEDIA_DESCRIPTION.equals(qName) || TAG_SUMMARY.equals(localName)

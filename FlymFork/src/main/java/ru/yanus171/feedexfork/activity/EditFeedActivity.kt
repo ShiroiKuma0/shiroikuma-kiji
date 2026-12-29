@@ -54,6 +54,7 @@
 package ru.yanus171.feedexfork.activity
 
 import ru.yanus171.feedexfork.utils.UiUtils
+import ru.yanus171.feedexfork.utils.FeedCover
 import ru.yanus171.feedexfork.utils.FeedImageFormat
 import ru.yanus171.feedexfork.utils.FeedInactive
 
@@ -177,6 +178,8 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
     private lateinit var mOneWebPageLayout: LinearLayout
     private lateinit var mIsAutoSetAsRead: CheckBox
     private lateinit var mRequestJpegCb: CheckBox
+    private lateinit var mFeedCoverCb: CheckBox
+    private var mFeedCoverUrl = "" // found by a refresh; kept when the options are written anew
     private lateinit var mOutOfUnreadCb: CheckBox
     private lateinit var mOlderPagesCb: CheckBox
     private lateinit var mOlderPagesSpinner: Spinner
@@ -217,6 +220,8 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         mIsAutoSetAsRead.isChecked = false
         mRequestJpegCb = SetupSmallTextView(R.id.request_jpeg) as CheckBox
         mRequestJpegCb.isChecked = false
+        mFeedCoverCb = SetupSmallTextView(R.id.feed_cover) as CheckBox
+        mFeedCoverCb.isChecked = false
         mOutOfUnreadCb = SetupSmallTextView(R.id.feed_out_of_unread) as CheckBox
         mOutOfUnreadCb.isChecked = false
         // 白い熊: “Load older pages” (FeedOlderPages) — once, on the next refresh.
@@ -387,6 +392,8 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
                         }
                         if (jsonOptions.has(AUTO_SET_AS_READ) && jsonOptions.getBoolean(AUTO_SET_AS_READ)) mIsAutoSetAsRead.isChecked = true
                         mRequestJpegCb.isChecked = jsonOptions.optBoolean(FeedImageFormat.REQUEST_JPEG, false)
+                        mFeedCoverCb.isChecked = jsonOptions.optBoolean(FeedCover.KEY, false)
+                        mFeedCoverUrl = jsonOptions.optString(FeedCover.URL_KEY, "")
                         FeedOlderPages.pages(jsonOptions).let { pages ->
                             if (pages != 0) {
                                 val i = mOlderPagesValues.indexOf(pages.toString())
@@ -500,6 +507,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
         mRetrieveFulltextCb.isEnabled = (isRss || isOneWebPage) && !isWebPageSearch
         findViewById<LinearLayout>(R.id.feed_edit_controls).visibility = if (isWebPageSearch) View.GONE else View.VISIBLE
         findViewById<View>(R.id.layout_next_page).visibility = if (isRss) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.layout_feed_cover).visibility = if (isRss && !isWebPageSearch) View.VISIBLE else View.GONE
         findViewById<View>(R.id.layout_older_pages).visibility = if (isRss && !isWebPageSearch) View.VISIBLE else View.GONE
         //window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         UpdateSpinnerGroup()
@@ -584,6 +592,10 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
                 jsonOptions.put(FetcherService.NEXT_PAGE_MAX_COUNT, mNextPageMaxCount.text.toString())
                 jsonOptions.put(AUTO_SET_AS_READ, mIsAutoSetAsRead.isChecked)
                 jsonOptions.put(FeedImageFormat.REQUEST_JPEG, mRequestJpegCb.isChecked)
+                if (mFeedCoverCb.isChecked && mLoadTypeRG.checkedRadioButtonId == R.id.rbRss) {
+                    jsonOptions.put(FeedCover.KEY, true)
+                    if (mFeedCoverUrl.isNotEmpty()) jsonOptions.put(FeedCover.URL_KEY, mFeedCoverUrl)
+                }
                 if (mOlderPagesCb.isChecked && mLoadTypeRG.checkedRadioButtonId == R.id.rbRss)
                     jsonOptions.put(FeedOlderPages.KEY, mOlderPagesValues[mOlderPagesSpinner.selectedItemPosition].toInt())
                 jsonOptions.put(FeedInactive.KEY, mInactiveCb.isChecked)

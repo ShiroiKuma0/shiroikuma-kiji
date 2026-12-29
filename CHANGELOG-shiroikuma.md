@@ -11,6 +11,25 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
+## Unreleased
+
+### 白い熊 記事
+
+- **The feed’s cover for articles without a picture.** A new switch in the feed editor, off by
+  default. Podcast feeds often carry only the show’s cover (In Moscow’s Shadows has no picture on
+  any of its 299 episodes), so their tiles were empty. With the switch on, the next refresh
+  downloads the cover once and the list shows it wherever an article has no picture of its own,
+  on the articles already loaded too. An episode that names its own picture (`itunes:image`) uses
+  that one when it is loaded.
+- **Articles behind a browser check (Respekt and other Cloudflare sites).** A full-text load that met
+  such a check often ended in a red “WebView hard timeout”. Now the invisible page takes the article
+  once its text stands still, whatever the adverts around it do; it no longer claims to be another
+  browser; and it waits up to 25 seconds, instead of 10, while the check is still running.
+- **“Open the check”.** When a page still does not load, the article screen says so in plain words
+  instead of the red line and offers to open it. Pass the check there; the page closes by itself and
+  the article loads. Further articles of the site then load without asking, for as long as the
+  site’s pass holds. After a failed check, background loading leaves the site alone for five minutes.
+
 ## 1.1.37+2026-12-13.16-36.g50464e8f+015 — 2026-12-27
 
 Built on the `upstream/master` commit `50464e8f` (2026-12-13), upstream version `1.1.37`.

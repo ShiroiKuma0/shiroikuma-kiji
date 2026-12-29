@@ -240,6 +240,29 @@
                                             android:text="@string/request_jpeg_summary" />
 
                                         <LinearLayout
+                                            android:id="@+id/layout_feed_cover"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:orientation="vertical">
+                                        
+                                            <CheckBox
+                                                android:textColor="@color/sk_text"
+                                                android:id="@+id/feed_cover"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:text="@string/feed_cover" />
+                                        
+                                            <TextView
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:paddingStart="32dp"
+                                                android:textColor="@color/sk_text"
+                                                android:alpha="0.7"
+                                                android:textSize="13sp"
+                                                android:text="@string/feed_cover_summary" />
+                                        </LinearLayout>
+
+                                        <LinearLayout
                                             android:id="@+id/layout_older_pages"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"

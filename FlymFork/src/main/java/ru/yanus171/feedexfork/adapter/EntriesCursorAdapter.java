@@ -673,7 +673,14 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
             // 白い熊: iconUrl is a "file://" URI, percent-encoded by Uri.fromFile; the image register holds plain
             // file names. A name with "=" in it (Noema's signed imgix addresses give ".1amps=<signature>" as
             // the extension) became "%3D" in the URI, was never found, and the tile stayed empty.
-            final String iconPath = holder.iconUrl == null ? null : android.net.Uri.parse(holder.iconUrl).getPath();
+            final String ownPath = holder.iconUrl == null ? null : android.net.Uri.parse(holder.iconUrl).getPath();
+            // 白い熊: no picture of its own here — the feed's cover, when the feed's switch is on (FeedCover).
+            final String coverPath = ownPath != null && mImageFileVoc.isExists(ownPath) || mFeedOptionsPos < 0 ? null :
+                ru.yanus171.feedexfork.utils.FeedCover.path(cursor.getString(mFeedOptionsPos));
+            final boolean isCover = coverPath != null && mImageFileVoc.isExists(coverPath);
+            if ( isCover )
+                holder.iconUrl = android.net.Uri.fromFile(new java.io.File(coverPath)).toString();
+            final String iconPath = isCover ? coverPath : ownPath;
 
             //ColorGenerator generator = ColorGenerator.DEFAULT;
             //int color = generator.getColor(feedId); // The color is specific to the feedId (which shouldn't change)

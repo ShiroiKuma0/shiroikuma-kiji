@@ -11,6 +11,8 @@ import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -27,7 +29,11 @@ import ru.yanus171.feedexfork.Constants;
 import ru.yanus171.feedexfork.MainApplication;
 import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.activity.HomeActivity;
+import ru.yanus171.feedexfork.activity.SiteCheckActivity;
 import ru.yanus171.feedexfork.service.FetcherService;
+import ru.yanus171.feedexfork.sk.SkRole;
+import ru.yanus171.feedexfork.sk.SkRoles;
+import ru.yanus171.feedexfork.sk.SkUi;
 import ru.yanus171.feedexfork.utils.Dog;
 import ru.yanus171.feedexfork.utils.PrefUtils;
 import ru.yanus171.feedexfork.utils.Theme;
@@ -56,6 +62,12 @@ public class StatusText implements Observer {
     //SwipeRefreshLayout.OnRefreshListener mOnRefreshListener;
     private static int MaxID = 0;
     private ProgressBar mProgressBar;
+    // 白い熊: in place of the red line when a page was not loaded: what happened, and the page to open.
+    private final LinearLayout mPageErrorView;
+    private final TextView mPageErrorText;
+    private final TextView mPageErrorOpenLabel;
+    private String mPageErrorUrl = "";
+    private String mPageErrorEntryID = "";
 
     public StatusText(final TextView view,
                       final TextView errorView,
@@ -97,6 +109,39 @@ public class StatusText implements Observer {
         });
 
         mProgressText = progressText;
+
+        final Context c = errorView.getContext();
+        final int pad = SkUi.dp( c, 12 );
+        mPageErrorView = new LinearLayout( c );
+        mPageErrorView.setOrientation( LinearLayout.VERTICAL );
+        mPageErrorView.setPadding( pad, 0, pad, SkUi.dp( c, 8 ) );
+        mPageErrorView.setBackgroundColor( SkRoles.get( SkRole.WINDOW ) );
+        mPageErrorView.setClickable( true ); // taps beside the pills must not reach the article
+        mPageErrorView.addView( SkUi.divider( c ) );
+        mPageErrorText = SkUi.text( c, "", 15, SkRoles.get( SkRole.TEXT ), false );
+        mPageErrorText.setPadding( 0, SkUi.dp( c, 8 ), 0, SkUi.dp( c, 8 ) );
+        mPageErrorView.addView( mPageErrorText );
+        final LinearLayout pills = new LinearLayout( c );
+        final LinearLayout open = SkUi.pillButton( c, c.getString( R.string.site_check_open ), R.drawable.ic_sk_globe,
+            SkRoles.get( SkRole.BTN_TEXT ), SkRoles.get( SkRole.BTN_FRAME ), true, true );
+        open.setOnClickListener( v -> {
+            final String url = mPageErrorUrl;
+            final String entryID = mPageErrorEntryID;
+            ( (FetcherObservable)observable ).ClearError();
+            SiteCheckActivity.open( v.getContext(), url, entryID );
+        } );
+        mPageErrorOpenLabel = (TextView)open.getChildAt( 1 );
+        pills.addView( open );
+        final LinearLayout close = SkUi.pillButton( c, c.getString( R.string.site_check_dismiss ), 0, 0,
+            SkRoles.get( SkRole.BTN_FRAME ), false, false );
+        close.setOnClickListener( v -> ( (FetcherObservable)observable ).ClearError() );
+        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams( ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT );
+        lp.setMarginStart( SkUi.dp( c, 10 ) );
+        pills.addView( close, lp );
+        mPageErrorView.addView( pills );
+        mPageErrorView.setVisibility( View.GONE );
+        ( (ViewGroup)errorView.getParent() ).addView( mPageErrorView,
+            new LinearLayout.LayoutParams( ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT ) );
     }
 
     private void SetFeedID(String feedID) {
@@ -120,6 +165,8 @@ public class StatusText implements Observer {
             result += mView.getHeight();
         if ( mErrorView.getVisibility() == View.VISIBLE )
             result += mErrorView.getHeight();
+        if ( mPageErrorView.getVisibility() == View.VISIBLE )
+            result += mPageErrorView.getHeight();
         return result;
     }
 
@@ -143,8 +190,14 @@ public class StatusText implements Observer {
             mView.setText(text);
             mView.setVisibility(View.VISIBLE);
         }
+        mPageErrorUrl = ( (FetcherObservable)observable ).mErrorPageUrl;
+        mPageErrorEntryID = errorEntryID;
+        final boolean isPageError = !error.isEmpty() && !mPageErrorUrl.isEmpty();
+        mPageErrorOpenLabel.setText( ( (FetcherObservable)observable ).mErrorPageIsCheck ? R.string.site_check_open : R.string.site_page_open );
+        mPageErrorText.setText( isPageError ? error : "" );
+        mPageErrorView.setVisibility( isPageError ? View.VISIBLE : View.GONE );
         mErrorView.setText(error);
-        mErrorView.setVisibility( error.isEmpty() ? View.GONE : View.VISIBLE );
+        mErrorView.setVisibility( error.isEmpty() || isPageError ? View.GONE : View.VISIBLE );
         mProgressBar.setVisibility( showProgress ? View.VISIBLE : View.GONE  );
 
         if ( mProgressText != null ) {
@@ -169,6 +222,8 @@ public class StatusText implements Observer {
         private String mNotificationTitle = "";
         private String mErrorFeedID;
         private String mErrorEntryID;
+        private volatile String mErrorPageUrl = "";
+        private volatile boolean mErrorPageIsCheck = false;
         ArrayList<Integer> mProgressBarStatusList = new ArrayList<>();
         private boolean mIsProgressTextVisible = false;
         public volatile boolean mIsHideByScrollEnabled = true;
@@ -247,6 +302,7 @@ public class StatusText implements Observer {
         public void ClearError() {
             synchronized ( mList ) {
                 mErrorText = "";
+                mErrorPageUrl = "";
             }
             UpdateText();
         }
@@ -307,6 +363,19 @@ public class StatusText implements Observer {
                 mErrorFeedID = feedID;
                 mErrorEntryID = entryID;
                 mErrorText = getErrorText( text, e );
+                mErrorPageUrl = "";
+            }
+            UpdateText();
+        }
+        /** 白い熊: an article's page was not loaded; the article screen offers to open it. */
+        public void SetPageLoadError( String text, String entryID, String pageUrl, boolean isCheck, Exception e ) {
+            Dog.e( "Error", e );
+            synchronized ( mList ) {
+                mErrorFeedID = "";
+                mErrorEntryID = entryID;
+                mErrorText = text;
+                mErrorPageUrl = pageUrl;
+                mErrorPageIsCheck = isCheck;
             }
             UpdateText();
         }

@@ -813,6 +813,8 @@
     <string name="older_pages">過去のページを読み込む</string>
     <string name="older_pages_summary">次の更新時に一度だけ、フィードの過去のページ（WordPress サイトの「?paged=2」「?paged=3」…）もこのフィードに読み込み、その後は自動的にオフになります。オンにすると記事の保存期間が「無期限」になり、古い記事が読み飛ばされたり削除されたりしません。</string>
     <string name="request_jpeg_summary">アドレスで形式を指定できる画像サーバー（Deník N のような fm=png）に、はるかに小さい JPEG を要求します。大きな画像やサムネイルもダウンロードできるようになります。</string>
+    <string name="feed_cover">画像のない記事にカバー画像を表示</string>
+    <string name="feed_cover_summary">記事自体に画像がないとき、一覧にフィードのカバー画像を表示します。番組のカバー画像しか持たないポッドキャストのフィードに便利です。次回の更新後、読み込み済みの記事にも表示されます。</string>
     <string name="feed_inactive">休止中</string>
     <string name="feed_inactive_summary">フィードは設定と記事を保ったまま一覧に残りますが、更新されなくなります。自動更新でも、全体やグループの更新でも対象になりません。このフィードだけを個別に更新することはできます。</string>
     <string name="feed_inactive_mark">%s — 休止中</string>
@@ -826,4 +828,11 @@
     <string name="group_hidden">非表示</string>
     <string name="group_hidden_summary">グループとそのフィードを横のメニューに表示しません。このフィード画面には残り、記事は保たれ、更新も続きます。</string>
     <string name="group_hidden_mark">%s — 非表示</string>
+    <string name="site_check_not_finished">%s：サイトのブラウザー確認が完了しませんでした。記事は今の本文のままです。</string>
+    <string name="site_page_not_loaded">%s：ページを時間内に読み込めませんでした。記事は今の本文のままです。</string>
+    <string name="site_check_open">確認ページを開く</string>
+    <string name="site_page_open">ページを開く</string>
+    <string name="site_check_dismiss">閉じる</string>
+    <string name="site_check_note">ここでサイトの確認を済ませてください。記事が表示されると、このページは自動的に閉じ、記事が読み込まれます。</string>
+    <string name="site_check_use">このページを使う</string>
 </resources>

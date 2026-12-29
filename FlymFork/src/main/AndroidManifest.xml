@@ -352,6 +352,11 @@
             android:label="@string/tag_list"
             android:theme="@style/Theme.HandyRss.LabelList"
             android:launchMode="singleTask" />
+        <!-- 白い熊: a site's browser check, opened visibly (WebViewPageLoader) -->
+        <activity
+            android:name=".activity.SiteCheckActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false" />
         <!-- 白い熊: the 白い熊 記事 UI page -->
         <activity
             android:name=".sk.SkUiActivity"

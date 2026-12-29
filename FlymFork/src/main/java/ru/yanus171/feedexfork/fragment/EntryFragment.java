@@ -359,6 +359,9 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             mTapZones.onResume();
         update();
         markPrevArticleAsRead();
+        // 白い熊: back from the site's browser check, passed: load the article now.
+        if ( ru.yanus171.feedexfork.activity.SiteCheckActivity.takePassed( getCurrentEntryID() ) && GetSelectedEntryWebView() != null )
+            GetSelectedEntryWebView().LoadFullText( ru.yanus171.feedexfork.utils.ArticleTextExtractor.MobilizeType.Yes, true, false );
         ru.yanus171.feedexfork.automation.ScreenState.onResume( this );
     }
 

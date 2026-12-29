@@ -39,6 +39,7 @@ import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.parser.RssAtomParser;
 import ru.yanus171.feedexfork.provider.FeedData.FeedColumns;
 import ru.yanus171.feedexfork.utils.Connection;
+import ru.yanus171.feedexfork.utils.FeedCover;
 import ru.yanus171.feedexfork.utils.NetworkUtils;
 
 /**
@@ -254,6 +255,8 @@ public final class FeedParser {
             if (connection != null)
                 connection.disconnect();
         }
+        if (!olderPage && handler != null)
+            FeedCover.update(feedId, handler.getCoverUrl());
         if (olderPage && (handler == null || handler.getItemCount() == 0))
             return -1;
         return handler != null ? handler.getNewCount() : 0;

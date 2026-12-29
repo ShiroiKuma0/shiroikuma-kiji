@@ -73,6 +73,7 @@ public final class GhostCleaner {
             while (cursor.moveToNext())
                 setEntryLinkHashFavorities.add(cursor.getString(0));
         }
+        final java.util.Set<String> feedCovers = ru.yanus171.feedexfork.utils.FeedCover.fileNames();
         int deletedCount = 0;
         File[] files = FileUtils.INSTANCE.GetImagesFolder().listFiles();
         final int status = Status().Start(getString(R.string.image_count) + String.format(": %d", files.length), false);
@@ -90,7 +91,7 @@ public final class GhostCleaner {
             for (File file : files) {
                 final String fileName = file.getName();
                 final String[] list = TextUtils.split(fileName, "_");
-                if (fileName.equals(".nomedia"))
+                if (fileName.equals(".nomedia") || feedCovers.contains(fileName))
                     continue;
                 String linkHash = list[0];
                 if (deletedCount < FIRST_COUNT_TO_DELETE && !setEntryLinkHashFavorities.contains(linkHash) ||

@@ -112,7 +112,7 @@ public final class EntryMobilizer {
 
                             if (isCancelRefresh())
                                 return false;
-                            Document doc = loadPage(linkToLoad);
+                            Document doc = loadPage(linkToLoad, !isShowError);
                             for (Element el : doc.getElementsByTag("meta")) {
                                 if (el.hasAttr("content") &&
                                         el.hasAttr("http-equiv") &&
@@ -120,7 +120,7 @@ public final class EntryMobilizer {
                                     String s = el.attr("content");
                                     if (s.contains("http")) {
                                         link = s.replaceFirst("\\d+;URL=", "");
-                                        doc = loadPage(link);
+                                        doc = loadPage(link, !isShowError);
                                     }
                                     break;
                                 }
@@ -203,10 +203,16 @@ public final class EntryMobilizer {
                         if (isShowError && !feedId.isEmpty()) {
                             String title_ = "";
                             Cursor cursor = cr.query(FeedColumns.CONTENT_URI(feedId), new String[]{FeedColumns.NAME}, null, null, null);
-                            if (cursor.moveToFirst() && cursor.isNull(0))
+                            if (cursor.moveToFirst() && !cursor.isNull(0))
                                 title_ = cursor.getString(0);
                             cursor.close();
-                            Status().SetError(title_ + ": ", "", String.valueOf(entryId), e);
+                            if (e instanceof WebViewPageLoader.PageLoadException) {
+                                final WebViewPageLoader.PageLoadException pe = (WebViewPageLoader.PageLoadException) e;
+                                Status().SetPageLoadError(getContext().getString(
+                                        pe.mIsCheck ? R.string.site_check_not_finished : R.string.site_page_not_loaded,
+                                        title_.isEmpty() ? WebViewPageLoader.host(pe.mUrl) : title_), String.valueOf(entryId), pe.mUrl, pe.mIsCheck, e);
+                            } else
+                                Status().SetError(title_ + ": ", "", String.valueOf(entryId), e);
                         }
                     }
                 } finally {
@@ -300,7 +306,11 @@ public final class EntryMobilizer {
     }
 
     @NotNull
-    private static Document loadPage(@NotNull String url) throws Exception {
+    private static Document loadPage(@NotNull String url, boolean background) throws Exception {
+        // 白い熊: the page the visible browser check has just read (SiteCheckActivity).
+        final String handedOver = WebViewPageLoader.takeHandedOver(url);
+        if (handedOver != null && !isStillWall(handedOver))
+            return Jsoup.parse(handedOver, url);
         Connection connection = new Connection(url, OKHTTP);
         try {
             byte[] bytes = readAllBytes(connection.getInputStream());
@@ -310,13 +320,13 @@ public final class EntryMobilizer {
                 Dog.v("antibot page (HTTP " + code + "), retrying via WebView: " + url);
                 connection.disconnect();
                 connection = null;
-                String html = WebViewPageLoader.load(url, PrefUtils.getPageLoadTimeoutMs());
+                String html = WebViewPageLoader.load(url, PrefUtils.getPageLoadTimeoutMs(), background);
                 Dog.v("WebViewPageLoader returned " + html.length() + " chars for " + url
                         + " head=" + html.substring(0, Math.min(100, html.length())).replace("\n", " ").replace("\t", " "));
                 // 白い熊: the WebView may be stopped by the wall too (a CAPTCHA). Its page is never
                 // saved as the article — fail instead, so the entry keeps the feed's own text.
                 if (isStillWall(html))
-                    throw new IOException("bot wall also in the WebView (HTTP " + code + ")");
+                    throw new WebViewPageLoader.PageLoadException(url, true);
                 return Jsoup.parse(html, url);
             }
             // 白い熊: never save an HTTP error page as the article — fail instead, so the entry keeps
