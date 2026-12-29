@@ -9,7 +9,7 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.37+2026-12-13.16-36.g50464e8f+015`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.39+2026-12-28.12-57.g521a6849+000`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
@@ -31,6 +31,8 @@ A personal, rebranded Android RSS reader — a fork of
   filter row clears every filter.
 - **Bot walls never saved as the article** — a Cloudflare or similar verification page is waited
   past, and if the wall holds, the article keeps the feed’s own text instead of the wall’s.
+- **A cover for articles without a picture** — a per-feed switch shows the show’s or the site’s
+  cover on every article that has no picture of its own, so podcast feeds keep their tiles filled.
 - **Japanese** — the whole app is translated into Japanese.
 - **Side-by-side install** — its own package id, content-provider authorities, launcher icon, and name,
   so it coexists with the official Handy News Reader and never collides on updates.

@@ -13,6 +13,10 @@ starts again at `+000` on every new upstream commit.
 
 ## Unreleased
 
+## 1.1.39+2026-12-28.12-57.g521a6849+000 — 2026-12-29
+
+Built on the `upstream/master` commit `521a6849` (2026-12-28), upstream version `1.1.39`.
+
 ### 白い熊 記事
 
 - **The feed’s cover for articles without a picture.** A new switch in the feed editor, off by
