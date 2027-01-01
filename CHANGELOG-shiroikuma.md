@@ -11,7 +11,11 @@ starts again at `+000` on every new upstream commit.
 
 ---
 
-## Unreleased
+## 1.1.39+2026-12-28.12-57.g521a6849+026 — 2027-01-01
+
+Built on the `upstream/master` commit `521a6849` (2026-12-28), upstream version `1.1.39`, as the release before it.
+
+### 白い熊 記事
 
 - **Tabs.** The list and every article you open stand in one row of tabs at the top, in the list and in the
   article alike. The open articles, their order and the place in each text are kept when the app is closed,
@@ -121,6 +125,10 @@ starts again at `+000` on every new upstream commit.
   renamed its page classes, so the earlier clean-up no longer worked; the section and date line, the
   authors, the audio player, the e-mail form, adverts, the subscription offer and the cards of other
   articles are left out again, now by the way the page is built instead of by class names.
+
+### Upstream Handy News Reader 1.1.39 (`521a6849`)
+
+Nothing new from upstream: the base is the one of `+000`.
 
 ## 1.1.39+2026-12-28.12-57.g521a6849+000 — 2026-12-29
 

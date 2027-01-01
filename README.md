@@ -9,10 +9,25 @@ A personal, rebranded Android RSS reader — a fork of
 > The new package id installs as a new app; move your feeds, articles and settings across with the
 > Export/Import panel — backups written under the old name import unchanged.
 
-**Latest release:** [`1.1.39+2026-12-28.12-57.g521a6849+000`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
+**Latest release:** [`1.1.39+2026-12-28.12-57.g521a6849+026`](https://github.com/ShiroiKuma0/shiroikuma-kiji/releases/latest) · arm64 (universal) · Android 4.0+ · F-Droid flavor (no GMS).
 
 ## What this fork adds on top of Handy News Reader
 
+- **Tabs for lists and articles** — every list and every article you open is a tab in one row at the
+  top. Tabs, their order, their filters and the place in each text survive a restart; a tab is closed
+  only by its ✕ or its menu, and switching between them never slides or leaves full screen.
+- **A side bar you size yourself** — lists, groups and labels with coloured badges and counts, dragged
+  wider, narrower or away. Pinch to zoom the side bar, the list and the article, each on its own.
+- **Save an article as HTML or PDF** — one self-contained HTML file with its pictures, or dark A5 pages
+  to the edges, without scripts or adverts, under a file name made from your own template.
+- **Our own share panel** — every app as a pill you can move, rename, recolour or hide, and direct
+  targets that send with one tap to a paired device or a chat, as a link, as HTML or as PDF.
+- **Our own file dialog** — five looks, four orders, and a search by name, tags or regular expression
+  through all directories below, for everything the app saves, opens or asks for.
+- **A refresh that leaves the phone alone** — unchanged feeds are skipped, each article gets one
+  automatic try, and invisible pages take turns, so the half-hourly refresh stays light.
+- **Log in to a site once** — open the site from the feed editor, log in, and its articles load in full.
+  The app keeps the site’s cookies, never your user name or password.
 - **Long reads kept apart from the news** — a feed or a whole group can be kept out of Unread and
   All, so scanning the day’s news and marking it all read never sweeps away a magazine’s articles;
   they wait in their own feed. **Load older pages** reads a WordPress feed’s back catalogue
@@ -45,13 +60,13 @@ A personal, rebranded Android RSS reader — a fork of
   offset — most of a card height with image-top cards — and gives up entirely when the article you
   read was the one at the top of the screen, leaving the page wherever the list widget lands it.
 - **Fully configurable per-surface fonts** — independent font family, weight, and size for the article
-  title, the in-list text, the feed/category drawer, and the reading view's body & headings — using
+  title, the in-list text, the side bar, and the reading view's body & headings — using
   bundled fonts or your own font files.
 - **Black and yellow, every colour yours** — the whole app is black with pure yellow, and nothing is
-  pinned: 93 colour roles — each kind of text, frame, ground, icon and switch state — are set one by
+  pinned: 133 colour roles — each kind of text, frame, ground, icon and switch state — are set one by
   one, each in the section of the thing it colours, with a reset per colour and for all. Every button
   is an outlined pill, every check box of the settings an outlined switch.
-- **A UI page you can find your way in** — the 白い熊 記事 UI page folds into eighteen sections under a
+- **A UI page you can find your way in** — the 白い熊 記事 UI page folds into sections under a
   chip index you can drag into your own order, with a search field that finds any setting in every
   language at once, an “About this app” block, and the app language as its first section.
 - **Menus you can read at a glance** — every action row of the ⋮ overflow, its submenus and the
@@ -60,8 +75,8 @@ A personal, rebranded Android RSS reader — a fork of
   magenta to disable or close, and the whole row red when it deletes. Rows that open something end
   in ›, and toggles carry an outlined switch instead of a checkbox. Every colour is settable.
 - **白い熊 記事 UI screen** — one consolidated screen for all fonts & colors, styled with text-wide
-  underlined headings and thin section separators, reachable instantly by long-pressing the drawer's
-  settings icon, the top-left home icon, or the article list's top-right ⋮ button.
+  underlined headings and thin section separators, reachable instantly by long-pressing the side
+  bar’s settings icon or the round ⋮ button.
 - **Diagnostics you switch on when you need them** — a section of the UI page with a crash record
   and a trace of the article view, each behind its own switch and off by default. What was recorded
   can be kept for a number of days, exported into a dated subdirectory, shared, or deleted behind a
@@ -122,7 +137,7 @@ A personal, rebranded Android RSS reader — a fork of
   `media:thumbnail`, `media:content` or an image enclosure get it, and a per-feed **Request pictures
   as JPEG** switch fetches huge PNG pictures (Deník N) as small JPEGs so they download.
 - **Tracks upstream** — regularly rebased onto the latest Handy News Reader development, taking
-  untagged `master` bumps too rather than waiting for a release. Currently on **`1.1.37`** (untagged
+  untagged `master` bumps too rather than waiting for a release. Currently on **`1.1.39`** (untagged
   master), which brings a reading position that survives a rotation paragraph by paragraph, an
   invisible WebView that gets past bot walls, and dated automatic backups — on
   top of earlier pickups like the screen keep-on duration, feed multiselect delete and the newest jsoup.
