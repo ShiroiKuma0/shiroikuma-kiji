@@ -1070,11 +1070,11 @@ public class OPML {
     // which runs in the background service, so no WaitDialog). No-op if no backup directory is set.
     public static void copyBackupFileToTree(String srcPath, String treeUri) {
         try {
-            final DocumentFile dir = DocumentFile.fromTreeUri( getContext(), Uri.parse( treeUri ) );
+            final DocumentFile dir = ru.yanus171.feedexfork.sk.file.SkFileDialog.directoryOf( getContext(), treeUri );
             if ( dir == null || !dir.canWrite() )
                 return;
             final String ts = new SimpleDateFormat( FILENAME_DATETIME_FORMAT ).format( new Date( System.currentTimeMillis() ) );
-            final DocumentFile file = dir.createFile( "application/octet-stream", "shiroikuma-kiji_" + ts + ".backup" );
+            final DocumentFile file = ru.yanus171.feedexfork.sk.file.SkFileDialog.create( dir, "shiroikuma-kiji_" + ts + ".backup" );
             if ( file == null )
                 return;
             InputStream in = new FileInputStream( srcPath );
@@ -1093,7 +1093,14 @@ public class OPML {
         }
     }
 
-    static public void importFromOpml( final Activity activity ) {
+    static public void importFromOpml( final Activity activity ) { importFromOpml( activity, null ); }
+    static public void importFromOpml( final Activity activity, final String startDirectory ) {
+        // 白い熊: the app's own file dialog; Android's picker only without the access to all files
+        if ( ru.yanus171.feedexfork.sk.file.SkFileDialog.canUse( activity ) ) {
+            activity.startActivityForResult( ru.yanus171.feedexfork.sk.file.SkFileDialog.open( activity, R.string.sk_fd_what_feeds,
+                    startDirectory, false, "opml", "xml", "backup" ), REQUEST_PICK_OPML_FILE );
+            return;
+        }
         FileSelectDialog.Companion.startFilePickerIntent(activity, "*/*", REQUEST_PICK_OPML_FILE);
     }
     private static void RequestPermissions(Activity activity, ExportImport operType) {
@@ -1160,7 +1167,7 @@ public class OPML {
     }
 
     public static final FileSelectDialog mImportFileSelectDialog =
-        new FileSelectDialog(OPML::AskQuestionForImport, "backup", REQUEST_PICK_OPML_FILE, R.string.error_feed_import  );
+        new FileSelectDialog(OPML::AskQuestionForImport, REQUEST_PICK_OPML_FILE);
 
     private static void StartServiceForImport(String fileName, boolean isRemoveExistingFeeds, boolean isFileNameUri) {
         FetcherService.Start(FetcherService.GetIntent(Constants.FROM_IMPORT )

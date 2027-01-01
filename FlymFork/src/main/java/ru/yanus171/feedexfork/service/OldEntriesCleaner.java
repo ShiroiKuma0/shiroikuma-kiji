@@ -42,6 +42,9 @@ public final class OldEntriesCleaner {
         });
         int status = FetcherService.Status().Start(getContext().getString(R.string.deleteOldEntries), false);
         ContentResolver cr = contentResolver();
+        // 白い熊: an article open in a tab is part of the reading queue; it stays until its tab is closed.
+        final java.util.Set<Long> open = ru.yanus171.feedexfork.sk.SkTabs.entryIds();
+        final String notOpen = open.isEmpty() ? "" : DB_AND + _ID + " NOT IN (" + android.text.TextUtils.join( ",", open ) + ")";
         try (Cursor cursor = cr.query(FeedColumns.CONTENT_URI,
                 new String[]{_ID, FeedColumns.OPTIONS},
                 FeedColumns.LAST_UPDATE + Constants.DB_IS_NOT_NULL + DB_OR + FeedColumns._ID + "=" + FetcherService.GetExtrenalLinkFeedID(), null, null)) {
@@ -64,11 +67,13 @@ public final class OldEntriesCleaner {
                     final boolean isDeleteRead = PrefUtils.getBoolean("delete_read_articles", false);
                     if (keepDateBorderTime > 0 || isDeleteRead) {
                         final String deleteRead = isDeleteRead ? DB_OR + WHERE_READ : "";
-                        String where = "(" + DATE + '<' + keepDateBorderTime + deleteRead + ")" + DB_AND + WHERE_NOT_FAVORITE;
+                        String where = "(" + DATE + '<' + keepDateBorderTime + deleteRead + ")" + DB_AND + WHERE_NOT_FAVORITE + notOpen;
                         cr.delete(EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI(feedID), where, null);
                     }
                 }
                 EntryUrlVoc.INSTANCE.reinit(true);
+                ru.yanus171.feedexfork.adapter.DrawerAdapter.mIsNeedUpdateNumbers = true;
+                ru.yanus171.feedexfork.sk.SkLists.refresh();
             } finally {
                 FetcherService.Status().ChangeProgress("");
                 FetcherService.Status().End(status);

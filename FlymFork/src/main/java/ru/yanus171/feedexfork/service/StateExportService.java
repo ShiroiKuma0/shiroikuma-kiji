@@ -227,8 +227,12 @@ public class StateExportService extends Service {
         }
 
         // --- where it goes: path extra -> configured export directory -> error ------------------
-        final String rawPath = intent.getStringExtra( EXTRA_PATH );
-        final String safDir = OPML.getEximportDir();
+        // The chosen directory is a path (the app's own dialog) or the address of a tree (Android's picker).
+        final String askedPath = intent.getStringExtra( EXTRA_PATH );
+        final String chosenDir = OPML.getEximportDir();
+        final boolean chosenIsPath = chosenDir.startsWith( "/" );
+        final String rawPath = TextUtils.isEmpty( askedPath ) && chosenIsPath ? chosenDir : askedPath;
+        final String safDir = chosenIsPath ? "" : chosenDir;
         final boolean wantRawPath = !TextUtils.isEmpty( rawPath );
         if ( wantRawPath && !canWriteRawPath( context ) && safDir.isEmpty() ) {
             replier.send( "ERROR:no-storage-access" );

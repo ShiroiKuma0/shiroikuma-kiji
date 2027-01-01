@@ -86,7 +86,7 @@ public class HtmlUtils {
 
     public static final String URL_SPACE = "%20";
 
-    private static final Pattern IMG_PATTERN = Pattern.compile("<img\\s+[^>]*src=\\s*['\"]([^'\"]+)['\"][^>]*>", Pattern.CASE_INSENSITIVE);
+    public static final Pattern IMG_PATTERN = Pattern.compile("<img\\s+[^>]*src=\\s*['\"]([^'\"]+)['\"][^>]*>", Pattern.CASE_INSENSITIVE);
     private static final Pattern A_IMG_PATTERN = Pattern.compile("<a[^>]+href([^>]+)>([^<]?)<img(.)*?</a>", Pattern.CASE_INSENSITIVE);
     private static final Pattern ADS_PATTERN = Pattern.compile("<div class=('|\")mf-viral('|\")><table border=('|\")0('|\")>.*", Pattern.CASE_INSENSITIVE);
     private static final Pattern TEMPLATE_PATTERN = Pattern.compile("<template(.|\\s)+?/template>", Pattern.CASE_INSENSITIVE);
@@ -281,8 +281,8 @@ public class HtmlUtils {
                             firstImageUrl = srcUrl;
                         String btnLoadNext = "";
                         if ( index == maxImageDownloadCount + 1 ) {
-                            btnLoadNext = getButtonHtml("downloadNextImages()", getString(R.string.downloadNext) + PrefUtils.getImageDownloadCount(), "download_next");
-                            btnLoadNext += getButtonHtml("downloadAllImages()", getString(R.string.downloadAll), "download_all");
+                            btnLoadNext = getPillHtml("downloadNextImages()", getString(R.string.downloadNext) + PrefUtils.getImageDownloadCount(), "download_next");
+                            btnLoadNext += getPillHtml("downloadAllImages()", getString(R.string.downloadAll), "download_all");
                         }
                         final boolean isSmallForExternalList = false;// = file.length() < 1024 * 7;
                         if ( externalImageList != null && externalImageList.size() <= maxImageDownloadCount &&
@@ -414,7 +414,7 @@ public class HtmlUtils {
     }
 
     private static String getDownloadImageHtml(String match) {
-        return getButtonHtml("downloadImage('" + match + "')" , getString( R.string.downloadOneImage ), "download_image" );
+        return getPillHtml("downloadImage('" + match + "')" , getString( R.string.downloadOneImage ), "download_image" );
     }
 
     private static String getString( int id ) {
@@ -427,6 +427,12 @@ public class HtmlUtils {
         final String BUTTON_END = "\" align=\"left\" class=\"" + divClass + "\" >" + caption + "</i></span>";
         final String result = BUTTON_START + "ImageDownloadJavaScriptObject." + methodName + ";" + BUTTON_END;
         return result;
+    }
+
+    /** 白い熊: a button that downloads pictures. */
+    private static String getPillHtml(String methodName, String caption, String divClass) {
+        return "<span class=\"" + divClass + "\">" + ru.yanus171.feedexfork.view.ArticlePills.html(
+                ru.yanus171.feedexfork.view.ArticlePills.Icon.FULL_TEXT, caption, "ImageDownloadJavaScriptObject." + methodName + ";") + "</span>";
     }
 
     public static String getMainImageURL(String content) {

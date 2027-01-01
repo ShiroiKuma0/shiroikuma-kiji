@@ -109,6 +109,11 @@ public class NetworkUtils {
     }
 
     public static boolean downloadImage(final long entryId, String entryUrl, String imgUrl, boolean isSizeLimit, boolean notify ) throws IOException {
+        return downloadImage( entryId, entryUrl, imgUrl, isSizeLimit, notify, 0 );
+    }
+
+    /** @param limitMs 白い熊: the whole download ends by then; 0 for no limit */
+    public static boolean downloadImage(final long entryId, String entryUrl, String imgUrl, boolean isSizeLimit, boolean notify, int limitMs ) throws IOException {
         boolean result = false;
         if ( isCancelRefresh() )
             return result;
@@ -123,7 +128,7 @@ public class NetworkUtils {
 
                 // Compute the real URL (without "&eacute;", ...)
                 String realUrl = Html.fromHtml(imgUrl).toString();
-                imgURLConnection = new Connection( realUrl, OKHTTP );
+                imgURLConnection = new Connection( realUrl, OKHTTP, null, limitMs );
                 // 白い熊: an HTTP error body (a bot wall's HTML page) must not be saved as the image.
                 imgURLConnection.throwOnHttpError();
 

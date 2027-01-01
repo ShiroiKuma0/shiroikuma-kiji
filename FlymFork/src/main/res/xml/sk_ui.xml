@@ -271,9 +271,83 @@
             colorPreference:sampletextLong="@string/settings_color_text_read_sample_long" />
             </ru.yanus171.feedexfork.sk.SkSection>
 
+    <!-- “Save as HTML” and “Save as PDF” of the article's share menu (view/ArticleSaver, utils/SaveName). -->
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_saving"
+        android:title="@string/sk_sec_saving">
+        <ru.yanus171.feedexfork.sk.SkSaveNameRow
+            android:key="sk_ui_save_name_html"
+            android:title="@string/sk_save_name_html"
+            android:summary="@string/sk_save_name_desc"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_save_html_to_pdf"
+            android:title="@string/sk_save_html_to_pdf"
+            pill:main="false"
+            pill:opens="false"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_save_pdf_to_html"
+            android:title="@string/sk_save_pdf_to_html"
+            pill:main="false"
+            pill:opens="false"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.sk.SkSaveNameRow
+            android:key="sk_ui_save_name_pdf"
+            android:title="@string/sk_save_name_pdf"
+            android:summary="@string/sk_save_name_desc"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_save_help"
+            android:title="@string/sk_save_help"
+            android:summary="@string/sk_save_help_desc"
+            pill:main="false"
+            pill:opens="true"
+            pill:danger="false"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
+    <!-- The file dialog (sk/file): its tag list; its colours are added in code. -->
+    <ru.yanus171.feedexfork.sk.SkSection
+        android:key="sec_files"
+        android:title="@string/sk_sec_files">
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_file_access"
+            android:title="@string/sk_file_access"
+            android:summary="@string/sk_file_access_off"
+            pill:main="false"
+            pill:opens="true"
+            pill:danger="false"/>
+        <ru.yanus171.feedexfork.view.PillPreference
+            android:key="sk_tag_list"
+            android:title="@string/sk_tag_list"
+            android:summary="@string/sk_tag_list_desc"
+            pill:main="false"
+            pill:opens="true"
+            pill:danger="false"/>
+    </ru.yanus171.feedexfork.sk.SkSection>
+
     <ru.yanus171.feedexfork.sk.SkSection
         android:key="sec_bars"
         android:title="@string/sk_sec_bars">
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="sk_open_behind"
+            android:defaultValue="false"
+            android:title="@string/sk_open_behind"
+            android:summary="@string/sk_open_behind_desc"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="sk_new_tab_unread"
+            android:defaultValue="true"
+            android:title="@string/sk_new_tab_unread"
+            android:summary="@string/sk_new_tab_unread_desc"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="sk_new_tab_oldest"
+            android:defaultValue="true"
+            android:title="@string/sk_new_tab_oldest"
+            android:summary="@string/sk_new_tab_oldest_desc"/>
         <PreferenceCategory
             android:layout="@layout/preference_font_subhead"
             android:title="@string/settings_font_sub_drawer"/>
@@ -290,7 +364,7 @@
             android:entries="@array/font_weight_entries"
             android:entryValues="@array/font_weight_values"/>
         <ru.yanus171.feedexfork.view.FontSizePreference
-            android:key="font_size_drawer"
+            android:key="font_size_side"
             android:defaultValue="0"
             android:title="@string/settings_font_row_size"/>
     </ru.yanus171.feedexfork.sk.SkSection>
@@ -375,6 +449,16 @@
             android:persistent="false"
             android:title="@string/sk_diag_article"
             android:summary="@string/sk_diag_article_desc"/>
+        <PreferenceCategory
+            android:layout="@layout/preference_font_subhead"
+            android:title="@string/sk_diag_sub_loads"/>
+        <CheckBoxPreference
+            android:layout="@layout/sk_row_deep"
+            android:widgetLayout="@layout/preference_widget_checkbox_compact"
+            android:key="sk_diag_loads"
+            android:persistent="false"
+            android:title="@string/sk_diag_loads"
+            android:summary="@string/sk_diag_loads_desc"/>
         <PreferenceCategory
             android:layout="@layout/preference_font_subhead"
             android:title="@string/sk_diag_sub_data"/>

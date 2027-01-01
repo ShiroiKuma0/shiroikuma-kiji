@@ -107,6 +107,9 @@ public class Eximport {
             return CAT_FONTS;
         // 白い熊: the colour roles (sk/SkRole). The section order and the fold state of the UI page
         // (sk_ui_*) are not colours: they travel with the other settings.
+        // The open tabs, the rows of pills and the side bar are no colours either.
+        if (key.startsWith("sk_open_") || key.startsWith("sk_tabs_") || key.startsWith("sk_pills_") || key.startsWith("sk_side_"))
+            return CAT_LIST;
         if (key.startsWith("sk_") && !key.startsWith("sk_ui_"))
             return CAT_COLORS;
         // 白い熊: the measures of the filter look (sk/filter/FilterStyle) are part of its look; the
@@ -343,11 +346,11 @@ public class Eximport {
             try {
                 final String ts = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new Date());
                 final String fileName = EXPORT_FILE_PREFIX + ts + EXPORT_FILE_EXT;
-                final DocumentFile dirDoc = DocumentFile.fromTreeUri(MainApplication.getContext(), Uri.parse(dir));
+                final DocumentFile dirDoc = ru.yanus171.feedexfork.sk.file.SkFileDialog.directoryOf(MainApplication.getContext(), dir);
                 if (dirDoc == null || !dirDoc.canWrite())
                     throw new Exception("export directory not writable");
                 // octet-stream keeps the exact name (a typed mime would append its own extension)
-                final DocumentFile file = dirDoc.createFile("application/octet-stream",
+                final DocumentFile file = ru.yanus171.feedexfork.sk.file.SkFileDialog.create(dirDoc,
                         fileName + EXPORT_PART_SUFFIX);
                 if (file == null)
                     throw new Exception("cannot create export file");
@@ -562,6 +565,8 @@ public class Eximport {
     static String friendlyDir(String uriStr) {
         if (uriStr == null || uriStr.isEmpty())
             return null;
+        if (uriStr.startsWith("/"))
+            return uriStr;
         try {
             Uri u = Uri.parse(uriStr);
             String docId = DocumentsContract.getTreeDocumentId(u);
@@ -581,7 +586,7 @@ public class Eximport {
     /** Newest export file in the chosen directory (by lastModified), or null. */
     private static DocumentFile newestExport(Context ctx, String treeUri) {
         try {
-            DocumentFile dir = DocumentFile.fromTreeUri(ctx, Uri.parse(treeUri));
+            DocumentFile dir = ru.yanus171.feedexfork.sk.file.SkFileDialog.directoryOf(ctx, treeUri);
             if (dir == null || !dir.isDirectory())
                 return null;
             DocumentFile newest = null;

@@ -31,6 +31,7 @@ import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.activity.HomeActivity;
 import ru.yanus171.feedexfork.activity.SiteCheckActivity;
 import ru.yanus171.feedexfork.service.FetcherService;
+import ru.yanus171.feedexfork.sk.SkChipFlow;
 import ru.yanus171.feedexfork.sk.SkRole;
 import ru.yanus171.feedexfork.sk.SkRoles;
 import ru.yanus171.feedexfork.sk.SkUi;
@@ -121,7 +122,7 @@ public class StatusText implements Observer {
         mPageErrorText = SkUi.text( c, "", 15, SkRoles.get( SkRole.TEXT ), false );
         mPageErrorText.setPadding( 0, SkUi.dp( c, 8 ), 0, SkUi.dp( c, 8 ) );
         mPageErrorView.addView( mPageErrorText );
-        final LinearLayout pills = new LinearLayout( c );
+        final SkChipFlow pills = new SkChipFlow( c ); // wraps on the folded screen
         final LinearLayout open = SkUi.pillButton( c, c.getString( R.string.site_check_open ), R.drawable.ic_sk_globe,
             SkRoles.get( SkRole.BTN_TEXT ), SkRoles.get( SkRole.BTN_FRAME ), true, true );
         open.setOnClickListener( v -> {
@@ -132,12 +133,19 @@ public class StatusText implements Observer {
         } );
         mPageErrorOpenLabel = (TextView)open.getChildAt( 1 );
         pills.addView( open );
+        final LinearLayout login = SkUi.pillButton( c, c.getString( R.string.site_login ), R.drawable.ic_sk_key,
+            SkRoles.get( SkRole.BTN_TEXT ), SkRoles.get( SkRole.BTN_FRAME ), false, true );
+        login.setOnClickListener( v -> {
+            final String url = mPageErrorUrl;
+            final String entryID = mPageErrorEntryID;
+            ( (FetcherObservable)observable ).ClearError();
+            SiteCheckActivity.openLogin( v.getContext(), url, entryID );
+        } );
+        pills.addView( login );
         final LinearLayout close = SkUi.pillButton( c, c.getString( R.string.site_check_dismiss ), 0, 0,
             SkRoles.get( SkRole.BTN_FRAME ), false, false );
         close.setOnClickListener( v -> ( (FetcherObservable)observable ).ClearError() );
-        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams( ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT );
-        lp.setMarginStart( SkUi.dp( c, 10 ) );
-        pills.addView( close, lp );
+        pills.addView( close );
         mPageErrorView.addView( pills );
         mPageErrorView.setVisibility( View.GONE );
         ( (ViewGroup)errorView.getParent() ).addView( mPageErrorView,
@@ -301,6 +309,16 @@ public class StatusText implements Observer {
         }
         public void ClearError() {
             synchronized ( mList ) {
+                mErrorText = "";
+                mErrorPageUrl = "";
+            }
+            UpdateText();
+        }
+        /** 白い熊: the article has been loaded after all; its message goes. */
+        public void ClearPageLoadError( String entryID ) {
+            synchronized ( mList ) {
+                if ( mErrorPageUrl.isEmpty() || !entryID.equals( mErrorEntryID ) )
+                    return;
                 mErrorText = "";
                 mErrorPageUrl = "";
             }

@@ -165,10 +165,6 @@ public class PrefUtils {
     public static Boolean isArticleTapEnabledTemp() {
         return PrefUtils.getBoolean( PREF_ARTICLE_TAP_ENABLED_TEMP, true );
     }
-    public static int getFontSizeFooterClock() {
-        return PrefUtils.getIntFromText("article_text_footer_show_clock_fontsize", 0);
-    }
-
     public static int getImageDownloadCount() {
         return PrefUtils.getIntFromText(PrefUtils.MAX_IMAGE_DOWNLOAD_COUNT, 10);
     }

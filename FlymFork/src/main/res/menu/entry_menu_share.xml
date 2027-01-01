@@ -16,6 +16,14 @@
         android:icon="@drawable/ic_share"
         android:title="@string/share_all_text" />
     <item
+        android:id="@+id/menu_save_html"
+        android:icon="@drawable/ic_sk_html"
+        android:title="@string/sk_save_html" />
+    <item
+        android:id="@+id/menu_save_pdf"
+        android:icon="@drawable/ic_sk_pdf"
+        android:title="@string/sk_save_pdf" />
+    <item
         android:id="@+id/menu_copy_clipboard"
         android:icon="@drawable/ic_content_copy"
         android:title="@string/menu_copy_clipboard" />

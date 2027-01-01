@@ -53,6 +53,9 @@
  */
 package ru.yanus171.feedexfork.activity
 
+import ru.yanus171.feedexfork.sk.SkRole
+import ru.yanus171.feedexfork.sk.SkRoles
+import ru.yanus171.feedexfork.sk.SkUi
 import ru.yanus171.feedexfork.utils.UiUtils
 import ru.yanus171.feedexfork.utils.FeedCover
 import ru.yanus171.feedexfork.utils.FeedImageFormat
@@ -200,6 +203,26 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
     private lateinit var mLoadTypeRG: RadioGroup
 
     @SuppressLint("Range")
+    // 白い熊: “Log in to the site” — the site of the feed's newest article, as the feed itself may come
+    // from another one.
+    private fun setupSiteLogin(feedId: String) {
+        val layout = findViewById<LinearLayout>(R.id.layout_site_login)
+        val pill = SkUi.pillButton(this, getString(R.string.site_login), R.drawable.ic_sk_key,
+                SkRoles.get(SkRole.BTN_TEXT), SkRoles.get(SkRole.BTN_FRAME), false, true)
+        pill.setOnClickListener {
+            var link = ""
+            contentResolver.query(FeedData.EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI(feedId), arrayOf(FeedData.EntryColumns.LINK),
+                    null, null, FeedData.EntryColumns.DATE + Constants.DB_DESC)?.use { if (it.moveToFirst()) link = it.getString(0) ?: "" }
+            if (!link.startsWith("http")) link = mUrlEditText.text.toString().trim()
+            if (!link.startsWith("http")) link = "https://$link"
+            val host = Uri.parse(link).host
+            if (host.isNullOrEmpty()) UiUtils.showMessage(this, R.string.error)
+            else SiteCheckActivity.openLogin(this, "https://$host/", null)
+        }
+        layout.addView(pill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        layout.visibility = View.VISIBLE
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_feed_edit)
@@ -346,6 +369,7 @@ open class EditFeedActivity : BaseActivity(), LoaderManager.LoaderCallbacks<Curs
                 //return true;
             }
             loaderManager.initLoader(0, Bundle(), this)
+            if (!isExternal) setupSiteLogin(intent.data!!.lastPathSegment!!)
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             if (savedInstanceState == null) {
                 val cursor = contentResolver.query(intent.data!!, FEED_PROJECTION, null, null, null)

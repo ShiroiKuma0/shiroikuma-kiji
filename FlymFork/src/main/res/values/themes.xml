@@ -157,4 +157,42 @@
         <item name="actionOverflowMenuStyle">@style/Widget.HandyRss.PopupMenu.Overflow</item>
         <item name="viewInflaterClass">ru.yanus171.feedexfork.sk.SkViewInflater</item>
     </style>
+
+    <!-- 白い熊: the dialogs of Theme.CreateDialog. Without windowIsFloating a dialog is as large as the screen. -->
+    <style name="Theme.Light.Dialog" parent="Theme.Light">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="skDialogWidth">420dp</item>
+    </style>
+    <style name="Theme.Dark.Dialog" parent="Theme.Dark">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="skDialogWidth">420dp</item>
+    </style>
+    <style name="Theme.Black.Dialog" parent="Theme.Black">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="skDialogWidth">420dp</item>
+    </style>
+
+    <!-- 白い熊: the file dialog (sk/file/SkFileActivity): see-through, the app shows dimmed around it. -->
+    <style name="Theme.SkFileDialog" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorAccent">@color/sk_cursor</item>
+        <item name="android:textColorHighlight">@color/sk_selection</item>
+    </style>
 </resources>

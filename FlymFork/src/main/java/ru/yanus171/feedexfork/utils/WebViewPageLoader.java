@@ -10,13 +10,13 @@ import android.webkit.WebViewClient;
 
 import androidx.annotation.Nullable;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -42,12 +42,8 @@ public final class WebViewPageLoader {
     private static final int EQUAL_LOOKS_WHILE_LOADING = 4;
     // How long a running browser check is waited for.
     private static final int CHECK_TIMEOUT_MS = 25000;
-    // A background load must end before FutureWaiter gives it up (30 s).
+    // A background load, for which nobody is waiting, ends by then in any case.
     private static final int BACKGROUND_MAX_MS = 28000;
-    // After a check that did not finish, background loads leave the site alone for this long.
-    private static final long WALLED_HOST_PAUSE_MS = 5 * 60 * 1000;
-
-    private static final Map<String, Long> mWalledHosts = new ConcurrentHashMap<>();
     // Pages the visible check page has read, by address, until the article load takes them.
     private static final LinkedHashMap<String, String> mHandedOver = new LinkedHashMap<>();
 
@@ -65,32 +61,62 @@ public final class WebViewPageLoader {
 
     private WebViewPageLoader() {}
 
-    /** One look at a page. */
+    /** One look at a page; the page itself is not in it, see {@link #html}. */
     public static final class Look {
-        public final String mHtml;
         final String mText;
+        final int mHtmlLength; // measured only while there is no article
+        final boolean mHasMarker; // likewise
         final boolean mComplete;
 
-        Look(String html, String text, boolean complete) {
-            mHtml = html;
+        Look(String text, int htmlLength, boolean hasMarker, boolean complete) {
             mText = text;
+            mHtmlLength = htmlLength;
+            mHasMarker = hasMarker;
             mComplete = complete;
         }
 
         public boolean isCheck() {
-            return mText.length() < MIN_TEXT_NOT_WALL && isChallengePage(mHtml);
+            return mText.length() < MIN_TEXT_NOT_WALL && mHasMarker;
         }
         boolean isArticle() {
             return mText.length() >= MIN_ARTICLE_TEXT && !isCheck();
         }
     }
 
+    // 白い熊: markers that appear only on a challenge page, never on an article behind the same wall
+    // (Cloudflare also injects /cdn-cgi/challenge-platform/ into ordinary pages, so that one is no marker).
+    static final String[] CHALLENGE_MARKERS = {
+            "_cf_chl_opt", "cf-chl-", "Performing security verification", "Verifying you are human",
+            "Just a moment...", "__qrator", "qauth.js", "DDoS-Guard", "captcha-delivery.com" };
+
     // The text of the longer paragraphs is what is compared from look to look: the rest of the page
     // (adverts, counters, clocks) may go on changing for ever.
     private static final String LOOK_JS =
             "(function(){var p=document.querySelectorAll('p'),s=[];"
             + "for(var i=0;i<p.length;i++){var t=p[i].textContent.trim();if(t.length>=40)s.push(t);}"
-            + "return JSON.stringify({c:document.readyState==='complete',t:s.join('\\n'),h:document.documentElement.outerHTML});})()";
+            // The page itself is not handed out at every look (a megabyte, twice a second); while there is no
+            // article yet, the page looks at itself: its length, and whether it carries a check's marker.
+            + "var t=s.join('\\n'),n=0,m=false;"
+            + "if(t.length<" + MIN_TEXT_NOT_WALL + "){var h=document.documentElement.outerHTML,k=" + new JSONArray(Arrays.asList(CHALLENGE_MARKERS)) + ";"
+            + "n=h.length;for(var j=0;j<k.length;j++)if(h.indexOf(k[j])>=0){m=true;break;}}"
+            + "return JSON.stringify({c:document.readyState==='complete',t:t,n:n,m:m});})()";
+
+    public interface HtmlListener {
+        void onHtml(@Nullable String html);
+    }
+
+    /** Takes the page as it stands, once it is wanted; the listener is called on the main thread. */
+    public static void html(WebView view, HtmlListener listener) {
+        view.evaluateJavascript("document.documentElement.outerHTML", value -> {
+            Object text = null;
+            try {
+                text = new JSONTokener(value).nextValue();
+            } catch (Exception e) {
+                Dog.v("WebViewPageLoader: unreadable page: " + e);
+            }
+            listener.onHtml(text instanceof String ? (String) text : null);
+        });
+    }
 
     public interface LookListener {
         void onLook(@Nullable Look look);
@@ -105,7 +131,7 @@ public final class WebViewPageLoader {
                 final Object text = new JSONTokener(value).nextValue();
                 if (text instanceof String) {
                     final JSONObject o = new JSONObject((String) text);
-                    look = new Look(o.optString("h"), o.optString("t"), o.optBoolean("c"));
+                    look = new Look(o.optString("t"), o.optInt("n"), o.optBoolean("m"), o.optBoolean("c"));
                 }
             } catch (Exception e) {
                 Dog.v("WebViewPageLoader: unreadable look: " + e);
@@ -120,11 +146,10 @@ public final class WebViewPageLoader {
         private int mEqualCount = 0;
 
         public boolean isSettled(Look look) {
-            final boolean usable = !look.isCheck() && (look.isArticle()
-                    || look.mHtml.length() >= MIN_HTML_LENGTH && look.mHtml.contains("<html"));
+            final boolean usable = !look.isCheck() && (look.isArticle() || look.mHtmlLength >= MIN_HTML_LENGTH);
             // A page without an article's paragraphs is judged by the whole of it, as before.
             final boolean equal = usable && mLast != null && (look.isArticle() ?
-                    look.mText.equals(mLast.mText) : look.mHtml.equals(mLast.mHtml));
+                    look.mText.equals(mLast.mText) : look.mHtmlLength == mLast.mHtmlLength && look.mText.equals(mLast.mText));
             mEqualCount = equal ? mEqualCount + 1 : 0;
             mLast = look;
             return mEqualCount >= (look.mComplete ? 1 : EQUAL_LOOKS_WHILE_LOADING);
@@ -140,23 +165,9 @@ public final class WebViewPageLoader {
         settings.setDomStorageEnabled(true);
     }
 
-    /** @param background a load nobody is waiting for: it skips a site whose check has just failed */
+    /** @param background a load nobody is waiting for: it gives up earlier */
     public static String load(String url, int timeoutMs, boolean background) throws Exception {
-        final String host = host(url);
-        if (background) {
-            final Long since = mWalledHosts.get(host);
-            if (since != null && SystemClock.elapsedRealtime() - since < WALLED_HOST_PAUSE_MS)
-                throw new PageLoadException(url, true);
-        }
-        try {
-            final String html = new Loading(url, timeoutMs, background).run();
-            mWalledHosts.remove(host);
-            return html;
-        } catch (PageLoadException e) {
-            if (e.mIsCheck)
-                mWalledHosts.put(host, SystemClock.elapsedRealtime());
-            throw e;
-        }
+        return new Loading(url, timeoutMs, background).run();
     }
 
     private static final class Loading {
@@ -236,7 +247,7 @@ public final class WebViewPageLoader {
                     if (look.isCheck())
                         mCheckSeenAt = SystemClock.elapsedRealtime();
                     if (mSettling.isSettled(look)) {
-                        finish(look.mHtml, null);
+                        takePage();
                         return;
                     }
                 }
@@ -257,9 +268,18 @@ public final class WebViewPageLoader {
             if (now < limit)
                 mMain.postDelayed(this::watch, POLL_INTERVAL_MS);
             else if (mLastLook != null && mLastLook.isArticle())
-                finish(mLastLook.mHtml, null); // still moving, but the article is there
+                takePage(); // still moving, but the article is there
             else
                 finish(null, new PageLoadException(mUrl, checking));
+        }
+
+        private void takePage() {
+            html(mWebView, html -> {
+                if (html == null)
+                    finish(null, new PageLoadException(mUrl, false));
+                else
+                    finish(html, null);
+            });
         }
 
         private void finish(String html, Exception error) {
@@ -276,7 +296,6 @@ public final class WebViewPageLoader {
 
     /** The visible page has passed the check and read the article: the next load of the address takes it. */
     public static void handOver(String url, String html) {
-        mWalledHosts.remove(host(url));
         synchronized (mHandedOver) {
             mHandedOver.put(url, html);
             if (mHandedOver.size() > 5)
@@ -295,12 +314,6 @@ public final class WebViewPageLoader {
         final String host = Uri.parse(url).getHost();
         return host == null ? "" : host.startsWith("www.") ? host.substring(4) : host;
     }
-
-    // 白い熊: markers that appear only on a challenge page, never on an article behind the same wall
-    // (Cloudflare also injects /cdn-cgi/challenge-platform/ into ordinary pages, so that one is no marker).
-    static final String[] CHALLENGE_MARKERS = {
-            "_cf_chl_opt", "cf-chl-", "Performing security verification", "Verifying you are human",
-            "Just a moment...", "__qrator", "qauth.js", "DDoS-Guard", "captcha-delivery.com" };
 
     public static boolean isChallengePage(String html) {
         if (html == null)

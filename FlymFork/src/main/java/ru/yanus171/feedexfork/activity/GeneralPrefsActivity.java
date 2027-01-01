@@ -58,6 +58,7 @@ import android.view.MenuItem;
 import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.fragment.GeneralPrefsFragment;
 import ru.yanus171.feedexfork.parser.FileSelectDialog;
+import ru.yanus171.feedexfork.sk.file.SkFileDialog;
 import ru.yanus171.feedexfork.service.AutoWorker;
 import ru.yanus171.feedexfork.utils.Eximport;
 import ru.yanus171.feedexfork.utils.PrefUtils;
@@ -132,13 +133,19 @@ public class GeneralPrefsActivity extends BaseActivity {
     // ----------------------------------------------------------------
 
     FileSelectDialog mAddCustomFileSelectDialog =
-        new FileSelectDialog(FontSelectPreference::addCustom, "ttf", cAddFontFileResultCode, R.string.error_add_customm_font );
+        new FileSelectDialog(FontSelectPreference::addCustom, cAddFontFileResultCode);
 
     // Launch the SAF folder picker for the given Export/Import directory pref key.
     public static void startDirPick(String dirKey) {
         if ( mActivity == null )
             return;
         mPendingDirKey = dirKey;
+        // 白い熊: the app's own file dialog; Android's picker only without the access to all files
+        if ( SkFileDialog.canUse( mActivity ) ) {
+            mActivity.startActivityForResult( SkFileDialog.directory( mActivity, R.string.sk_fd_what_export,
+                    SkFileDialog.pathOf( PrefUtils.getString( dirKey, "" ) ) ), REQ_PICK_DIR );
+            return;
+        }
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags( Intent.FLAG_GRANT_READ_URI_PERMISSION
                   | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -150,6 +157,12 @@ public class GeneralPrefsActivity extends BaseActivity {
     public static void startImport(int requestCode) {
         if ( mActivity == null )
             return;
+        if ( SkFileDialog.canUse( mActivity ) ) {
+            // Where the exports are written, if that is a path.
+            mActivity.startActivityForResult( SkFileDialog.open( mActivity, R.string.sk_fd_what_import,
+                    SkFileDialog.pathOf( ru.yanus171.feedexfork.parser.OPML.getEximportDir() ), false, "zip", "opml", "xml", "backup" ), requestCode );
+            return;
+        }
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
@@ -168,7 +181,8 @@ public class GeneralPrefsActivity extends BaseActivity {
                             Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION );
                 } catch ( Exception ignored ) {}
                 if ( mPendingDirKey != null ) {
-                    PrefUtils.putString( mPendingDirKey, uri.toString() );
+                    final String path = SkFileDialog.pathOf( uri.toString() );
+                    PrefUtils.putString( mPendingDirKey, path != null ? path : uri.toString() );
                     Eximport.onDirPicked();
                 }
                 return;
@@ -177,6 +191,6 @@ public class GeneralPrefsActivity extends BaseActivity {
                 return;
             }
         }
-        mAddCustomFileSelectDialog.onActivityResult( this, requestCode, resultCode, data, false );
+        mAddCustomFileSelectDialog.onActivityResult( this, requestCode, resultCode, data );
     }
 }

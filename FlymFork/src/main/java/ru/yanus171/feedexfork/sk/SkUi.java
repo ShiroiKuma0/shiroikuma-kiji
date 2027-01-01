@@ -49,7 +49,9 @@ public final class SkUi {
         final GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(radius);
-        return new RippleDrawable(ColorStateList.valueOf(SkRoles.ripple(frameColor)), frame, mask);
+        // Without a frame it still answers the finger.
+        final int press = frameColor == 0 ? SkRoles.get(SkRole.TAB_FRAME) : frameColor;
+        return new RippleDrawable(ColorStateList.valueOf(SkRoles.ripple(press)), frame, mask);
     }
 
     /** A thin rounded frame around a box (the language list, the hit list). */

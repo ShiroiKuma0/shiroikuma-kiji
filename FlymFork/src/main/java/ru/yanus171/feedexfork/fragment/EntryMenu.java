@@ -31,7 +31,6 @@ public class EntryMenu {
             inflateSubMenu(menu, inflater, R.id.menu_share_group, R.menu.entry_menu_share);
             inflateSubMenu(menu, inflater, R.id.menu_display_options_group, R.menu.entry_menu_display);
             inflateSubMenu(menu, inflater, R.id.menu_reload_group, R.menu.entry_menu_reload);
-            menu.findItem(R.id.menu_star).setShowAsAction( GetIsActionBarHidden() ? MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW : MenuItem.SHOW_AS_ACTION_ALWAYS );
         } else
             inflater.inflate(mMenuID, menu);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
@@ -87,6 +86,14 @@ public class EntryMenu {
 
     public void open() {
         openOptionsMenu(R.menu.entry);
+    }
+
+    /** 白い熊: after a part of the menu was shown by itself, the whole one is the screen's menu again. */
+    public void reset() {
+        if ( mMenuID == R.menu.entry )
+            return;
+        mMenuID = R.menu.entry;
+        mActivity.invalidateOptionsMenu();
     }
 
     private void openOptionsMenu( int menuID ) {

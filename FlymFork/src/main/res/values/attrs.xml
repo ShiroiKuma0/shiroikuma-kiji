@@ -5,6 +5,8 @@
     <attr name="colorDrawerBackground" format="color" />
     <attr name="colorPrefCategoryBackground" format="color|reference" />
     <attr name="colorPrefItemBackground" format="color" />
+    <!-- 白い熊: the width of a dialog of Theme.CreateDialog; Theme.TintDialog applies it. -->
+    <attr name="skDialogWidth" format="dimension" />
     <declare-styleable name="ru.yanus171.feedexfork.view.ColorPreference">
         <attr name="istransparency" format="boolean" />
         <attr name="text" format="string" />

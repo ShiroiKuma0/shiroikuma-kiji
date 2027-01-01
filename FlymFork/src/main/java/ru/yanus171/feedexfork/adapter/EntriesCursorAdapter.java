@@ -221,11 +221,16 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
     private boolean mGridMode = PrefUtils.getBoolean("list_layout_grid", true);
     private int mGridTitleLines = GridLayoutPrefs.get(GridLayoutPrefs.TITLE_LINES, 3);
     private int mGridImageHeight = GridLayoutPrefs.get(GridLayoutPrefs.IMAGE_HEIGHT, 100);
+    private float mCardZoom = ru.yanus171.feedexfork.sk.SkZoom.cards(); // 白い熊: two fingers on the list
+
+    /** 白い熊: read on the screen, not yet in the database. */
+    public static boolean isWaitingAsRead( long entryId ) { return isInMarkAsReadList( EntryUri( entryId ).toString() ); }
 
     public void RefreshGridSettings() {
         mGridMode = PrefUtils.getBoolean("list_layout_grid", true);
         mGridTitleLines = GridLayoutPrefs.get(GridLayoutPrefs.TITLE_LINES, 3);
         mGridImageHeight = GridLayoutPrefs.get(GridLayoutPrefs.IMAGE_HEIGHT, 100);
+        mCardZoom = ru.yanus171.feedexfork.sk.SkZoom.cards();
     }
 
     public EntriesCursorAdapter(Context context, Uri uri, Cursor cursor, boolean showFeedInfo, boolean showEntryTextFromFeedSetup, boolean showUnread, EntriesListFragment entriesListFragment) {
@@ -433,6 +438,9 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
                                         selection.start( holder.entryID );
                                 } ).mark(),
 
+                                new MenuItem( isTapBehind() ? R.string.sk_tab_open_show : R.string.sk_tab_open_behind, R.drawable.ic_web_asset, (_1, _2) ->
+                                    OpenArticle( holder, !isTapBehind() ) ).mark(),
+
                                 new MenuItem(R.string.context_menu_delete, R.drawable.ic_delete, (_1, _2) ->
                                     EntriesListFragment.ShowDeleteDialog(view.getContext(), holder.titleTextView.getText().toString(), holder.entryID, holder.entryLink) ).destructive(),
 
@@ -597,6 +605,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
 
 
         final ViewHolder holder = (ViewHolder) view.getTag(R.id.holder);
+        ru.yanus171.feedexfork.sk.SkZoom.card( view, mCardZoom, holder.titleTextView, holder.textPreviewTextView, holder.textTextView );
         holder.entryID = cursor.getLong(mIdPos);
         holder.entryLink = cursor.getString(mUrlPos);
         // 白い熊: a selected article (EntrySelection) wears the accent frame and a ✓.
@@ -664,6 +673,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         holder.collapsedBtn.setVisibility( IsShowEntryText() || !isExpandArticleText ? View.GONE : View.VISIBLE );
         holder.collapsedBtn.setImageResource( holder.isTextExpanded() ? R.drawable.ic_keyboard_arrow_down_gray : R.drawable.ic_keyboard_arrow_right_gray );
         ru.yanus171.feedexfork.utils.FontUtil.apply(holder.titleTextView, ru.yanus171.feedexfork.utils.FontUtil.TITLE, 18 + PrefUtils.getFontSizeEntryList() );
+        ru.yanus171.feedexfork.sk.SkZoom.text( holder.titleTextView, mCardZoom );
         final boolean showBigImage = getBoolean(SHOW_ARTICLE_BIG_IMAGE, false) && IsShowArticleBigImagesEnabled( mUri );;
         holder.mainImgView.setVisibility( View.GONE );
         holder.mainBigImgView.setVisibility( View.GONE );
@@ -757,6 +767,16 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
             }
         }
 
+        // 白い熊: an article open in a tab says so.
+        if ( ru.yanus171.feedexfork.sk.SkTabs.article( holder.entryID ) != null ) {
+            final TextView line = mGridMode && !isTextShown ? holder.gridDateLine : holder.dateTextView;
+            final String mark = "  ▣ " + line.getContext().getString( R.string.sk_card_open );
+            final android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder( line.getText() ).append( mark );
+            text.setSpan( new android.text.style.ForegroundColorSpan( ru.yanus171.feedexfork.sk.SkRoles.get( ru.yanus171.feedexfork.sk.SkRole.TAB_ARTICLE ) ),
+                          text.length() - mark.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE );
+            line.setText( text );
+        }
+
         {
             final int max = PrefUtils.getIntFromText( "article_list_size_progressbar_maxsize", 50 ) * KBYTE;
             if ( max > 0 && ( mShowFeedInfo || !mIsAutoSetAsRead ) ) {
@@ -800,6 +820,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
             if ( !s.isEmpty() ) {
                 holder.textPreviewTextView.setText(getBoldText(s));
                 ru.yanus171.feedexfork.utils.FontUtil.apply(holder.textPreviewTextView, ru.yanus171.feedexfork.utils.FontUtil.LIST_TEXT, 14 + PrefUtils.getFontSizeEntryList());
+                ru.yanus171.feedexfork.sk.SkZoom.text( holder.textPreviewTextView, mCardZoom );
                 holder.textPreviewTextView.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -948,7 +969,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         return IsShowEntryText() || holder.isTextExpanded();
     }
 
-    private boolean isInMarkAsReadList(String entryUri) {
+    private static boolean isInMarkAsReadList(String entryUri) {
         synchronized ( EntriesCursorAdapter.class ) {
             return mMarkAsReadList.contains(entryUri);
         }
@@ -1074,7 +1095,20 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         return temp.contains( "<img" );
     }
 
-    private void OpenArticle( ViewHolder holder ) {
+    // 白い熊: a tap shows the article or opens it in a tab behind, as set on the UI page; the menu of a
+    // held card offers the other of the two.
+    private static boolean isTapBehind() { return PrefUtils.getBoolean( "sk_open_behind", false ); }
+
+    private void OpenArticle( ViewHolder holder ) { OpenArticle( holder, isTapBehind() && ru.yanus171.feedexfork.sk.SkTabs.article( holder.entryID ) == null ); }
+
+    private void OpenArticle( ViewHolder holder, boolean behind ) {
+        if ( behind ) {
+            ru.yanus171.feedexfork.sk.SkTabs.openArticle( holder.entryID, holder.entryLink, holder.titleTextView.getText().toString(), mUri.toString(), false );
+            Status().End( mEntryActivityStartingStatus );
+            mEntryActivityStartingStatus = 0;
+            UiUtils.toast( R.string.sk_tab_opened_behind );
+            return;
+        }
         holder.textTextView.getContext().startActivity(FetcherService.GetEntryActivityIntent(Intent.ACTION_VIEW, ContentUris.withAppendedId(mUri, holder.entryID))
                                    .putExtra( "SCROLL_TEXT", holder.getSearchText() )
                                    .putExtra( NEW_TASK_EXTRA, false )
@@ -1200,6 +1234,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
         //SetTextViewHTMLWithLinks(holder.textTextView, text );
         holder.textTextView.setText( text );
         ru.yanus171.feedexfork.utils.FontUtil.apply(holder.textTextView, ru.yanus171.feedexfork.utils.FontUtil.LIST_TEXT, 18 + PrefUtils.getFontSizeEntryList());
+        ru.yanus171.feedexfork.sk.SkZoom.text( holder.textTextView, mCardZoom );
         //holder.openArticle.setText( R.string.open_article );
         //holder.openArticle.setVisibility(isReadMore ? View.VISIBLE : View.GONE );
     }

@@ -56,6 +56,13 @@ public class MenuItem {
         this.mIntent = intent;
         this.mHeader = false;
     }
+    public MenuItem(String text, Integer icon, DialogInterface.OnClickListener listener) {
+        this.text = text;
+        this.icon = icon;
+        this.mListener = listener;
+        this.mIntent = null;
+        this.mHeader = false;
+    }
     // The plain title line a menu opens with
     MenuItem(String text ) {
         this.text = text;
@@ -73,6 +80,8 @@ public class MenuItem {
     public MenuItem destructive() { mRole = MenuPills.Role.DELETE; return this; }
     /** The row loads from the network: its icon takes the connect colour. */
     public MenuItem connect() { mRole = MenuPills.Role.CONNECT; return this; }
+    /** The row hides or puts away: its icon takes the block colour. */
+    public MenuItem block() { mRole = MenuPills.Role.BLOCK; return this; }
     /** The row marks, stars or labels: its icon takes the mark colour. */
     public MenuItem mark() { mRole = MenuPills.Role.MARK; return this; }
 

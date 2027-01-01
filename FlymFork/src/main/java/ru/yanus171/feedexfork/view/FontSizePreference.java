@@ -22,7 +22,7 @@ public class FontSizePreference extends Preference {
     private static final int MAX = 48;
     public FontSizePreference(Context context, AttributeSet attrs) { super(context, attrs); }
     public FontSizePreference(Context context) { super(context); }
-    private String cat() { String k = getKey(); int i = k.lastIndexOf('_'); return i >= 0 ? k.substring(i + 1) : k; }
+    private String cat() { String k = getKey(); int i = k.lastIndexOf('_'); final String c = i >= 0 ? k.substring(i + 1) : k; return "side".equals(c) ? FontUtil.DRAWER : c; }
     private int getValue() { try { return Integer.parseInt(getPersistedString("0")); } catch (Exception e) { return 0; } }
     private void update(TextView label, TextView valueView, TextView preview, int value) {
         String t = getTitle() == null ? "" : getTitle().toString();

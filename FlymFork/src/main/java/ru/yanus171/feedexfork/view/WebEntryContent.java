@@ -157,12 +157,12 @@ public class WebEntryContent {
         if ( !layout.equals( "Hidden" ) ) {
             content.append(BUTTON_SECTION_START);
             if (canShowSwitchToFullText())
-                addButtonHtml(content, R.string.get_full_text, "onClickFullText");
+                addButtonHtml(content, R.string.get_full_text, "onClickFullText", ArticlePills.Icon.FULL_TEXT);
             if (canShowSwitchToOriginal())
-                addButtonHtml(content, R.string.original_text, "onClickOriginalText");
+                addButtonHtml(content, R.string.original_text, "onClickOriginalText", ArticlePills.Icon.ORIGINAL);
             if (canShowReloadFullText())
-                addButtonHtml(content, R.string.btn_reload_full_text, "onReloadFullText");
-            addButtonHtml(content, R.string.menu_go_back, "onClose");
+                addButtonHtml(content, R.string.btn_reload_full_text, "onReloadFullText", ArticlePills.Icon.RELOAD);
+            addButtonHtml(content, R.string.menu_go_back, "onClose", ArticlePills.Icon.LEAVE);
 
             content.append(BUTTON_SECTION_END).append(BOTTOM_PAGE).append(BODY_END);
         }
@@ -171,23 +171,68 @@ public class WebEntryContent {
         return content.toString();
     }
 
-    private void addButtonHtml(StringBuilder content, int captionID, String methodName) {
+    // --- 白い熊: the article as a file (ArticleSaver) ---
+
+    String link() { return mLink; }
+
+    private static String plain(String html) {
+        return html == null ? "" : Jsoup.parse(html).text().trim();
+    }
+
+    private String source() {
+        return mFeedID == null || mFeedID.equals(GetExtrenalLinkFeedID()) ? "" : plain(getFeedTitle(mFeedID));
+    }
+
+    ru.yanus171.feedexfork.utils.SaveName.Article nameParts() {
+        final ru.yanus171.feedexfork.utils.SaveName.Article a = new ru.yanus171.feedexfork.utils.SaveName.Article();
+        a.title = plain(mTitle);
+        a.author = plain(mAuthor);
+        a.source = source();
+        final String host = mLink.startsWith("http") ? Uri.parse(mLink).getHost() : null;
+        a.site = host == null ? "" : host.replaceFirst("^www\\.", "");
+        a.date = mDate;
+        a.saved = System.currentTimeMillis();
+        return a;
+    }
+
+    ru.yanus171.feedexfork.utils.ArticlePage page() {
+        final Context context = getContext();
+        final ru.yanus171.feedexfork.utils.ArticlePage p = new ru.yanus171.feedexfork.utils.ArticlePage();
+        final Date date = new Date(mDate);
+        p.title = plain(mTitle);
+        p.author = plain(mAuthor);
+        p.source = source();
+        p.link = mLink;
+        p.date = mDate <= 0 ? "" : DateFormat.getLongDateFormat(context).format(date) + " " + DateFormat.getTimeFormat(context).format(date);
+        p.body = mContentText == null ? "" : mContentText;
+        p.rtl = isTextRTL(mTitle);
+        p.original = context.getString(R.string.sk_save_original);
+        p.noPicture = context.getString(R.string.sk_save_no_picture);
+        p.text = Theme.GetTextColor();
+        p.ground = Theme.GetBackgroundColor();
+        p.links = Theme.GetColor(LINK_COLOR, R.string.default_link_color);
+        p.dim = Theme.GetColor(SUBTITLE_COLOR, android.R.color.black);
+        p.quote = Theme.GetColor(QUOTE_LEFT_COLOR, android.R.color.black);
+        p.picture = PrefUtils.isImageWhiteBackground() ? "white" : "";
+        p.weight = PrefUtils.getIntFromText("font_weight_body", 0);
+        return p;
+    }
+
+    /** The address of the reading font, or of the font of the headings; empty for the default. */
+    String fontAddress(boolean isHeading) {
+        String family = PrefUtils.getString(isHeading ? "font_family_heading" : "font_family_body", "");
+        if (family.isEmpty() && !isHeading)
+            family = PrefUtils.getString("fontFamily", DefaultFontFamily);
+        return family.isEmpty() ? "" : GetTypeFaceLocalUrl(family, false);
+    }
+
+    private void addButtonHtml(StringBuilder content, int captionID, String methodName, ArticlePills.Icon icon) {
         final String layout = PrefUtils.getString( "setting_article_text_buttons_layout", ARTICLE_TEXT_BUTTON_LAYOUT_HORIZONTAL );
-        content.append(BUTTON_START(layout));
-        content.append(MainApplication.getContext().getString(captionID))
-                .append(BUTTON_MIDDLE).append(String.format("injectedJSObject.%s();", methodName) );
-        content.append(BUTTON_END(layout));
+        final boolean isHorizontal = layout.equals( ARTICLE_TEXT_BUTTON_LAYOUT_HORIZONTAL );
+        content.append( isHorizontal ? "" : "<p class='button'>" )
+                .append( ArticlePills.html( icon, MainApplication.getContext().getString(captionID), "injectedJSObject." + methodName + "();" ) )
+                .append( isHorizontal ? "" : "</p>" );
     }
-
-    private static String BUTTON_START( String layout ) {
-        return ( layout.equals( ARTICLE_TEXT_BUTTON_LAYOUT_HORIZONTAL ) ? "" : "<p class='button'>" ) + "<input type='button' value='";
-    }
-    private static final String BUTTON_MIDDLE = "' onclick='";
-    private static String BUTTON_END( String layout ) {
-        return "'/>" + (layout.equals(ARTICLE_TEXT_BUTTON_LAYOUT_HORIZONTAL) ? "" : "</p>");
-    }
-
-
 
     private String GetCSS() {
         String bodyFamilyName = PrefUtils.getString("font_family_body", "");
@@ -259,9 +304,7 @@ public class WebEntryContent {
                 + ".categories {font-style: italic; color: " + Theme.GetColor(SUBTITLE_COLOR, android.R.color.black) + "}\n "
                 + ".button-section p {font-family: \"MainFont\"; font-size: " + mainFontSize + "; margin: 0.1cm 0 0.2cm 0}\n "
                 + ".button-section p.marginfix {margin: 0.2cm 0 0.2cm 0}\n"
-                // 白い熊: the end-of-article actions are outlined pills in the text colour (black-yellow-theme
-                // skill — never a filled slab, no white text): 1.25 dp frame, background showing through.
-                + ".button-section input, .button-section a {font-family: \"MainFont\"; font-size: " + mainFontSize + "; color: " + Theme.GetTextColor() + "; background-color: transparent; -webkit-appearance: none; text-decoration: none; border: 1.25px solid " + Theme.GetTextColor() + "; border-radius: 100px; padding: 0.15em 0.9em; margin: 0.2cm}\n "
+                + ArticlePills.style( mainFontSize )
                 + "." + TAG_BUTTON_CLASS + ", ." + TAG_BUTTON_CLASS_CATEGORY + ", ." + TAG_BUTTON_CLASS_DATE + ", ." + TAG_BUTTON_CLASS_CATEGORY + ", ." + TAG_BUTTON_FULL_TEXT_ROOT_CLASS + ", ." + TAG_BUTTON_CLASS_HIDDEN
                 + " { font-size: " + mainFontSize + "; color: #FFFFFF; background-color: " + Theme.GetToolBarColor() + "; text-decoration: none; border: none; border-radius:0.2cm;  margin-right: 0.2cm; padding-top: 0.0cm; padding-bottom: 0.0cm; padding-left: 0.2cm; padding-right: 0.2cm}\n "
                 + "." + TAG_BUTTON_CLASS + " i { background-color: " + Theme.GetToolBarColor() + "}\n "

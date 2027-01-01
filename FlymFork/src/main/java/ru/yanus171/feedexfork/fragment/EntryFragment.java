@@ -128,7 +128,8 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     public static final String STATE_RELOAD_WITH_DEBUG = "STATE_RELOAD_WITH_DEBUG";
 
     private boolean mIgnoreNextLoading = false;
-    private int mCurrentPagerPos = 0;
+    // 白い熊: the article is always the middle page (TabPagerAdapter).
+    private int mCurrentPagerPos = TabPagerAdapter.SHOWN;
     private int mLastPagerPos = -1;
     private long mInitialEntryId = -1;
     private ViewPager mEntryPager;
@@ -158,15 +159,10 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
         mForceFullTextReload = getActivity().getIntent().getBooleanExtra(FORCE_FULLTEXT_EXTRA, false);
         Dog.v( TAG, "mForceFullTextReload = " + mForceFullTextReload );
         mOrientation = new EntryOrientation( this );
-        Uri uri = getActivity().getIntent().getData();
-        if ( IsExternalLink( uri ) || LocalFile.Is( uri ) )
-            mEntryPagerAdapter = new SingleEntryPagerAdapter( this );
-        else
-            mEntryPagerAdapter = new EntryPagerAdapter( this );
+        mEntryPagerAdapter = new TabPagerAdapter( this );
 
         mWhereSQL = getActivity().getIntent().getStringExtra( WHERE_SQL_EXTRA );
         if ( savedInstanceState != null ) {
-            mCurrentPagerPos = savedInstanceState.getInt(STATE_CURRENT_PAGER_POS, 0);
             mBaseUri = savedInstanceState.getParcelable(STATE_BASE_URI);
             //outState.putLongArray(STATE_ENTRIES_IDS, mEntriesIds);
             mInitialEntryId = savedInstanceState.getLong(STATE_INITIAL_ENTRY_ID, -1);
@@ -220,13 +216,10 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
         if (savedInstanceState != null) {
             mBaseUri = savedInstanceState.getParcelable(STATE_BASE_URI);
             mInitialEntryId = savedInstanceState.getLong(STATE_INITIAL_ENTRY_ID);
-            mLastPagerPos = mCurrentPagerPos;
         }
 
-        if ( mEntryPagerAdapter instanceof EntryPagerAdapter )
-            setupPageChangeListener();
+        setupPageChangeListener();
 
-        mRootView.findViewById(R.id.layoutColontitul).setVisibility(View.VISIBLE);
         mRootView.findViewById(R.id.statusText).setVisibility(View.GONE);
         if ( mTapZones != null ) {
             mRootView.findViewById(R.id.leftTopBtn).setOnClickListener(v -> {
@@ -277,6 +270,8 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             });
         }
 
+        mScrollBar = ru.yanus171.feedexfork.sk.SkScrollBar.over( (ViewGroup) mEntryPager.getParent(), mEntryPager,
+                mRootView.findViewById( R.id.statusLayout ), new ArticleScroll() );
         setupUpStarSwipe();
 
         SetStarFrameWidth(0);
@@ -290,20 +285,20 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     }
 
     public void PageUp() {
-        mEntryPagerAdapter.GetEntryView( mEntryPager.getCurrentItem() ).scrollOneScreen(-1);
+        if ( GetSelectedEntryView() != null )
+            GetSelectedEntryView().scrollOneScreen(-1);
     }
 
     public void PageDown() {
-        mEntryPagerAdapter.GetEntryView( mEntryPager.getCurrentItem() ).scrollOneScreen(1);
+        if ( GetSelectedEntryView() != null )
+            GetSelectedEntryView().scrollOneScreen(1);
     }
 
     public void NextEntry() {
-        if ( mEntryPager.getCurrentItem() < mEntryPager.getAdapter().getCount() - 1  )
-            mEntryPager.setCurrentItem( mEntryPager.getCurrentItem() + 1, true );
+        mEntryPager.setCurrentItem( mCurrentPagerPos + 1, true );
     }
     public void PreviousEntry() {
-        if ( mEntryPager.getCurrentItem() > 0  )
-            mEntryPager.setCurrentItem( mEntryPager.getCurrentItem() - 1, true );
+        mEntryPager.setCurrentItem( mCurrentPagerPos - 1, true );
     }
 
     @Override
@@ -334,6 +329,13 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
         super.onDetach();
     }
 
+    // 白い熊: the answer of 書類管理's "Save file" dialog
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if ( !ru.yanus171.feedexfork.view.ArticleSaver.onResult( this, requestCode, resultCode, data ) )
+            super.onActivityResult( requestCode, resultCode, data );
+    }
+
     @Override
     public void onDestroy() {
         FetcherService.Status().deleteObserver(mStatusText);
@@ -361,7 +363,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
         markPrevArticleAsRead();
         // 白い熊: back from the site's browser check, passed: load the article now.
         if ( ru.yanus171.feedexfork.activity.SiteCheckActivity.takePassed( getCurrentEntryID() ) && GetSelectedEntryWebView() != null )
-            GetSelectedEntryWebView().LoadFullText( ru.yanus171.feedexfork.utils.ArticleTextExtractor.MobilizeType.Yes, true, false );
+            GetSelectedEntryWebView().LoadFullTextAfterCheck();
         ru.yanus171.feedexfork.automation.ScreenState.onResume( this );
     }
 
@@ -389,7 +391,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     @Override
     public void onPause() {
         ru.yanus171.feedexfork.automation.ScreenState.onPause( this );
-        EntryView entryView = mEntryPagerAdapter.GetEntryView( mEntryPager.getCurrentItem() );
+        EntryView entryView = mEntryPagerAdapter.GetEntryView( mCurrentPagerPos );
         if (entryView != null)
             entryView.SaveScrollPos();
 
@@ -420,6 +422,8 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             GetSelectedEntryView().onPrepareOptionsMenu( menu );
         setItemVisible( menu, R.id.menu_actionbar_visible, PrefUtils.isTapActionEnabled() );
         mOrientation.onPrepareOptionsMenu( menu );
+        if ( getEntryActivity().mBars != null )
+            getEntryActivity().mBars.bindMenu( menu );
     }
 
     private void ShowReadingSliderDialog(final String prefKey, int titleResId, int defVal, final int min, final int max) {
@@ -519,10 +523,12 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             case R.id.menu_full_screen: {
                 getEntryActivity().setFullScreen(!GetIsStatusBarHidden(), GetIsActionBarHidden() );
                 item.setChecked( GetIsStatusBarHidden() );
+                return true; // 白い熊: without it the article was marked unread and closed
             }
             case R.id.menu_actionbar_visible: {
                 getEntryActivity().setFullScreen( GetIsStatusBarHidden(), !GetIsActionBarHidden() );
                 item.setChecked( !GetIsActionBarHidden() );
+                return true;
             }
             case R.id.menu_mark_as_unread: {
                 mMarkAsUnreadOnFinish = true;
@@ -588,71 +594,101 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
         else
             return "";
     }
+    /** 白い熊: shows an article of the database; a link has been shown by the activity already. */
     @SuppressLint("StaticFieldLeak")
     public void setData(final Uri uri) {
-        mCurrentPagerPos = 0;
-        mBaseUri = null;
+        if ( IsExternalLink( uri ) )
+            return;
         Dog.v( TAG, "setData " + uri );
-
+        final Uri base = Uri.parse( FeedData.EntryColumns.PARENT_URI(uri.getPath()).toString().replaceAll( "-1$", "" ) );
+        long id = -1;
+        try {
+            id = Long.parseLong( uri.getLastPathSegment() );
+        } catch ( RuntimeException ignored ) { }
+        final long entryId = id;
+        mWantedEntryId = entryId;
         new AsyncTask<Void, Void, Void>() {
+            private Entry mEntry = null;
+            private String mTitle = "";
+            private FeedFilters mEntryFilters = null;
+
             @Override
             protected Void doInBackground(Void... voids) {
                 Timer timer = new Timer( "EntryFr.setData" );
-                Dog.v( String.format( "EntryFragment.setData( %s )", uri == null ? "" : uri.toString() ) );
-
-                //PrefUtils.putString( PrefUtils.LAST_URI, uri.toString() );
                 SetEntryReadTime( uri );
-                if ( mEntryPagerAdapter instanceof EntryPagerAdapter ) {
-                    mBaseUri = FeedData.EntryColumns.PARENT_URI(uri.getPath());
-                    if ( mBaseUri.toString().endsWith( "-1" ) )
-                        mBaseUri = Uri.parse(mBaseUri.toString().replace("-1", "" ));
-                    Dog.v(String.format("EntryFragment.setData( %s ) baseUri = %s", uri.toString(), mBaseUri));
-                    try {
-                        mInitialEntryId = Long.parseLong(uri.getLastPathSegment());
-                    } catch (Exception unused) {
-                        mInitialEntryId = -1;
+                try ( Cursor c = MainApplication.getContext().getContentResolver().query( EntryColumns.CONTENT_URI( entryId ),
+                        new String[]{EntryColumns.LINK, EntryColumns.TITLE, EntryColumns.FEED_ID}, null, null, null ) ) {
+                    if ( c != null && c.moveToFirst() ) {
+                        mEntry = new Entry( entryId, c.isNull( 0 ) ? "" : c.getString( 0 ) );
+                        mTitle = c.isNull( 1 ) ? "" : c.getString( 1 );
+                        mEntryFilters = new FeedFilters( c.getString( 2 ) );
                     }
-                    final ContentResolver cr = MainApplication.getContext().getContentResolver();
-                    String entriesOrder = PrefUtils.getBoolean(PrefUtils.DISPLAY_OLDEST_FIRST, false) ? Constants.DB_ASC : Constants.DB_DESC;
-                    // Load the entriesIds list. Should be in a loader... but I was too lazy to do so
-                    try ( Cursor entriesCursor = cr.query( mBaseUri, FeedData.EntryColumns.PROJECTION_ID, mWhereSQL, null, FeedData.EntryColumns.DATE + entriesOrder) ) {
-                        mEntryPagerAdapter.setData(entriesCursor );
-                    }
-                    if ( mInitialEntryId != -1 ){
-                        final int index = mEntryPagerAdapter.GetEntryIndexByID( mInitialEntryId );
-                        if ( index >= 0 ) {
-                            mCurrentPagerPos = index;
-                            mLastPagerPos = index;
-                        }
-                    }
-
-                    if ( getCurrentEntryID() != -1 ) {
-                        CancelStarNotification(getCurrentEntryID());
-                        try (Cursor curEntry = cr.query(EntryColumns.CONTENT_URI(getCurrentEntryID()), new String[]{EntryColumns.FEED_ID}, null, null, null)) {
-                            if (curEntry.moveToFirst()) {
-                                final String feedID = curEntry.getString(0);
-                                mFilters = new FeedFilters(feedID);
-                            }
-                        }
-                    }
-                } else if ( mEntryPagerAdapter instanceof SingleEntryPagerAdapter ) {
-                    mBaseUri = EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI( FetcherService.GetExtrenalLinkFeedID() );
-                    mCurrentPagerPos = 0;
                 }
                 timer.End();
                 return null;
             }
 
-
             @Override
             protected void onPostExecute(Void result) {
-                if ( mEntryPager.getAdapter() == null )
-                    mEntryPager.setAdapter(mEntryPagerAdapter);
-                if (mCurrentPagerPos != -1) {
-                    mEntryPager.setCurrentItem(mCurrentPagerPos);
+                if ( getActivity() == null || getActivity().isFinishing() || mWantedEntryId != entryId )
+                    return; // left meanwhile, or another article was asked for
+                if ( mEntry == null )
+                    openMissing( entryId );
+                else {
+                    mFilters = mEntryFilters;
+                    show( mEntry, base, mTitle );
                 }
             }
         }.execute();
+    }
+    private long mWantedEntryId = -1;
+
+    /** The article is no longer in the database: it is loaded again by its address, if that is known. */
+    private void openMissing( long entryId ) {
+        final ru.yanus171.feedexfork.sk.SkTabs.Tab tab = ru.yanus171.feedexfork.sk.SkTabs.article( entryId );
+        if ( tab != null && !tab.link.isEmpty() ) {
+            tab.entry = 0;
+            getEntryActivity().goTo( tab );
+        } else if ( tab != null )
+            getEntryActivity().closeTab( tab );
+        else
+            getActivity().finish();
+    }
+
+    public void showLink( long entryId, String link ) {
+        mWantedEntryId = entryId;
+        show( new Entry( entryId, link ), EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI( FetcherService.GetExtrenalLinkFeedID() ), "" );
+    }
+
+    private void show( Entry entry, Uri base, String title ) {
+        mBaseUri = base;
+        mInitialEntryId = entry.mID;
+        mLastPagerPos = -1;
+        if ( !getEntryActivity().mIsNewTask ) {
+            ru.yanus171.feedexfork.sk.SkTabs.Tab tab = ru.yanus171.feedexfork.sk.SkTabs.article( entry.mID );
+            ru.yanus171.feedexfork.sk.SkTabs.openArticle( entry.mID, entry.mLink,
+                    title.isEmpty() && ( tab == null || tab.title.isEmpty() ) ? entry.mLink : title, base.toString(), true );
+            PrefUtils.putString( PrefUtils.LAST_ENTRY_URI, getUriOf( entry.mID ).toString() );
+        }
+        CancelStarNotification( entry.mID );
+        final boolean isSame = GetSelectedEntryView() != null && GetSelectedEntryView().mEntryId == entry.mID;
+        ( (TabPagerAdapter) mEntryPagerAdapter ).show( entry );
+        if ( isSame && mForceFullTextReload )
+            restartCurrentEntryLoader();
+        if ( mEntryPager.getAdapter() == null )
+            mEntryPager.setAdapter( mEntryPagerAdapter );
+        mEntryPager.setCurrentItem( mCurrentPagerPos, false );
+        if ( !isSame && GetSelectedEntryView() != null && isResumed() ) {
+            GetSelectedEntryView().onResume();
+            GetSelectedEntryView().onPageSelected();
+        }
+        update();
+    }
+    private Uri getUriOf( long entryId ) { return ContentUris.withAppendedId( mBaseUri, entryId ); }
+
+    /** The names on the pages beside the article follow the tabs. */
+    public void updateNeighbours() {
+        ( (TabPagerAdapter) mEntryPagerAdapter ).updateNames();
     }
 
     public void SetEntryReadTime(Uri entryUri) {
@@ -665,23 +701,42 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     }
 
     public void UpdateHeader() {
-        EntryView entryView = GetSelectedEntryView();
-        EntryView.ProgressInfo info = new EntryView.ProgressInfo();
-        if (entryView != null)
-            info = entryView.getProgressInfo();
-        if ( getBaseActivity() != null )
-            getBaseActivity().UpdateHeader( info.max,
-                                            info.progress,
-                                            info.step,
-                                            GetIsStatusBarHidden(),
-                                            GetIsActionBarHidden() );
+        if ( mScrollBar != null )
+            mScrollBar.update();
+    }
+
+    // 白い熊: the scroll bar of the article, and how far it is read.
+    private ru.yanus171.feedexfork.sk.SkScrollBar mScrollBar = null;
+    private class ArticleScroll implements ru.yanus171.feedexfork.sk.SkScrollBar.Source {
+        private ru.yanus171.feedexfork.view.WebViewExtended web() {
+            final EntryView view = GetSelectedEntryView();
+            return view != null && view.mView instanceof ru.yanus171.feedexfork.view.WebViewExtended
+                    ? (ru.yanus171.feedexfork.view.WebViewExtended) view.mView : null;
+        }
+        private double room( ru.yanus171.feedexfork.view.WebViewExtended web ) { return web.GetContentHeight() - web.getHeight(); }
+        @Override public float part() {
+            final ru.yanus171.feedexfork.view.WebViewExtended web = web();
+            if ( web == null || room( web ) < 2 )
+                return -1;
+            return !web.canScrollVertically( 1 ) ? 1 : (float) Math.max( 0, Math.min( 1, web.getScrollY() / room( web ) ) );
+        }
+        @Override public void scrollTo( float part ) {
+            final ru.yanus171.feedexfork.view.WebViewExtended web = web();
+            if ( web != null && room( web ) >= 2 )
+                web.scrollTo( 0, (int) Math.round( part * room( web ) ) );
+        }
+        @Override public String count() {
+            final float part = part();
+            return part < 0 ? "" : Math.round( part * 100 ) + "%";
+        }
+        @Override public View corner() { return null; }
     }
 
     @NonNull
     @Override
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
         Timer.Start( id, "EntryFr.onCreateLoader" );
-        Entry entry = mEntryPagerAdapter.GetEntry( id );
+        Entry entry = mEntryPagerAdapter.GetEntry( mCurrentPagerPos );
         CursorLoader cursorLoader = new CursorLoader(getActivity(), EntryColumns.CONTENT_URI(entry.mID), null, null, null, null);
         cursorLoader.setUpdateThrottle(100);
         return cursorLoader;
@@ -705,6 +760,8 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
         if ( view != null ) {
             view.setCursor( cursor );
             view.loadingDataFinished();
+            if ( !getEntryActivity().mIsNewTask && getCurrentEntryID() == view.mEntryId )
+                ru.yanus171.feedexfork.sk.SkTabs.setTitle( view.mEntryId, view.mTitle, getCurrentEntryLink() );
             if ( view == GetSelectedEntryView() )
                 mOrientation.loadingDataFinished( view );
             if ( mForceFullTextReload && view == GetSelectedEntryView()
@@ -828,42 +885,23 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     private void setupPageChangeListener() {
         mEntryPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
 
+            private int mSelected = TabPagerAdapter.SHOWN;
+
+            @Override public void onPageScrolled(int i, float v, int i2) {}
+            @Override public void onPageSelected(int i) { mSelected = i; }
+
+            // 白い熊: a swipe goes to the next open tab. Once the pager rests on the page beside the
+            // article, that tab's article is opened, and it is shown in the middle again.
             @Override
-            public void onPageScrolled(int i, float v, int i2) {
-            }
-
-            @SuppressLint("DefaultLocale")
-            @Override
-            public void onPageSelected(int i) {
-                {
-                    EntryView lastEntryView = mEntryPagerAdapter.mEntryViews.get( mCurrentPagerPos );
-                    if ( lastEntryView != null )
-                        lastEntryView.onPause();
-                }
-                mCurrentPagerPos = i;
-                ru.yanus171.feedexfork.sk.SkDiag.article( "page selected " + i );
-
-                final boolean isForward = mLastPagerPos < mCurrentPagerPos;
-
-                if ( !getEntryActivity().mIsNewTask )
-                    PrefUtils.putString(PrefUtils.LAST_ENTRY_URI, ContentUris.withAppendedId(mBaseUri, getCurrentEntryID()).toString());
-
-                CancelStarNotification( getCurrentEntryID() );
-
-                update();
-                markPrevArticleAsRead();
-
-                if ( GetSelectedEntryView() != null ) {
-                    GetSelectedEntryView().onResume();
-                    GetSelectedEntryView().onPageSelected();
-                }
-                final String text = String.format( "+%d", isForward ? mEntryPagerAdapter.getCount() - mLastPagerPos - 1 : mLastPagerPos );
-                UiUtils.styledToast( getContext(), text, Toast.LENGTH_SHORT );
-                mLastPagerPos = i;
-            }
-
-            @Override
-            public void onPageScrollStateChanged(int i) {
+            public void onPageScrollStateChanged(int state) {
+                if ( state != ViewPager.SCROLL_STATE_IDLE || mSelected == TabPagerAdapter.SHOWN )
+                    return;
+                final ru.yanus171.feedexfork.sk.SkTabs.Tab next = getEntryActivity() == null || getEntryActivity().mIsNewTask ? null :
+                        ru.yanus171.feedexfork.sk.SkTabs.neighbour( ru.yanus171.feedexfork.sk.SkTabs.active().key, mSelected - TabPagerAdapter.SHOWN );
+                if ( next == null )
+                    mEntryPager.setCurrentItem( TabPagerAdapter.SHOWN, true );
+                else
+                    getEntryActivity().goTo( next );
             }
         });
     }
@@ -1025,7 +1063,7 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             ru.yanus171.feedexfork.sk.SkDiag.article( "restart single loader" );
             if ( GetSelectedEntryView() != null )
                 GetSelectedEntryView().InvalidateContentCache();
-            getLoaderManager().restartLoader(0, null, this);
+            getLoaderManager().restartLoader(mCurrentPagerPos, null, this);
         });
     }
 

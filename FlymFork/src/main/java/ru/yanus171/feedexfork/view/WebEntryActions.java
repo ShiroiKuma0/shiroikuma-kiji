@@ -64,9 +64,9 @@ public final class WebEntryActions {
                     return null;
                 })).mark().opens();
         final MenuItem itemOpenLink = new MenuItem(R.string.open_link, R.drawable.ic_open_in_browser, GetShowInBrowserIntent(url)).opens();
-        final MenuItem itemShare = new MenuItem(R.string.menu_share, R.drawable.ic_share, Intent.createChooser(
-                new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, url)
-                        .setType(Constants.MIMETYPE_TEXT_PLAIN), context.getString(R.string.menu_share))).share().opens();
+        final MenuItem itemShare = new MenuItem(R.string.menu_share, R.drawable.ic_share, (_1, _2) ->
+                ru.yanus171.feedexfork.sk.SkShare.show(context, new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, url)
+                        .setType(Constants.MIMETYPE_TEXT_PLAIN))).share().opens();
         final MenuItem[] items = {itemTitle, itemReadNow, itemLater, itemLaterInFavorities, itemOpenLink, itemShare};
         final MenuItem[] itemsNoRead = {itemTitle, itemOpenLink, itemShare};
 
@@ -149,7 +149,7 @@ public final class WebEntryActions {
             intent.putExtra(Intent.EXTRA_STREAM, contentUri);
             intent.setType("image/jpeg");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            context.startActivity(intent);
+            ru.yanus171.feedexfork.sk.SkShare.show(context, intent);
         } catch (Exception e) {
             e.printStackTrace();
             UiUtils.toast( context.getString(R.string.cant_open_image) + ": " + e.getLocalizedMessage());

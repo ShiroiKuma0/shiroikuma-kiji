@@ -52,13 +52,16 @@ import ru.yanus171.feedexfork.utils.UiUtils;
  * CRASH: every uncaught exception, with its thread, the build and the stack trace.
  * ARTICLE: what the article screen does — opened, left, page changed, loaders restarted or
  * skipped, the full-text load starting and ending, a redraw skipped for want of data.
+ * LOADS: what a refresh does — feeds found unchanged, every article load with its site, time and
+ * result, the invisible pages apart, and the processor time of the whole refresh. No addresses.
  */
 public final class SkDiag {
     private SkDiag() { }
 
     public enum Kind {
         CRASH("crash", R.string.sk_diag_crash, R.string.sk_diag_crash_desc),
-        ARTICLE("article", R.string.sk_diag_article, R.string.sk_diag_article_desc);
+        ARTICLE("article", R.string.sk_diag_article, R.string.sk_diag_article_desc),
+        LOADS("loads", R.string.sk_diag_loads, R.string.sk_diag_loads_desc);
 
         public final String key;
         public final int titleRes;
@@ -88,6 +91,7 @@ public final class SkDiag {
     private static volatile boolean anyOn;
     private static volatile boolean crashOn;
     private static volatile boolean articleOn;
+    private static volatile boolean loadsOn;
     private static volatile Context app;
     // Raised whenever files are deleted: the writers open their files anew.
     private static volatile int generation;
@@ -148,6 +152,7 @@ public final class SkDiag {
             any |= b;
         crashOn = on[Kind.CRASH.ordinal()];
         articleOn = on[Kind.ARTICLE.ordinal()];
+        loadsOn = on[Kind.LOADS.ordinal()];
         anyOn = any;
     }
 
@@ -167,6 +172,12 @@ public final class SkDiag {
             return;
         final Thread t = Thread.currentThread();
         write(Kind.ARTICLE, "[" + t.getName() + "] " + text);
+    }
+
+    /** A line about the loads of a refresh. */
+    public static void loads(String text) {
+        if (loadsOn)
+            write(Kind.LOADS, text);
     }
 
     /** Called by the uncaught-exception handler, before anything else is done with the crash. */
@@ -345,7 +356,7 @@ public final class SkDiag {
 
     /** Copies every file into a new dated subdirectory of the chosen directory; returns its name. */
     public static String export(Context c, Uri tree) throws Exception {
-        final DocumentFile root = DocumentFile.fromTreeUri(c, tree);
+        final DocumentFile root = ru.yanus171.feedexfork.sk.file.SkFileDialog.directoryOf(c, tree.toString());
         if (root == null || !root.canWrite())
             throw new IllegalStateException(c.getString(R.string.sk_diag_export_not_writable));
         final String name = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new Date()) + "_" + APP + "-diag";
@@ -353,7 +364,7 @@ public final class SkDiag {
         if (sub == null)
             throw new IllegalStateException(c.getString(R.string.sk_diag_export_not_writable));
         for (File f : files(c)) {
-            final DocumentFile target = sub.createFile("text/plain", f.getName());
+            final DocumentFile target = "file".equals(tree.getScheme()) ? ru.yanus171.feedexfork.sk.file.SkFileDialog.create(sub, f.getName()) : sub.createFile("text/plain", f.getName());
             if (target == null)
                 throw new IllegalStateException(f.getName());
             try (OutputStream os = c.getContentResolver().openOutputStream(target.getUri());
@@ -380,7 +391,7 @@ public final class SkDiag {
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                 .putExtra(Intent.EXTRA_SUBJECT, c.getString(R.string.sk_diag_share_subject))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        return Intent.createChooser(send, null);
+        return send;
     }
 
     // ---- marking, the recording notification ---------------------------------------------------

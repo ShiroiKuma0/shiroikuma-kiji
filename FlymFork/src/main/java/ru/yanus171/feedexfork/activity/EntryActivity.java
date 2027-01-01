@@ -71,15 +71,116 @@ import ru.yanus171.feedexfork.view.EntryView;
 import ru.yanus171.feedexfork.view.ScreenOnKeeper;
 import ru.yanus171.feedexfork.view.WebEntryView;
 
-public class EntryActivity extends BaseActivity implements Observer {
+public class EntryActivity extends BaseActivity implements Observer, ru.yanus171.feedexfork.sk.SkBars.Host, ru.yanus171.feedexfork.sk.SkTabs.Listener {
 
     public EntryFragment mEntryFragment = null;
 
     public boolean mHasSelection = false;
-    private static final String STATE_IS_STATUSBAR_HIDDEN = "STATE_IS_STATUSBAR_HIDDEN";
+    // 白い熊: one state with the lists: a tab must not enter or leave the full screen.
+    private static final String STATE_IS_STATUSBAR_HIDDEN = HomeActivity.STATE_IS_STATUSBAR_ENTRY_LIST_HIDDEN;
     private static final String STATE_IS_ACTIONBAR_HIDDEN = "STATE_IS_ACTIONBAR_HIDDEN";
     public boolean mIsNewTask = false;
     private ScreenOnKeeper mScreenOnKeeper = null;
+    // 白い熊: the tabs and the pills in the place of the toolbar, and the side bar.
+    public ru.yanus171.feedexfork.sk.SkBars mBars = null;
+    private ru.yanus171.feedexfork.sk.SkSidePane mSidePane = null;
+
+    /** Opens the article of a tab; one whose number is not known, by its address. */
+    public static Intent intentOf( ru.yanus171.feedexfork.sk.SkTabs.Tab tab ) {
+        if ( tab.entry == 0 )
+            return FetcherService.GetEntryActivityIntent( Intent.ACTION_VIEW, Uri.parse( tab.link ) );
+        final Uri list = tab.uri.isEmpty() ? EntryColumns.CONTENT_URI : Uri.parse( tab.uri ).buildUpon().fragment( null ).build();
+        return FetcherService.GetEntryActivityIntent( Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId( list, tab.entry ) );
+    }
+
+    @Override
+    public void goTo( ru.yanus171.feedexfork.sk.SkTabs.Tab tab ) {
+        if ( mEntryFragment == null )
+            return;
+        if ( !tab.isArticle() ) {
+            leaveArticle();
+            ru.yanus171.feedexfork.sk.SkTabs.activate( tab.key );
+            mEntryFragment.mIsFinishing = true;
+            // The list lives at the root of the app's own window, also when this article was opened
+            // out of another app and stands in that one's.
+            startActivity( new Intent( this, HomeActivity.class ) );
+            super.finish();
+            overridePendingTransition( 0, 0 );
+        } else if ( tab.entry == 0 || tab.entry != mEntryFragment.getCurrentEntryID() )
+            open( intentOf( tab ) );
+    }
+
+    private void open( Intent intent ) {
+        leaveArticle();
+        setIntent( intent );
+        setDataFrom( intent );
+    }
+
+    @Override public void closeTab( ru.yanus171.feedexfork.sk.SkTabs.Tab tab ) { ru.yanus171.feedexfork.sk.SkBars.close( tab, this ); }
+
+    @Override
+    public boolean isOn( int itemId ) {
+        final EntryView view = mEntryFragment == null ? null : mEntryFragment.GetSelectedEntryView();
+        return itemId == R.id.menu_star && view != null && view.mFavorite;
+    }
+
+    @Override
+    public void onTabsChanged() {
+        if ( mEntryFragment != null )
+            mEntryFragment.updateNeighbours();
+    }
+
+    @Override
+    protected void onBarsHidden( boolean hidden ) {
+        if ( mBars != null )
+            mBars.setVisibility( hidden ? View.GONE : View.VISIBLE );
+        if ( mSidePane != null )
+            mSidePane.setHidden( hidden || mIsNewTask );
+    }
+
+    // The toolbar that would open its menu is not on the screen.
+    @Override
+    public void openOptionsMenu() {
+        if ( mBars != null )
+            mBars.postDelayed( () -> mBars.openWholeMenu( findViewById( R.id.pageUpBtn ), () -> {
+                if ( mEntryFragment != null )
+                    mEntryFragment.mMenu.reset();
+            } ), 150 );
+    }
+
+    /** The place in the text is saved and the article is marked as read. */
+    private void leaveArticle() {
+        final EntryView view = mEntryFragment == null ? null : mEntryFragment.GetSelectedEntryView();
+        if ( view == null )
+            return;
+        view.SaveScrollPos();
+        final long entry = mEntryFragment.getCurrentEntryID();
+        final String feed = mEntryFragment.getCurrentFeedID();
+        final boolean keepUnread = mEntryFragment.mMarkAsUnreadOnFinish;
+        mEntryFragment.mMarkAsUnreadOnFinish = false;
+        if ( keepUnread || entry == -1 )
+            return;
+        final ContentResolver cr = MainApplication.getContext().getContentResolver();
+        new Thread( () -> {
+            if ( cr.update( EntryColumns.CONTENT_URI( entry ), FeedData.getReadContentValues(), EntryColumns.WHERE_UNREAD, null ) > 0 )
+                newNumber( feed, DrawerAdapter.NewNumberOperType.Update, true );
+            cr.update( EntryColumns.CONTENT_URI( entry ), FeedData.getOldContentValues(), EntryColumns.WHERE_NEW, null );
+        } ).start();
+    }
+
+    // Left for good, the screen gives way to the list shown last; its tab stays open.
+    @Override
+    public void finish() {
+        if ( !mIsNewTask ) {
+            if ( ru.yanus171.feedexfork.sk.SkTabs.active().isArticle() )
+                ru.yanus171.feedexfork.sk.SkTabs.activate( ru.yanus171.feedexfork.sk.SkTabs.lastList().key );
+            if ( isTaskRoot() )
+                startActivity( new Intent( this, HomeActivity.class ) );
+        }
+        super.finish();
+        if ( !mIsNewTask )
+            overridePendingTransition( 0, 0 );
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,6 +196,36 @@ public class EntryActivity extends BaseActivity implements Observer {
 
         setSupportActionBar(toolbar);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        mBars = ru.yanus171.feedexfork.sk.SkBars.install( this, toolbar, ru.yanus171.feedexfork.sk.SkPills.Place.ARTICLE, !mIsNewTask, this );
+        final ru.yanus171.feedexfork.sk.SkSideBar sideBar = new ru.yanus171.feedexfork.sk.SkSideBar( this, this );
+        mSidePane = ru.yanus171.feedexfork.sk.SkSidePane.wrap( this, sideBar );
+        mSidePane.setHidden( mIsNewTask );
+        mSidePane.setPinch( new ru.yanus171.feedexfork.sk.SkSidePane.Pinch() {
+            private ru.yanus171.feedexfork.sk.SkZoom.Article mArticle = null;
+            @Override public void onPinchBegin( boolean overSide, float x, float y ) {
+                mArticle = null;
+                final android.webkit.WebView page = mEntryFragment == null ? null : mEntryFragment.GetSelectedEntryWebViewExtended();
+                if ( overSide )
+                    sideBar.pinchBegin();
+                else if ( page != null ) {
+                    final int[] at = new int[2], pane = new int[2];
+                    page.getLocationInWindow( at );
+                    mSidePane.getLocationInWindow( pane );
+                    final float inPage = y * mSidePane.getHeight() + pane[1] - at[1];
+                    mArticle = new ru.yanus171.feedexfork.sk.SkZoom.Article( page, x, Math.max( 0, Math.min( 1, inPage / Math.max( 1, page.getHeight() ) ) ) );
+                }
+            }
+            @Override public void onPinch( boolean overSide, float factor ) {
+                if ( overSide )
+                    sideBar.pinch( factor );
+                else if ( mArticle != null )
+                    mArticle.by( factor );
+            }
+            @Override public void onPinchEnd( boolean overSide ) {
+                if ( mArticle != null )
+                    mArticle.end();
+            }
+        } );
         toolbar.setNavigationOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -117,7 +248,7 @@ public class EntryActivity extends BaseActivity implements Observer {
         if (PrefUtils.getBoolean(DISPLAY_ENTRIES_FULLSCREEN, false))
             setFullScreen(true, true, STATE_IS_STATUSBAR_HIDDEN, STATE_IS_ACTIONBAR_HIDDEN);
          else
-            setFullScreen(false, false, STATE_IS_STATUSBAR_HIDDEN, STATE_IS_ACTIONBAR_HIDDEN);
+            setFullScreen(GetIsStatusBarHidden(), false, STATE_IS_STATUSBAR_HIDDEN, STATE_IS_ACTIONBAR_HIDDEN);
 
         mScreenOnKeeper = new ScreenOnKeeper();
     }
@@ -163,12 +294,14 @@ public class EntryActivity extends BaseActivity implements Observer {
     @Override
     protected void onStart() {
         super.onStart();
+        ru.yanus171.feedexfork.sk.SkTabs.addListener( this );
         mBrightness.mTapAction = () -> mEntryFragment.PageDown();
         mScreenOnKeeper.start();
     }
 
     @Override
     protected void onStop() {
+        ru.yanus171.feedexfork.sk.SkTabs.removeListener( this );
         mScreenOnKeeper.stop();
         super.onStop();
     }
@@ -238,7 +371,7 @@ public class EntryActivity extends BaseActivity implements Observer {
 
     private void SetEntryID(Uri entryUri, String entryLink) {
         final long entryID = Long.parseLong( entryUri.getLastPathSegment() );
-        mEntryFragment.mEntryPagerAdapter.SetEntryID( 0, entryID, entryLink );
+        mEntryFragment.showLink( entryID, entryLink );
         FetcherService.addActiveEntryID(entryID);
     }
 
@@ -269,9 +402,8 @@ public class EntryActivity extends BaseActivity implements Observer {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        final EntryView view = mEntryFragment.GetSelectedEntryView();
-        if (view != null )
-            view.StatusStartPageLoading();
+        leaveArticle();
+        setIntent( intent );
         setDataFrom(intent);
     }
 
@@ -289,31 +421,20 @@ public class EntryActivity extends BaseActivity implements Observer {
             PrefUtils.putString(PrefUtils.LAST_ENTRY_URI, "");
 
         FetcherService.clearActiveEntryID();
+        // 白い熊: the values are taken before the thread starts, another article may be shown by then.
+        final long entry = mEntryFragment.getCurrentEntryID();
+        leaveArticle();
         new Thread() {
-            String mFeedID;
-            Thread init( String feedID ) {
-                mFeedID = feedID;
-                return this;
-            }
             @Override
             public void run() {
-                ContentResolver cr = getContentResolver();
                 SetNotifyEnabled( false ); try {
-                    cr.delete(FeedData.TaskColumns.CONTENT_URI, FeedData.TaskColumns.ENTRY_ID + " = " + mEntryFragment.getCurrentEntryID(), null);
+                    MainApplication.getContext().getContentResolver().delete(FeedData.TaskColumns.CONTENT_URI, FeedData.TaskColumns.ENTRY_ID + " = " + entry, null);
                     FetcherService.setDownloadImageCursorNeedsRequery(true);
                 } finally {
                     SetNotifyEnabled( true );
                 }
-                EntryView view = mEntryFragment.GetSelectedEntryView();
-                if ( mEntryFragment != null && !mEntryFragment.mMarkAsUnreadOnFinish && view != null )
-                    //mark as read
-                    if ( mEntryFragment.getCurrentEntryID() != -1 ) {
-                        int result = cr.update(EntryColumns.CONTENT_URI(mEntryFragment.getCurrentEntryID()), FeedData.getReadContentValues(), EntryColumns.WHERE_UNREAD, null);
-                        if ( result > 0 )
-                            newNumber( mFeedID, DrawerAdapter.NewNumberOperType.Update, true );
-                    }
             }
-        }.init( mEntryFragment.getCurrentFeedID() ).start();
+        }.start();
 
         //mEntryFragment.mEntryPagerAdapter.GetEntryView( mEntryFragment.mEntryPager.getCurrentItem() ).SaveScrollPos();
         super.onBackPressed();

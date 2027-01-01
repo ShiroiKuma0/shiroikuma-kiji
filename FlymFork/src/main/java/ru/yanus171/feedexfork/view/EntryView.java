@@ -540,7 +540,9 @@ public abstract class EntryView {
             share(getContext(), Uri.parse(mEntryLink), mTitle);
     }
 
-    public static void share( Context context, Uri entryUri, String title ) {
+    public static void share( Context context, Uri entryUri, String title ) { share( context, entryUri, title, null ); }
+
+    static void share( Context context, Uri entryUri, String title, ru.yanus171.feedexfork.sk.SkShare.Article article ) {
         final Intent intent = new Intent(Intent.ACTION_SEND);
         intent.putExtra(Intent.EXTRA_SUBJECT, title);
         intent.setType( Constants.MIMETYPE_TEXT_PLAIN);
@@ -557,8 +559,7 @@ public abstract class EntryView {
             intent.putExtra( Intent.EXTRA_TEXT, entryUri.toString() );
 
         try {
-            context.startActivity(
-                    Intent.createChooser( intent, MainApplication.getContext().getString(R.string.menu_share) ) );
+            ru.yanus171.feedexfork.sk.SkShare.show( context, intent, article );
         } catch ( ActivityNotFoundException e ) {
             UiUtils.toast( R.string.cant_open_activity );
         }

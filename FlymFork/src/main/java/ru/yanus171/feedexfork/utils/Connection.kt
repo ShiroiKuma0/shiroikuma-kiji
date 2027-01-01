@@ -6,8 +6,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.net.HttpURLConnection
-import java.net.SocketTimeoutException
 import java.security.cert.X509Certificate
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
@@ -33,11 +33,20 @@ fun OkHttpClient.Builder.ignoreAllSSLErrors(): OkHttpClient.Builder {
     return this
 }
 
-class Connection(url: String, var mIsOKHttp: Boolean = true) {
+// 白い熊: the server answered, and refused or does not have it.
+class HttpStatusException(code: Int) : IOException("HTTP $code")
+
+// 白い熊: headers — sent with the first request only; limitMs — the whole call ends by then, 0 for no limit.
+class Connection @JvmOverloads constructor(url: String, var mIsOKHttp: Boolean = true,
+                                           headers: Map<String, String>? = null, limitMs: Int = 0) {
     private var mConnection: HttpURLConnection? = null
     private var mResponse: Response? = null
 
     companion object {
+        // 白い熊: how long one download of a refresh may take in all. The read timeout alone starts anew
+        // with every piece that arrives.
+        const val BACKGROUND_LIMIT_MS = 25000
+
         // One shared OkHttp client: keeps a bounded keep-alive pool and never leaks
         // native sockets / file descriptors. A client per Connection() leaked pools
         // and caused EMFILE crashes ("Could not read input channel file descriptors
@@ -77,6 +86,7 @@ class Connection(url: String, var mIsOKHttp: Boolean = true) {
             val builder = OkHttpClient.Builder()
                     .connectTimeout(timeout.toLong(), TimeUnit.MILLISECONDS)
                     .readTimeout(timeout.toLong(), TimeUnit.MILLISECONDS)
+                    .cookieJar(SiteLogin.COOKIES) // 白い熊: only for sites logged in to
             if ( PrefUtils.getBoolean("ignore_all_ssl_errors", false) )
                 builder.ignoreAllSSLErrors()
             return builder.build()
@@ -131,7 +141,8 @@ class Connection(url: String, var mIsOKHttp: Boolean = true) {
 
         if (IsOkHttp()) {
 
-            val client = sharedClient()
+            val client = if (limitMs > 0) sharedClient().newBuilder().callTimeout(limitMs.toLong(), TimeUnit.MILLISECONDS).build()
+                         else sharedClient()
             val crawler = isConsentWallHost( url )
             val builder = Request.Builder()
                     .url(url.trim())
@@ -139,12 +150,13 @@ class Connection(url: String, var mIsOKHttp: Boolean = true) {
             // A real crawler does not send a same-site referer; keep it for normal browsing only.
             if ( !crawler )
                 builder.header( "referer", NetworkUtils.getBaseUrl( url ) )
+            headers?.forEach { (name, value) -> builder.header(name, value) }
             var request = builder.build()
             var call = client.newCall(request)
 
             try {
                 mResponse = call.execute()
-            } catch (e: SocketTimeoutException) {
+            } catch (e: InterruptedIOException) { // a timeout, of a read or of the whole call
                 throw e
             } catch (e: IOException) {
                 e.printStackTrace();
@@ -154,7 +166,7 @@ class Connection(url: String, var mIsOKHttp: Boolean = true) {
                         request = Request.Builder()
                                 .url(url.replace("https", "http"))
                                 .build()
-                        call = sharedClient().newCall(request)
+                        call = client.newCall(request)
                         mResponse = call.execute()
                     } catch (e: IOException) {
                         disconnect();
@@ -193,13 +205,17 @@ class Connection(url: String, var mIsOKHttp: Boolean = true) {
             mConnection!!.responseCode
     }
 
+    fun getHeader(name: String): String? {
+        return if (IsOkHttp()) mResponse!!.header(name) else mConnection!!.getHeaderField(name)
+    }
+
     // 白い熊: throws when the server answered with an HTTP error (4xx/5xx), so callers never treat
     // the error page's body as the content they asked for.
     @Throws(IOException::class)
     fun throwOnHttpError() {
         val code = getCode()
         if ( code >= 400 )
-            throw IOException( "HTTP $code" )
+            throw HttpStatusException( code )
     }
 
     fun IsOkHttp(): Boolean {

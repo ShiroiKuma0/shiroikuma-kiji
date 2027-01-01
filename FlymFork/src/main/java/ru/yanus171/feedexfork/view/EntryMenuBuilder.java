@@ -149,6 +149,14 @@ class EntryMenuBuilder {
                 shareAllText();
                 return true;
             }
+            case R.id.menu_save_html: {
+                ArticleSaver.start( mView.mEntryFragment, mView.mShownContent, mView.mEntryId, ArticleSaver.Kind.HTML );
+                return true;
+            }
+            case R.id.menu_save_pdf: {
+                ArticleSaver.start( mView.mEntryFragment, mView.mShownContent, mView.mEntryId, ArticleSaver.Kind.PDF );
+                return true;
+            }
             case R.id.menu_cancel_refresh: {
                 cancelRefresh();
                 return true;
@@ -209,6 +217,8 @@ class EntryMenuBuilder {
         setVisible( menu, R.id.menu_reload_full_text_with_scripts );
         setVisible( menu, R.id.menu_edit_article_url );
         setVisible( menu, R.id.menu_share_all_text );
+        setVisible( menu, R.id.menu_save_html );
+        setVisible( menu, R.id.menu_save_pdf );
         setVisible( menu, R.id.menu_cancel_refresh );
         setVisible( menu, R.id.menu_font_bold );
         setVisible( menu, R.id.menu_show_html );
@@ -280,10 +290,9 @@ class EntryMenuBuilder {
         String plainText = new String(chars);
         plainText = plainText.replaceAll( "body(.)*", "" );
         try {
-            mView.getContext().startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+            ru.yanus171.feedexfork.sk.SkShare.show(mView.getContext(), new Intent(Intent.ACTION_SEND)
                             .putExtra(Intent.EXTRA_TEXT, plainText)
-                            .setType(Constants.MIMETYPE_TEXT_PLAIN),
-                    mView.getContext().getString(R.string.menu_share)));
+                            .setType(Constants.MIMETYPE_TEXT_PLAIN));
         } catch ( ActivityNotFoundException e ) {
             UiUtils.toast( R.string.cant_open_activity );
         }

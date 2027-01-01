@@ -108,10 +108,14 @@ public final class EntryImageDownloader {
                         result.mTaskID = taskId;
                         result.mResultCount = 0;
                         try {
-                            if (NetworkUtils.downloadImage(entryId, entryLink, imgPath, true, false))
+                            if (NetworkUtils.downloadImage(entryId, entryLink, imgPath, true, false, ru.yanus171.feedexfork.utils.Connection.BACKGROUND_LIMIT_MS))
                                 result.mResultCount = 1;
+                            else
+                                result.mIsNoTry = isCancelRefresh();
                         } catch (Exception e) {
-                            Status().SetError(getContext().getString(R.string.AllImages) + ", entry #" + entryId + ", " + imgPath, "", String.valueOf(entryId), e);
+                            result.mIsNoTry = isCancelRefresh() || BackgroundLoads.isOffline(e);
+                            if (!isRefused(imgPath, e))
+                                Status().SetError(getContext().getString(R.string.AllImages) + ", entry #" + entryId + ", " + imgPath, "", String.valueOf(entryId), e);
                         }
                         return result;
                     }
@@ -145,7 +149,8 @@ public final class EntryImageDownloader {
                                     result.mResultCount = 1;
                             }
                         } catch (Exception e) {
-                            obs.SetError(entryLink, feedId, String.valueOf(entryId), e);
+                            if (!isRefused(imgPath, e))
+                                obs.SetError(entryLink, feedId, String.valueOf(entryId), e);
                         }
                         return result;
                     }));
@@ -162,6 +167,14 @@ public final class EntryImageDownloader {
             obs.ResetBytes();
             obs.End(status);
         }
+    }
+
+    /** 白い熊: one picture the server will not give is no error of the article; it goes to the record only. */
+    private static boolean isRefused(String imgUrl, Exception e) {
+        if (!(e instanceof ru.yanus171.feedexfork.utils.HttpStatusException))
+            return false;
+        ru.yanus171.feedexfork.sk.SkDiag.loads("picture refused, " + ru.yanus171.feedexfork.utils.WebViewPageLoader.host(imgUrl) + ", " + e.getMessage());
+        return true;
     }
 
     private static ContentResolver contentResolver() {

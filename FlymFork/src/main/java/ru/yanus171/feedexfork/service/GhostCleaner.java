@@ -71,8 +71,11 @@ public final class GhostCleaner {
         HashSet<String> setEntryLinkHashFavorities = new HashSet<>();
         try (Cursor cursor = contentResolver().query(EntryColumns.FAVORITES_CONTENT_URI, new String[]{LINK}, null, null, null)) {
             while (cursor.moveToNext())
-                setEntryLinkHashFavorities.add(cursor.getString(0));
+                if (!cursor.isNull(0)) // 白い熊: the files are named by the hash; compared with the address, no star protected them
+                    setEntryLinkHashFavorities.add(FileUtils.INSTANCE.getLinkHash(cursor.getString(0)));
         }
+        for (String link : ru.yanus171.feedexfork.sk.SkTabs.links())
+            setEntryLinkHashFavorities.add(FileUtils.INSTANCE.getLinkHash(link));
         final java.util.Set<String> feedCovers = ru.yanus171.feedexfork.utils.FeedCover.fileNames();
         int deletedCount = 0;
         File[] files = FileUtils.INSTANCE.GetImagesFolder().listFiles();

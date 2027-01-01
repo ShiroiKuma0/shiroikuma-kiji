@@ -114,7 +114,8 @@ import ru.yanus171.feedexfork.utils.UiUtils;
 import ru.yanus171.feedexfork.view.TapZonePreviewPreference;
 
 @SuppressWarnings("ConstantConditions")
-public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCallbacks<Cursor> {
+public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCallbacks<Cursor>,
+        ru.yanus171.feedexfork.sk.SkBars.Host, ru.yanus171.feedexfork.sk.SkTabs.Listener, ru.yanus171.feedexfork.sk.SkLists.Listener {
 
     public boolean mIsNewTask = false;
     public EntriesListFragment mEntriesFragment;
@@ -123,7 +124,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
     public AppBarLayoutState mAppBarLayoutState = AppBarLayoutState.IDLE;
 
     private static final String STATE_CURRENT_DRAWER_POS = "STATE_CURRENT_DRAWER_POS";
-    private static final String STATE_IS_STATUSBAR_ENTRY_LIST_HIDDEN = "STATE_IS_STATUSBAR_ENTRY_LIST_HIDDEN";
+    static final String STATE_IS_STATUSBAR_ENTRY_LIST_HIDDEN = "STATE_IS_STATUSBAR_ENTRY_LIST_HIDDEN";
     private static final String STATE_IS_ACTIONBAR_ENTRY_LIST_HIDDEN = "STATE_IS_ACTIONBAR_ENTRY_LIST_HIDDEN";
     private int mStatus = 0;
 
@@ -137,6 +138,10 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
     private DrawerAdapter mDrawerAdapter = null;
     private ActionBarDrawerToggle mDrawerToggle;
     private int mCurrentDrawerPos;
+    // 白い熊: the side bar, and the address of the list on the screen (SkLists).
+    private ru.yanus171.feedexfork.sk.SkSidePane mSidePane = null;
+    private ru.yanus171.feedexfork.sk.SkSideBar mSideBar = null;
+    private String mShownList = "";
     enum AppBarLayoutState {
         EXPANDED,
         COLLAPSED,
@@ -159,11 +164,13 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
     public void onPause() {
         //EntriesCursorAdapter.mMarkAsReadList.clear();
         super.onPause();
+        ru.yanus171.feedexfork.sk.SkTabs.keepView();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        ru.yanus171.feedexfork.sk.SkTabs.spreadSettings();
         Timer timer = new Timer("HomeActivity.onResume");
         final Intent intent = getIntent();
         setIntent( new Intent() );
@@ -212,10 +219,19 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
                 PrefUtils.putString(PrefUtils.LAST_ENTRY_URI, "");
         } else if ( IsRememberLast()  ) {
             String lastUri = PrefUtils.getString(PrefUtils.LAST_ENTRY_URI, "");
-            if (!lastUri.isEmpty() && !lastUri.contains("-1")) {
+            if ( ru.yanus171.feedexfork.sk.SkTabs.active().isArticle() )
+                goTo( ru.yanus171.feedexfork.sk.SkTabs.active() );
+            else if ( !ru.yanus171.feedexfork.sk.SkTabs.articles().isEmpty() || !ru.yanus171.feedexfork.sk.SkTabs.main().uri.isEmpty() )
+                showActiveList( false );
+            else if (!lastUri.isEmpty() && !lastUri.contains("-1")) { // the article open before there were tabs
                 startActivity(FetcherService.GetEntryActivityIntent(Intent.ACTION_VIEW, Uri.parse(lastUri) ));
             }
+        } else if ( !mIsNewTask ) {
+            if ( ru.yanus171.feedexfork.sk.SkTabs.active().isArticle() )
+                ru.yanus171.feedexfork.sk.SkTabs.activate( ru.yanus171.feedexfork.sk.SkTabs.lastList().key );
+            showActiveList( false );
         }
+        recount();
 
         if ( GeneralPrefsFragment.mSetupChanged ) {
             Timer.Start( LOADER_ID, "HomeActivity.restartLoader LOADER_ID" );
@@ -239,7 +255,6 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
                     return true;
                 } );
         }
-        getWindow().getDecorView().post( this::SetupHomeLongPress );
         SetTaskTitle( mTitle );
         timer.End();
     }
@@ -253,8 +268,26 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
 
         if ( getIntent().hasCategory( "LoadLinkLater" ) )
             finish();
-        else
+        else {
             setContentView(R.layout.activity_home);
+            mSidePane = ru.yanus171.feedexfork.sk.SkSidePane.wrap( this, mSideBar = new ru.yanus171.feedexfork.sk.SkSideBar( this, this ) );
+            mSidePane.setHidden( mIsNewTask ); // a window of its own has no tabs to open lists in
+            mSidePane.setPinch( new ru.yanus171.feedexfork.sk.SkSidePane.Pinch() {
+                @Override public void onPinchBegin( boolean overSide, float x, float y ) {
+                    if ( overSide )
+                        mSideBar.pinchBegin();
+                    else if ( mEntriesFragment != null )
+                        mEntriesFragment.pinchBegin();
+                }
+                @Override public void onPinch( boolean overSide, float factor ) {
+                    if ( overSide )
+                        mSideBar.pinch( factor );
+                    else if ( mEntriesFragment != null )
+                        mEntriesFragment.pinch( factor );
+                }
+                @Override public void onPinchEnd( boolean overSide ) {}
+            } );
+        }
 
         if ( PrefUtils.getLong( PrefUtils.FIRST_LAUNCH_TIME, -1 ) == -1 )
             PrefUtils.putLong( PrefUtils.FIRST_LAUNCH_TIME, System.currentTimeMillis() );
@@ -290,7 +323,9 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
             mCurrentDrawerPos = PrefUtils.getInt(STATE_CURRENT_DRAWER_POS, mCurrentDrawerPos);
 
 
-        mDrawerLayout = findViewById(R.id.drawer_layout);
+        // 白い熊: no drawer any more: the side bar (SkSideBar) shows the lists. The drawer's list stays,
+        // unseen: it counts the articles and knows the place of each feed.
+        mDrawerLayout = null;
         if (mDrawerLayout != null) {
             mDrawerLayout.setDrawerShadow(R.drawable.drawer_shadow, GravityCompat.START);
 
@@ -336,12 +371,15 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
 
         if (PrefUtils.getBoolean(PrefUtils.REFRESH_ON_OPEN_ENABLED, false)) {
             if (!PrefUtils.getBoolean(PrefUtils.IS_REFRESHING, false)) {
-                FetcherService.Start(new Intent(HomeActivity.this, FetcherService.class).setAction(FetcherService.ACTION_REFRESH_FEEDS), true);
+                // 白い熊: the app finishes starting first.
+                new android.os.Handler( android.os.Looper.getMainLooper() ).postDelayed( () ->
+                    FetcherService.Start(new Intent(MainApplication.getContext(), FetcherService.class).setAction(FetcherService.ACTION_REFRESH_FEEDS), true), 8000 );
             }
         }
 
         // Ask the permission to import the feeds
         if ( ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED  ) {
+            ru.yanus171.feedexfork.sk.SkFileAccess.setWaits( this, true ); // 白い熊: one question at a time
             // Should we show an explanation?
             if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
 
@@ -351,6 +389,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
                         ActivityCompat.requestPermissions(HomeActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PERMISSIONS_REQUEST_IMPORT_FROM_OPML);
                     }
                 });
+                builder.setOnCancelListener( d -> ru.yanus171.feedexfork.sk.SkFileAccess.setWaits( HomeActivity.this, false ) );
                 Theme.TintDialog( builder.show() );
             } else {
                 // No explanation needed, we can request the permission.
@@ -386,6 +425,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        ru.yanus171.feedexfork.sk.SkFileAccess.onNewIntent( intent );
         // We reset the current drawer position
         // selectDrawerItem(0);
         setIntent( intent );
@@ -453,7 +493,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        mImportFileSelectDialog.onActivityResult(this, requestCode, resultCode, data, true);
+        mImportFileSelectDialog.onActivityResult(this, requestCode, resultCode, data);
         super.onActivityResult(requestCode, resultCode, data);
     }
 
@@ -489,10 +529,11 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
         Timer timer = new Timer( "HomeActivity.onLoadFinished" );
 
         boolean needSelect = false;
+        final boolean hasTarget = !mNewFeedUri.equals( Uri.EMPTY ), mustRedraw = GeneralPrefsFragment.mSetupChanged;
         if (mDrawerAdapter != null ) {
             mDrawerAdapter.setCursor(cursor);
         } else {
-            mDrawerAdapter = new DrawerAdapter(this, cursor, mDrawerLayout.findViewById( R.id.progressBarDrawer ) );
+            mDrawerAdapter = new DrawerAdapter(this, cursor, findViewById( R.id.progressBarDrawer ) );
             mDrawerList.setAdapter(mDrawerAdapter);
             // We don't have any menu yet, we need to display it
             needSelect = true;
@@ -525,17 +566,25 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
         }
 
         if ( needSelect )
-            mDrawerList.post(() -> selectDrawerItem(mCurrentDrawerPos));
+            mDrawerList.post(() -> {
+                if ( hasTarget || mIsNewTask || ru.yanus171.feedexfork.sk.SkTabs.lastList().uri.isEmpty() ) {
+                    final ru.yanus171.feedexfork.sk.SkTabs.Tab shown = ru.yanus171.feedexfork.sk.SkTabs.active();
+                    selectDrawerItem(mCurrentDrawerPos);
+                    if ( !hasTarget && !mIsNewTask && shown.isArticle() ) // the article stands before this list
+                        ru.yanus171.feedexfork.sk.SkTabs.activate( shown.key );
+                }
+                else if ( !ru.yanus171.feedexfork.sk.SkTabs.active().isArticle() )
+                    showActiveList( mustRedraw );
+            });
+        recount();
+        ru.yanus171.feedexfork.sk.SkLists.refresh();
 
         timer.End();
         Status().End( mStatus );
     }
 
     public int getAppBarHeight() {
-        int appBarHeight = (mAppBarLayoutState == EXPANDED) ? findViewById(R.id.appbar).getHeight() : 0;
-        if (GetIsActionBarEntryListHidden())
-            appBarHeight = getSupportActionBar().getHeight();
-        return appBarHeight;
+        return 0; // 白い熊: the bars do not scroll away, so the list is never under them
     }
 
     @Override
@@ -554,21 +603,29 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
         if ( grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED &&
                 new File(FileSelectDialog.Companion.getPublicDir().getAbsolutePath() + "/" + SUB_FOLDER, AUTO_BACKUP_OPML_FILENAME).exists() )
             Theme.TintDialog( Theme.CreateDialog( this )
+                    .setOnDismissListener( d -> ru.yanus171.feedexfork.sk.SkFileAccess.setWaits( this, false ) )
                     .setMessage( R.string.import_from_backup_after_permission_granted )
-                    .setPositiveButton(android.R.string.yes, (dialogInterface, i) -> importFromOpml( HomeActivity.this ) )
+                    .setPositiveButton(android.R.string.yes, (dialogInterface, i) -> importFromOpml( HomeActivity.this, FileSelectDialog.Companion.getPublicDir().getAbsolutePath() + "/" + SUB_FOLDER ) )
                     .setNegativeButton(android.R.string.no, null )
                     .show() );
+        else
+            ru.yanus171.feedexfork.sk.SkFileAccess.setWaits( this, false );
         //}
     }
 
     @Override
     public void onStart() {
         super.onStart();
+        ru.yanus171.feedexfork.sk.SkTabs.addListener( this );
+        ru.yanus171.feedexfork.sk.SkLists.addListener( this );
+        onTabsChanged();
         mBrightness.mTapAction = () -> mEntriesFragment.PageUpDown(1);
     }
 
     @Override
     public void onStop() {
+        ru.yanus171.feedexfork.sk.SkTabs.removeListener( this );
+        ru.yanus171.feedexfork.sk.SkLists.removeListener( this );
         super.onStop();
     }
 
@@ -649,6 +706,108 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
     }
 
 
+    // ---- 白い熊: the tabs and the side bar ------------------------------------------------------
+
+    /** The list an intent asked for gets its tab. */
+    private void rememberList( String uri, int position ) {
+        if ( position == LABEL_GROUP_POS )
+            uri = ru.yanus171.feedexfork.sk.SkLists.allLabelsUri();
+        else if ( DrawerAdapter.isLabelPos( position ) )
+            uri = DrawerAdapter.isChildLabelPosition( position )
+                    ? ru.yanus171.feedexfork.sk.SkLists.childLabelUri( DrawerAdapter.getParentLabelID( position ), DrawerAdapter.getLabelIDByPosition( position ) )
+                    : ru.yanus171.feedexfork.sk.SkLists.labelUri( DrawerAdapter.getLabelIDByPosition( position ) );
+        mShownList = uri;
+        if ( mIsNewTask )
+            return;
+        ru.yanus171.feedexfork.sk.SkTabs.openList( uri, mTitle );
+        mEntriesFragment.enterTab( uri );
+    }
+
+    private void showActiveList( boolean again ) {
+        final ru.yanus171.feedexfork.sk.SkTabs.Tab tab = ru.yanus171.feedexfork.sk.SkTabs.lastList();
+        if ( tab.uri.isEmpty() || !again && tab.uri.equals( mShownList ) )
+            return;
+        showList( tab.uri, tab.title );
+    }
+
+    private void showList( String address, String title ) {
+        mShownList = address;
+        mTitle = title;
+        final Uri full = Uri.parse( address );
+        final Uri uri = full.buildUpon().fragment( null ).build();
+        final String label = full.getFragment();
+        mEntriesFragment.ClearSingleLabel();
+        try {
+            if ( "labels".equals( label ) )
+                mEntriesFragment.SetSingleLabel( ALL_LABELS );
+            else if ( label != null && label.startsWith( "label=" ) )
+                mEntriesFragment.SetSingleLabel( Long.parseLong( label.substring( 6 ) ) );
+            else if ( label != null && label.startsWith( "child=" ) ) {
+                final String[] ids = label.substring( 6 ).split( "," );
+                mEntriesFragment.SetChildLabel( Long.parseLong( ids[0] ), Long.parseLong( ids[1] ) );
+            }
+        } catch ( RuntimeException e ) {
+            e.printStackTrace();
+        }
+        if ( !mIsNewTask )
+            mEntriesFragment.enterTab( address );
+        final JSONObject[] options = new JSONObject[1];
+        final boolean showText = ru.yanus171.feedexfork.sk.SkLists.showsText( this, uri.toString(), options );
+        final boolean oneFeed = uri.getPathSegments().size() == 3 && "feeds".equals( uri.getPathSegments().get( 0 ) );
+        mEntriesFragment.setData( uri, !oneFeed, showText, options[0] );
+        SetTaskTitle( mTitle );
+        invalidateOptionsMenu();
+    }
+
+    @Override
+    public void goTo( ru.yanus171.feedexfork.sk.SkTabs.Tab tab ) {
+        if ( tab.isArticle() ) {
+            startActivity( EntryActivity.intentOf( tab ) );
+            return;
+        }
+        if ( mIsNewTask ) {
+            showList( tab.uri, tab.title );
+            return;
+        }
+        ru.yanus171.feedexfork.sk.SkTabs.activate( tab.key );
+        showActiveList( false );
+    }
+
+    @Override public void closeTab( ru.yanus171.feedexfork.sk.SkTabs.Tab tab ) { ru.yanus171.feedexfork.sk.SkBars.close( tab, this ); }
+    @Override public boolean isOn( int itemId ) { return mEntriesFragment != null && mEntriesFragment.isPillOn( itemId ); }
+
+    private int mOpenShown = 0;
+    @Override
+    public void onTabsChanged() {
+        final int open = ru.yanus171.feedexfork.sk.SkTabs.entryIds().hashCode();
+        if ( open != mOpenShown && mEntriesFragment != null )
+            mEntriesFragment.redrawCards();
+        mOpenShown = open;
+    }
+    @Override public void onListsChanged() { recount(); }
+
+    // The totals are counted in the database: at most every ten seconds.
+    private boolean mRecountWaits = false;
+    private void recount() {
+        if ( mRecountWaits || mDrawerAdapter == null )
+            return;
+        mRecountWaits = true;
+        mDrawerAdapter.updateNumbersAsync();
+        mDrawerList.postDelayed( () -> {
+            mRecountWaits = false;
+            if ( DrawerAdapter.mIsNeedUpdateNumbers && !isDestroyed() )
+                recount();
+        }, 10000 );
+    }
+
+    @Override
+    protected void onBarsHidden( boolean hidden ) {
+        if ( mEntriesFragment != null && mEntriesFragment.mBars != null )
+            mEntriesFragment.mBars.setVisibility( hidden || mEntriesFragment.isSelecting() ? View.GONE : View.VISIBLE );
+        if ( mSidePane != null )
+            mSidePane.setHidden( hidden || mIsNewTask );
+    }
+
     private void selectDrawerItem(int position) {
         Timer timer = new Timer( "HomeActivity.selectDrawerItem" );
         mCurrentDrawerPos = position;
@@ -711,6 +870,7 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
 
         }
         //if (!newUri.equals(mEntriesFragment.getUri()))
+        rememberList( newUri.toString(), position ); // first: it takes out the tab's own filters and look
         mEntriesFragment.setData(newUri,
                 showFeedInfo,
                 mDrawerAdapter != null && mDrawerAdapter.isShowTextInEntryList(position),
@@ -728,34 +888,8 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
             }
         }
 
-        // Set title & icon
-        ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null) {
-            getSupportActionBar().setHomeAsUpIndicator( 0 );
-            switch (mCurrentDrawerPos) {
-                case UNREAD_DRAWER_POS:
-                    SetActionbarIndicator( R.mipmap.ic_launcher );
-                    break;
-                case ALL_DRAWER_POS:
-                    SetActionbarIndicator( R.mipmap.ic_launcher );
-                    break;
-                case FAVORITES_DRAWER_PAS:
-                    SetActionbarIndicator( R.drawable.star_yellow);
-                    break;
-                case EXTERNAL_DRAWER_POS:
-                    SetActionbarIndicator( R.drawable.download_gray);
-                    break;
-                case LAST_READ_DRAWER_POS:
-                    SetActionbarIndicator( R.drawable.clock_green_filled );
-                    break;
-                default:
-                    Drawable image = mDrawerAdapter.getItemIcon( position ) == null ?
-                                     null :
-                                     new BitmapDrawable( MainApplication.getContext().getResources(),
-                                                         UiUtils.getScaledBitmap( mDrawerAdapter.getItemIcon( position ), 32 ) );
-                    getSupportActionBar().setHomeAsUpIndicator( image );
-                    break;
-            }
+        // Set title
+        {
             SetTaskTitle( mTitle );
             if ( mEntriesFragment.getView() != null )
                 ( (AppBarLayout)mEntriesFragment.getView().findViewById(R.id.appbar) ).setExpanded( true );
@@ -763,43 +897,8 @@ public class HomeActivity extends BaseActivity implements LoaderManager.LoaderCa
         if ( !mIsNewTask )
             PrefUtils.putInt(STATE_CURRENT_DRAWER_POS, mCurrentDrawerPos);
 
-        getSupportActionBar().setTitle( Theme.SpanChromeFg( mTitle ) );
         // Put the good menu
         invalidateOptionsMenu();
         timer.End();
     }
-
-    // Long-press the top-left actionbar icon (the windowActionBar up/home affordance) -> open the
-    // 白い熊 記事 UI screen. The home button has no view id, so find it by its content
-    // description (set by ActionBarDrawerToggle to the drawer open/close strings). Re-applied each
-    // onResume (posted, so the action bar is laid out); setting the same listener again is harmless.
-    private void SetupHomeLongPress() {
-        final java.util.ArrayList<View> outViews = new java.util.ArrayList<>();
-        final View decor = getWindow().getDecorView();
-        decor.findViewsWithText( outViews, getString( R.string.drawer_open ), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION );
-        decor.findViewsWithText( outViews, getString( R.string.drawer_close ), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION );
-        for ( View v : outViews )
-            v.setOnLongClickListener( view -> {
-                startActivity( new Intent( this, ru.yanus171.feedexfork.sk.SkUiActivity.class ) );
-                return true;
-            } );
-    }
-
-    private void SetActionbarIndicator( int imageResource) {
-        Bitmap original = BitmapFactory.decodeResource(getResources(), imageResource);
-        int size = UiUtils.dpToPixel( 24 ); // match the 24dp toolbar action icons so it sits on their level
-        Bitmap b = null;
-        if ( original == null ) {
-            Drawable d = ContextCompat.getDrawable(MainApplication.getContext(), imageResource);
-            b = Bitmap.createBitmap(size,size, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(b);
-            d.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
-            d.draw(canvas);
-        } else {
-            b = Bitmap.createScaledBitmap(original, size, size, false);
-        }
-        Drawable d = new BitmapDrawable(getResources(), b);
-        getSupportActionBar().setHomeAsUpIndicator( d );
-    }
-
 }

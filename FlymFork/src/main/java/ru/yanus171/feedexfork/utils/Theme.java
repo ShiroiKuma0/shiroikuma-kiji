@@ -220,8 +220,10 @@ public class Theme {
 //	}
 	static int GetThemeDialog() {
 		CheckInit();
-		//return Theme.GetResID("themeDialog");
-		return Theme.GetResID(STYLE_THEME );
+		// 白い熊: the screen's own theme made every dialog as large as the screen.
+		final int screen = Theme.GetResID( STYLE_THEME );
+		return screen == R.style.Theme_Light ? R.style.Theme_Light_Dialog
+				: screen == R.style.Theme_Black ? R.style.Theme_Black_Dialog : R.style.Theme_Dark_Dialog;
 	}
 	//-------------------------------------------------------------------
 	// 白い熊: the ground of a chosen row (drawer, feeds screen) — derived from the accent, since
@@ -246,10 +248,25 @@ public class Theme {
 				   android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE );
 		return s;
 	}
+	// 白い熊: a dialog of CreateDialog has one width, never wider than the screen; it is as high as its
+	// contents. Other dialogs keep the width of their own theme.
+	public static void SetDialogWidth( AlertDialog dialog, int widthDp ) {
+		final android.view.Window window = dialog.getWindow();
+		if ( window == null ) return;
+		final android.content.res.Resources res = dialog.getContext().getResources();
+		final int dp = Math.min( widthDp, res.getConfiguration().screenWidthDp - 32 );
+		window.setLayout( Math.round( dp * res.getDisplayMetrics().density ), android.view.WindowManager.LayoutParams.WRAP_CONTENT );
+	}
+	private static void SetThemeWidth( AlertDialog dialog ) {
+		final android.util.TypedValue v = new android.util.TypedValue();
+		if ( dialog.getContext().getTheme().resolveAttribute( R.attr.skDialogWidth, v, true ) )
+			SetDialogWidth( dialog, Math.round( android.util.TypedValue.complexToFloat( v.data ) ) );
+	}
 	public static void TintDialog( AlertDialog dialog ) {
 		if ( dialog == null ) return;
 		final int fg = SkRoles.get( SkRole.DLG_TEXT );
 		TintDialogWindow( dialog.getWindow() );
+		SetThemeWidth( dialog );
 		int[] buttons = { DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL };
 		for ( int which : buttons ) {
 			Button b = dialog.getButton( which );

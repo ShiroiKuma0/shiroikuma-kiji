@@ -58,21 +58,23 @@ public abstract class BaseActivity extends AppCompatActivity {
     public Brightness mBrightness = null;
 
     public static final int PAGE_SCROLL_DURATION_MSEC = 450;
-    private int mLastMax = 0;
-    private int mLastProgress = 0;
-    private int mLastStep = 0;
     public ProgressBar mProgressBarRefresh = null;
     private static int mActivityCount = 0;
-    private View mMarginRight = null;
-    private View mMarginLeft = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         InitLocale(this);
         UiUtils.setTheme(this);
         super.onCreate(savedInstanceState);
+        ru.yanus171.feedexfork.sk.SkFileAccess.onCreate( this, savedInstanceState );
         mDecorView = getWindow().getDecorView();
         StartReadingServiceIfNeeded();
+    }
+
+    @Override
+    protected void onPostCreate( @Nullable android.os.Bundle savedInstanceState ) {
+        super.onPostCreate( savedInstanceState );
+        ru.yanus171.feedexfork.sk.SkTooltips.watch( this );
     }
 
     // 白い熊: every overflow row gets its icon (MenuPills), so PillMenuItemView can draw it as a pill
@@ -106,6 +108,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     public void onDestroy() {
+        ru.yanus171.feedexfork.sk.SkFileAccess.onDestroy( this );
         mActivityCount--;
         if ( mActivityCount == 0 )
             stopService( new Intent(this, ReadingService.class) );
@@ -134,6 +137,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        ru.yanus171.feedexfork.sk.SkFileAccess.onResume( this );
         if (Constants.NOTIF_MGR != null) {
             Constants.NOTIF_MGR.cancel(Constants.NOTIFICATION_ID_REFRESH_SERVICE);
         }
@@ -243,9 +247,25 @@ public abstract class BaseActivity extends AppCompatActivity {
             else
                 getSupportActionBar().show();
         }
-        UpdateHeader(mLastMax, mLastProgress, mLastStep, statusBarHidden, actionBarHidden);
+        onBarsHidden( actionBarHidden );
         invalidateOptionsMenu();
     }
+
+    // 白い熊: lists and articles are tabs of one window, though each is a screen of its own to the
+    // system; none slides in over the other.
+    @Override
+    public void startActivity( Intent intent, @Nullable Bundle options ) {
+        final String to = intent.getComponent() == null ? "" : intent.getComponent().getClassName();
+        final boolean isTab = to.equals( HomeActivity.class.getName() ) || to.equals( EntryActivity.class.getName() );
+        if ( isTab )
+            intent.addFlags( Intent.FLAG_ACTIVITY_NO_ANIMATION );
+        super.startActivity( intent, options );
+        if ( isTab )
+            overridePendingTransition( 0, 0 );
+    }
+
+    /** 白い熊: the bars at the top and the side bar follow the action bar they replaced. */
+    protected void onBarsHidden( boolean hidden ) {}
 
     private int getFullScreenFlags() {
         int result = View.SYSTEM_UI_FLAG_FULLSCREEN |
@@ -258,123 +278,8 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     }
 
-    private View mHeaderLayout = null;
-    public ProgressBar mProgressBar = null;
-    private TextView mLabelClock = null;
-    private TextView mLabelBattery = null;
-    private TextView mLabelDate = null;
-    private TextView mLabelRemaining = null;
     public View mRootView = null;
 
-    public void UpdateHeaderProgressOnly(int max, int progress, int step) {
-        if ( mProgressBar == null )
-            return;
-        mProgressBar.setMax( max );
-        mLastMax = max;
-        mLastProgress = progress;
-        mLastStep = step;
-        mProgressBar.setProgress( progress );
-    }
-    public void UpdateHeader(int max, int progress, int step, boolean isStatusBarHidden, boolean isToolBarHidden) {
-        if ( mRootView == null )
-            return;
-        if ( mProgressBar == null || mLabelClock == null || mLabelBattery == null || mLabelDate == null || mLabelRemaining == null ) {
-            mProgressBar = mRootView.findViewById(R.id.progressBar);
-            mProgressBar.setProgress(0);
-            mHeaderLayout = mRootView.findViewById(R.id.layoutColontitul);
-            mLabelClock = UiUtils.SetupSmallTextView(mRootView, R.id.textClock);
-            mLabelClock.setText( "" );
-            mLabelBattery = UiUtils.SetupSmallTextView(mRootView, R.id.textBattery);
-            mLabelBattery.setText( "" );
-            mLabelDate = UiUtils.SetupSmallTextView(mRootView, R.id.textDate);
-            mLabelDate.setText( "" );
-            mLabelRemaining = UiUtils.SetupSmallTextView(mRootView, R.id.textRemaining);
-            mLabelRemaining.setText( "" );
-            mMarginRight = mRootView.findViewById(R.id.marginRight);
-            mMarginLeft = mRootView.findViewById(R.id.marginLeft);
-        }
-        if ( mProgressBar == null || mLabelClock == null || mLabelBattery == null || mLabelDate == null ||  mLabelRemaining == null )
-            return;
-        boolean isLayoutVisible = false;
-        if ( PrefUtils.getBoolean("article_text_footer_show_progress", true ) ) {
-            isLayoutVisible = true;
-            mProgressBar.setVisibility( View.VISIBLE );
-            mProgressBar.setMax( max - 1 );
-            mLastMax = max;
-            mLastProgress = progress;
-            mLastStep = step;
-            mProgressBar.setProgress( progress );
-            ( (LinearLayout) mProgressBar.getParent() ).setBackgroundColor(Color.parseColor(Theme.GetBackgroundColor() ) );
-            String color = Theme.GetColor( "article_text_footer_progress_color", R.string.default_article_text_footer_color);
-            if (Build.VERSION.SDK_INT >= 21 )
-                mProgressBar.setProgressTintList(ColorStateList.valueOf(Color.parseColor(color )));
-            mProgressBar.setScaleY( PrefUtils.getIntFromText( "article_text_footer_progress_height", 1 ) );
-        } else
-            mProgressBar.setVisibility( View.GONE );
-        isLayoutVisible = SetupHeaderLabel(mLabelClock, new SimpleDateFormat("HH:mm").format(new Date()), "article_text_footer_show_clock", isStatusBarHidden, isLayoutVisible, isToolBarHidden);
-        isLayoutVisible = SetupHeaderLabel(mLabelBattery, GetBatteryText(), "article_text_footer_show_battery", isStatusBarHidden, isLayoutVisible, isToolBarHidden);
-        isLayoutVisible = SetupHeaderLabel(mLabelDate, GetDateText(), "article_text_footer_show_date", isStatusBarHidden, isLayoutVisible, isToolBarHidden);
-        isLayoutVisible = SetupHeaderLabel(mLabelRemaining, GetRemainingText( progress, max, step ), "article_text_footer_show_remaining", true, isLayoutVisible, isToolBarHidden);
-        mRootView.findViewById( R.id.layoutColontitul ).setVisibility( isLayoutVisible ? View.VISIBLE : View.GONE );
-        {
-            final int backgroundColor = getHeaderBackgroundColor(isToolBarHidden);
-            mRootView.findViewById( R.id.layoutColontitul ).setBackgroundColor( backgroundColor );
-            if ( mProgressBarRefresh != null )
-                mProgressBarRefresh.setBackgroundColor( backgroundColor );
-        }
-        {
-            final int value = PrefUtils.getIntFromText("article_text_footer_offset", 0);
-            mMarginRight.setMinimumWidth(UiUtils.mmToPixel(value));
-            mMarginLeft.setMinimumWidth(UiUtils.mmToPixel(value));
-        }
-    }
-
-    private static int getHeaderBackgroundColor(boolean isToolBarHidden) {
-        return !isToolBarHidden ? Theme.GetToolBarColorInt() : Color.TRANSPARENT;
-    }
-
-    private static boolean SetupHeaderLabel( TextView textView, String text, String key, boolean show, boolean isLayoutVisible, boolean isToolBarHidden) {
-        if ( PrefUtils.getBoolean(key, true ) && show ) {
-            isLayoutVisible = true;
-            textView.setVisibility( View.VISIBLE );
-            textView.setTextSize(COMPLEX_UNIT_DIP, 8 + PrefUtils.getFontSizeFooterClock() );
-            textView.setText( text );
-            textView.setTextColor(Theme.GetColorInt("article_text_footer_clock_color", R.string.default_article_text_footer_color) );
-
-            textView.setBackgroundColor( getHeaderBackgroundColor(isToolBarHidden) );
-        } else
-            textView.setVisibility( View.GONE );
-        return isLayoutVisible;
-    }
-
-    private static String GetBatteryText() {
-        Intent intent = getContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        double level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
-        double scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-        int percent = (int) (level / scale * 100);
-        int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
-        String statusStr = "";
-        if (plugged != 0)
-            statusStr = "~";
-        return String.format("%s%d %%", statusStr, percent);
-    }
-    private static String GetDateText() {
-        final Calendar cal = Calendar.getInstance();
-        final String week = new DateFormatSymbols().getShortWeekdays()[cal.get(Calendar.DAY_OF_WEEK)];
-        final int day = cal.get(Calendar.DAY_OF_MONTH);
-        return String.format( "%d %s", day, week  );
-    }
-    private String GetRemainingText( int value, int max, int step ) {
-        if ( step == 0 )
-            return "";
-        if ( value < 0 )
-            return "";
-        final int result = Math.min(value  + 1, max) / step;
-        if ( result <= 0 )
-            return "";
-        final int maxSteps = max / step;
-        return String.format("%d/%d", result, maxSteps);
-    }
     protected TextView SetupTextView(int id) {
         TextView result = findViewById(id);
         UiUtils.SetupTextView(result);

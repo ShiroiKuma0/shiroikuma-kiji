@@ -168,7 +168,13 @@ public class FontSelectPreference extends Preference {
 		mSpinApp.setSelection(GetSpinnerItemPosByName(getPersistedString(DefaultFontFamily)));
 		mSpinApp.setOnItemSelectedListener(new OnItemSelectedListener() {
 			public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-				if ( pos == mAdapter.getCount() - 1 )
+				if ( pos == mAdapter.getCount() - 1 && ru.yanus171.feedexfork.sk.file.SkFileDialog.canUse( getContext() ) ) {
+					// Back to the font in use: left without a file, the last entry could not be tapped again.
+					mSpinApp.setSelection( Math.max( 0, GetSpinnerItemPosByName( getPersistedString( DefaultFontFamily ) ) ) );
+					GeneralPrefsActivity.mActivity.startActivityForResult( ru.yanus171.feedexfork.sk.file.SkFileDialog.open(
+							GeneralPrefsActivity.mActivity, R.string.sk_fd_what_font, null, false, "ttf" ), cAddFontFileResultCode );
+				}
+				else if ( pos == mAdapter.getCount() - 1 )
 					FileSelectDialog.Companion.startFilePickerIntent(GeneralPrefsActivity.mActivity, "*/*", cAddFontFileResultCode);
 				else
 					persistString(GetCurrentFontName());

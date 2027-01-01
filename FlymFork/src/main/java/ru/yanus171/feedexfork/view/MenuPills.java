@@ -78,6 +78,8 @@ public class MenuPills {
         R.id.menu_open_link,
         R.id.menu_share,
         R.id.menu_share_all_text,
+        R.id.menu_save_html,
+        R.id.menu_save_pdf,
         R.id.menu_share_starred_articles_via_file,
         R.id.menu_share_starred_articles_via_text,
         R.id.menu_share_all_articles_via_file,
@@ -91,11 +93,14 @@ public class MenuPills {
         R.id.menu_delete,
         R.id.menu_delete_feed,
         R.id.menu_delete_old,
+        R.id.menu_delete_before_today,
         R.id.menu_reset_feed_and_delete_all_articles ) );
     private static final Set<Integer> SHARE = new HashSet<>( Arrays.asList(
         R.id.menu_share,
         R.id.menu_share_group,
         R.id.menu_share_all_text,
+        R.id.menu_save_html,
+        R.id.menu_save_pdf,
         R.id.menu_copy_clipboard,
         R.id.menu_share_starred_articles_via_file,
         R.id.menu_share_starred_articles_via_text,

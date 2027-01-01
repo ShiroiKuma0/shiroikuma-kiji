@@ -1336,6 +1336,13 @@ public final class FilterHead extends LinearLayout {
         }
     }
 
+    /** For a screen whose search field stands elsewhere: no field here, and the count heads the filter row. */
+    public void countInRow() {
+        mTopLine.setVisibility(GONE);
+        mSearchRow.removeView(mCount);
+        mRow.addView(mCount, 0, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
     /** Show or hide the share bar, the row and the fold-under together (a screen in a mode without filters). */
     public void setFiltersShown(boolean shown) {
         mFiltersShown = shown;

@@ -835,4 +835,10 @@
     <string name="site_check_dismiss">閉じる</string>
     <string name="site_check_note">ここでサイトの確認を済ませてください。記事が表示されると、このページは自動的に閉じ、記事が読み込まれます。</string>
     <string name="site_check_use">このページを使う</string>
+    <string name="site_login">サイトにログイン</string>
+    <string name="site_login_summary">ログインしないと記事の全文を表示しないサイト向けです。保存されるのはサイトのCookieだけで、パスワードは保存されません。</string>
+    <string name="site_login_note">ここでサイトにログインし、終わったら「完了」をタップしてください。保存されるのはサイトのCookieだけで、パスワードは保存されません。</string>
+    <string name="site_login_done">完了</string>
+    <string name="site_check_needed">ブラウザー確認が必要です</string>
+    <string name="site_check_needed_text">%s が再びブラウザー確認を求めています。タップして確認を済ませると、待機中の記事が読み込まれます。</string>
 </resources>

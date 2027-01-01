@@ -27,22 +27,60 @@ public class SkChipFlow extends ViewGroup {
         setOnDragListener((v, e) -> onDrag(e));
     }
 
+    /** A chip held and let go without moving it. */
+    public interface OnHeld { void onHeld(View chip); }
+    private OnHeld mOnHeld;
+    private boolean mOneLine, mMoved;
+    private float mStartX = -1, mStartY;
+    public void setOnHeld(OnHeld l) { mOnHeld = l; }
+    /** All chips on one line, for a row that scrolls sideways. */
+    public void setOneLine(boolean oneLine) { mOneLine = oneLine; }
+    private int mIndent = 0;
+    /** Room before the first chip, on the first line only. */
+    void setIndent(int indent) {
+        if (mIndent == indent)
+            return;
+        mIndent = indent;
+        requestLayout();
+    }
+    public boolean isDragging() { return mDragged != null; }
+
     public void setOnReorder(OnReorder l) { mOnReorder = l; }
 
     /** Starts dragging a chip of this flow; its tag is the section id. */
     public void startChipDrag(View chip) {
+        mMoved = false;
+        mStartX = -1;
+        if (!chip.startDragAndDrop(null, new View.DragShadowBuilder(chip), chip, 0))
+            return;
         mDragged = chip;
-        chip.startDragAndDrop(null, new View.DragShadowBuilder(chip), chip, 0);
         chip.setAlpha(0.3f);
     }
 
     private boolean onDrag(DragEvent e) {
+        if (e.getAction() == DragEvent.ACTION_DRAG_STARTED)
+            return e.getLocalState() instanceof View && ((View) e.getLocalState()).getParent() == this;
         if (mDragged == null)
             return false;
         switch (e.getAction()) {
-            case DragEvent.ACTION_DRAG_STARTED:
-                return true;
             case DragEvent.ACTION_DRAG_LOCATION: {
+                if (mStartX < 0) {
+                    mStartX = e.getX();
+                    mStartY = e.getY();
+                }
+                if (Math.hypot(e.getX() - mStartX, e.getY() - mStartY) > SkUi.dp(getContext(), 10))
+                    mMoved = true;
+                if (!mMoved)
+                    return true;
+                if (mOneLine && getParent() instanceof android.widget.HorizontalScrollView) {
+                    final android.widget.HorizontalScrollView s = (android.widget.HorizontalScrollView) getParent();
+                    final float at = e.getX() - s.getScrollX();
+                    final int zone = SkUi.dp(getContext(), 48);
+                    if (at < zone)
+                        s.smoothScrollBy(-zone, 0);
+                    else if (at > s.getWidth() - zone)
+                        s.smoothScrollBy(zone, 0);
+                }
                 final int target = slotAt(e.getX(), e.getY());
                 final int from = indexOfChild(mDragged);
                 if (target >= 0 && from >= 0 && target != from) {
@@ -55,9 +93,12 @@ public class SkChipFlow extends ViewGroup {
             case DragEvent.ACTION_DROP:
                 return true;
             case DragEvent.ACTION_DRAG_ENDED: {
+                final View chip = mDragged;
                 mDragged.setAlpha(1f);
                 mDragged = null;
-                if (mOnReorder != null) {
+                if (!mMoved && mOnHeld != null)
+                    mOnHeld.onHeld(chip);
+                else if (mMoved && mOnReorder != null) {
                     final List<String> ids = new ArrayList<>();
                     for (int i = 0; i < getChildCount(); i++)
                         if (getChildAt(i).getTag() instanceof String)
@@ -94,13 +135,13 @@ public class SkChipFlow extends ViewGroup {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         final int width = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
-        int x = 0, y = 0, rowHeight = 0;
+        int x = mIndent, y = 0, rowHeight = 0;
         for (int i = 0; i < getChildCount(); i++) {
             final View c = getChildAt(i);
             if (c.getVisibility() == GONE)
                 continue;
-            c.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            if (x > 0 && x + c.getMeasuredWidth() > width) {
+            c.measure(mOneLine ? MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED) : MeasureSpec.makeMeasureSpec(Math.max(0, width - mIndent), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            if (!mOneLine && x > (y == 0 ? mIndent : 0) && x + c.getMeasuredWidth() > width) {
                 x = 0;
                 y += rowHeight + mGapY;
                 rowHeight = 0;
@@ -108,18 +149,18 @@ public class SkChipFlow extends ViewGroup {
             x += c.getMeasuredWidth() + mGapX;
             rowHeight = Math.max(rowHeight, c.getMeasuredHeight());
         }
-        setMeasuredDimension(MeasureSpec.getSize(widthSpec), y + rowHeight + getPaddingTop() + getPaddingBottom());
+        setMeasuredDimension(mOneLine ? Math.max(0, x - mGapX) + getPaddingLeft() + getPaddingRight() : MeasureSpec.getSize(widthSpec), y + rowHeight + getPaddingTop() + getPaddingBottom());
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         final int width = r - l - getPaddingLeft() - getPaddingRight();
-        int x = 0, y = 0, rowHeight = 0;
+        int x = mIndent, y = 0, rowHeight = 0;
         for (int i = 0; i < getChildCount(); i++) {
             final View c = getChildAt(i);
             if (c.getVisibility() == GONE)
                 continue;
-            if (x > 0 && x + c.getMeasuredWidth() > width) {
+            if (!mOneLine && x > (y == 0 ? mIndent : 0) && x + c.getMeasuredWidth() > width) {
                 x = 0;
                 y += rowHeight + mGapY;
                 rowHeight = 0;

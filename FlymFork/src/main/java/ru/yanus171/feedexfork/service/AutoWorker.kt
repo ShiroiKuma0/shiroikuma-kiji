@@ -46,8 +46,13 @@ class AutoWorker(context: Context, workerParams: WorkerParameters) : Worker(cont
                 ExecuteAutoBackup()
             else if (tags.contains( DELETE_OLD_JOB_ID) )
                 ExecuteDeleteOld()
-            else if (isSyncActive && tags.contains( AUTO_REFRESH_JOB_ID ) )
+            else if (isSyncActive && tags.contains( AUTO_REFRESH_JOB_ID ) ) {
+                // 白い熊: an overdue refresh starts with the app; it waits until the app stands.
+                val wait = openedAt + AFTER_OPENING - android.os.SystemClock.elapsedRealtime()
+                if (openedAt != 0L && wait > 0)
+                    Thread.sleep(wait)
                 startAutoRefresh()
+            }
         }
         return Result.success()
     }
@@ -95,6 +100,8 @@ class AutoWorker(context: Context, workerParams: WorkerParameters) : Worker(cont
 
     companion object {
         private const val LAST = "LAST_"
+        private const val AFTER_OPENING = 20L * 1000
+        @Volatile private var openedAt = 0L
         fun getTimeIntervalInMSecs(key: String?, defaultValue: Long): Long {
             var time = defaultValue
             try {
@@ -136,7 +143,10 @@ class AutoWorker(context: Context, workerParams: WorkerParameters) : Worker(cont
                             .addTag(jobTag)
                             .setConstraints(constraints.build()) // setting a backoff on case the work needs to retry
                             .build()
-                    WorkManager.getInstance(context).enqueueUniquePeriodicWork(jobTag, ExistingPeriodicWorkPolicy.REPLACE, periodicSyncDataWork)
+                    // 白い熊: a job that is overdue is not thrown away and made anew at every opening of the
+                    // app; only another interval makes another job.
+                    WorkManager.getInstance(context).enqueueUniquePeriodicWork(jobTag,
+                            if (lastInterval != currentInterval) ExistingPeriodicWorkPolicy.REPLACE else ExistingPeriodicWorkPolicy.KEEP, periodicSyncDataWork)
                     putString(LAST + keyInterval, currentInterval.toString())
                 }
             } else
@@ -175,6 +185,7 @@ class AutoWorker(context: Context, workerParams: WorkerParameters) : Worker(cont
             FetcherService.Process(FetcherService.GetIntent(Constants.FROM_DELETE_OLD), null)
         }
         fun init() {
+            openedAt = android.os.SystemClock.elapsedRealtime()
             val context = MainApplication.getContext()
             if (Build.VERSION.SDK_INT >= 21) {
                 initAutoJob(context, REFRESH_INTERVAL, REFRESH_ENABLED, getMinCustomRefreshInterval(), AUTO_REFRESH_JOB_ID, true, getBoolean("auto_refresh_requires_charging", false))

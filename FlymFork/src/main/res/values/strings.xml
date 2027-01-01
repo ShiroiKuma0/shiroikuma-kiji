@@ -874,4 +874,10 @@
     <string name="site_check_dismiss">Dismiss</string>
     <string name="site_check_note">Pass the site’s check here. When the article appears, this page closes by itself and the article is loaded.</string>
     <string name="site_check_use">Use this page</string>
+    <string name="site_login">Log in to the site</string>
+    <string name="site_login_summary">For sites that show the whole article only after a login. Only the site’s cookies are kept, never your password.</string>
+    <string name="site_login_note">Log in to the site here, then tap “Done”. Only the site’s cookies are kept, never your password.</string>
+    <string name="site_login_done">Done</string>
+    <string name="site_check_needed">Browser check needed</string>
+    <string name="site_check_needed_text">%s asks for its browser check again. Tap to pass it; the waiting articles are then loaded.</string>
 </resources>

@@ -70,6 +70,19 @@ import ru.yanus171.feedexfork.utils.WebViewPageLoader;
  */
 public final class EntryMobilizer {
 
+    // 白い熊: when each article was last loaded. A slower load of the same article that fails after
+    // another one has succeeded must not put its message over the text.
+    private static final java.util.Map<Long, Long> mLoadedAt = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // 白い熊: why the last load on this thread failed, for the queue of BackgroundLoads.
+    private static final ThreadLocal<Exception> mFailure = new ThreadLocal<>();
+
+    static Exception takeFailure() {
+        final Exception result = mFailure.get();
+        mFailure.remove();
+        return result;
+    }
+
     private EntryMobilizer() {
     }
 
@@ -82,6 +95,7 @@ public final class EntryMobilizer {
                                         final boolean isForceReload,
                                         final boolean withScripts) {
         boolean success = false;
+        final long startedAt = android.os.SystemClock.elapsedRealtime();
         Timer mobilizeTimer = new Timer("mobilizeEntry " + entryId);
         ClearContentStepToFile();
         ContentResolver cr = contentResolver();
@@ -194,13 +208,18 @@ public final class EntryMobilizer {
                                     FetcherService.addImagesToDownload(String.valueOf(entryId), imgUrlsToDownload);
                             }
                             success = true;
+                            mLoadedAt.put(entryId, android.os.SystemClock.elapsedRealtime());
+                            Status().ClearPageLoadError(String.valueOf(entryId));
                         } else {
                             success = true;
                         }
                     } catch (Exception e) {
+                        mFailure.set(e);
                         Status().End(status);
                         e.printStackTrace();
-                        if (isShowError && !feedId.isEmpty()) {
+                        final Long loadedAt = mLoadedAt.get(entryId);
+                        final boolean loadedMeanwhile = loadedAt != null && loadedAt >= startedAt;
+                        if (isShowError && !feedId.isEmpty() && !loadedMeanwhile) {
                             String title_ = "";
                             Cursor cursor = cr.query(FeedColumns.CONTENT_URI(feedId), new String[]{FeedColumns.NAME}, null, null, null);
                             if (cursor.moveToFirst() && !cursor.isNull(0))
@@ -311,23 +330,23 @@ public final class EntryMobilizer {
         final String handedOver = WebViewPageLoader.takeHandedOver(url);
         if (handedOver != null && !isStillWall(handedOver))
             return Jsoup.parse(handedOver, url);
-        Connection connection = new Connection(url, OKHTTP);
+        // 白い熊: the queue has made the plain request already.
+        if (background && BackgroundLoads.isPage())
+            return loadInWebView(url, true);
+        final long deadline = background ? android.os.SystemClock.elapsedRealtime() + Connection.BACKGROUND_LIMIT_MS : Long.MAX_VALUE;
+        Connection connection = new Connection(url, OKHTTP, null, background ? Connection.BACKGROUND_LIMIT_MS : 0);
         try {
-            byte[] bytes = readAllBytes(connection.getInputStream());
+            byte[] bytes = readAllBytes(connection.getInputStream(), deadline);
             int code = connection.getCode();
             Dog.v("loadPage " + url + " code=" + code + " size=" + bytes.length);
             if (isAntibotPage(code, bytes)) {
                 Dog.v("antibot page (HTTP " + code + "), retrying via WebView: " + url);
                 connection.disconnect();
                 connection = null;
-                String html = WebViewPageLoader.load(url, PrefUtils.getPageLoadTimeoutMs(), background);
-                Dog.v("WebViewPageLoader returned " + html.length() + " chars for " + url
-                        + " head=" + html.substring(0, Math.min(100, html.length())).replace("\n", " ").replace("\t", " "));
-                // 白い熊: the WebView may be stopped by the wall too (a CAPTCHA). Its page is never
-                // saved as the article — fail instead, so the entry keeps the feed's own text.
-                if (isStillWall(html))
-                    throw new WebViewPageLoader.PageLoadException(url, true);
-                return Jsoup.parse(html, url);
+                // 白い熊: pages in the background take turns, see BackgroundLoads.
+                if (background)
+                    throw new BackgroundLoads.NeedsPageException(url);
+                return loadInWebView(url, false);
             }
             // 白い熊: never save an HTTP error page as the article — fail instead, so the entry keeps
             // the feed's own text. 401/403 and the known bot walls were retried in the WebView above.
@@ -338,6 +357,29 @@ public final class EntryMobilizer {
             if (connection != null)
                 connection.disconnect();
         }
+    }
+
+    @NotNull
+    private static Document loadInWebView(@NotNull String url, boolean background) throws Exception {
+        final String html = WebViewPageLoader.load(url, PrefUtils.getPageLoadTimeoutMs(), background);
+        Dog.v("WebViewPageLoader returned " + html.length() + " chars for " + url
+                + " head=" + html.substring(0, Math.min(100, html.length())).replace("\n", " ").replace("\t", " "));
+        // 白い熊: the WebView may be stopped by the wall too (a CAPTCHA). Its page is never
+        // saved as the article — fail instead, so the entry keeps the feed's own text.
+        if (isStillWall(html))
+            throw new WebViewPageLoader.PageLoadException(url, hasWallMarker(html));
+        if (!background)
+            BackgroundLoads.siteOpened(url);
+        return Jsoup.parse(html, url);
+    }
+
+    private static boolean hasWallMarker(String html) {
+        if (WebViewPageLoader.isChallengePage(html))
+            return true;
+        for (String marker : WALL_MARKERS)
+            if (html.contains(marker))
+                return true;
+        return false;
     }
 
     // 白い熊: what a WebView shows when the wall did not let it through. The WebView's own HTTP
@@ -356,14 +398,7 @@ public final class EntryMobilizer {
         final int textLength = Jsoup.parse(html).text().trim().length();
         if (textLength < 200)
             return true;
-        if (textLength < 1500) {
-            if (WebViewPageLoader.isChallengePage(html))
-                return true;
-            for (String marker : WALL_MARKERS)
-                if (html.contains(marker))
-                    return true;
-        }
-        return false;
+        return textLength < 1500 && hasWallMarker(html);
     }
 
     private static boolean isAntibotPage(int code, @Nullable byte[] bytes) {
@@ -381,12 +416,16 @@ public final class EntryMobilizer {
     }
 
     @NotNull
-    private static byte[] readAllBytes(@NotNull InputStream in) throws IOException {
+    private static byte[] readAllBytes(@NotNull InputStream in, long deadline) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream(8192);
         byte[] buf = new byte[8192];
         int n;
-        while ((n = in.read(buf)) != -1)
+        while ((n = in.read(buf)) != -1) {
             out.write(buf, 0, n);
+            // A server that drips never runs into the read timeout.
+            if (android.os.SystemClock.elapsedRealtime() > deadline)
+                throw new java.net.SocketTimeoutException("too slow");
+        }
         return out.toByteArray();
     }
 

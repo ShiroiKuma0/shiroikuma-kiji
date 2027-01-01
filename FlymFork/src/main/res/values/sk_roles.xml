@@ -30,6 +30,7 @@
     <color name="sk_dlg_text">#FF66CC</color>
     <color name="sk_dlg_btn_text">#FF66CC</color>
     <color name="sk_dlg_btn_frame">#FF66CC</color>
+    <color name="sk_dlg_caution">#FF66CC</color>
     <color name="sk_switch_on">#FF66CC</color>
     <color name="sk_switch_off">#FF66CC</color>
     <color name="sk_mark_on">#FF66CC</color>
@@ -55,6 +56,19 @@
     <color name="sk_drawer_text">#FF66CC</color>
     <color name="sk_drawer_count">#FF66CC</color>
     <color name="sk_drawer_divider">#FF66CC</color>
+    <color name="sk_tab_label">#FF66CC</color>
+    <color name="sk_tab_dim">#FF66CC</color>
+    <color name="sk_tab_frame">#FF66CC</color>
+    <color name="sk_tab_ground">#4A0033</color>
+    <color name="sk_tab_list">#FF66CC</color>
+    <color name="sk_tab_article">#FF66CC</color>
+    <color name="sk_tab_close_on">#FF66CC</color>
+    <color name="sk_tab_close">#FF66CC</color>
+    <color name="sk_tab_side">#FF66CC</color>
+    <color name="sk_scroll_grip">#FF66CC</color>
+    <color name="sk_scroll_line">#FF66CC</color>
+    <color name="sk_count_text">#FF66CC</color>
+    <color name="sk_count_ground">#4A0033</color>
     <color name="sk_set_heading">#FF66CC</color>
     <color name="sk_set_label">#FF66CC</color>
     <color name="sk_set_value">#FF66CC</color>

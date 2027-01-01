@@ -9,4 +9,6 @@
 
     <files-path path="/feedex/images/" name="images" />
     <files-path path="/feedex/fonts/" name="fonts" />
+    <!-- 白い熊: a saved article, for "Share" after saving (view/ArticleSaver): wherever it was saved. -->
+    <root-path path="/storage/" name="storage" />
 </paths>

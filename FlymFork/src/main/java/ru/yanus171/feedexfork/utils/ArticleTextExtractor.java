@@ -169,6 +169,8 @@ public class ArticleTextExtractor {
         FetcherService.Status().AddBytes(doc.html().length());
 
         // now remove the clutter
+        if ( mobilize == MobilizeType.Yes && RespektPage.isRespekt(url) )
+            RespektPage.keepArticle(doc);
         prepareDocument(doc, mobilize, withScripts);
         replaceIdToClass(doc);
         //addTextToLinkTagIfEmpty(doc);
@@ -429,6 +431,8 @@ public class ArticleTextExtractor {
         int maxWeight = 0;
 
         Element bestMatchElement = getFullTextRootElementFromPref(doc, url);
+        if (bestMatchElement == null)
+            bestMatchElement = doc.selectFirst("." + RespektPage.ROOT_CLASS);
         if (bestMatchElement == null && isFindBestElement) {
             for (Element entry : nodes) {
                 int currentWeight = getWeight(entry, contentIndicator);
@@ -441,6 +445,7 @@ public class ArticleTextExtractor {
                     }
                 }
             }
+            bestMatchElement = ArticleRoot.outOfInset(bestMatchElement);
         }
         if ( bestMatchElement == null )
             bestMatchElement = doc;
@@ -774,14 +779,6 @@ public class ArticleTextExtractor {
         // 白い熊: rlsbb.to puts theme badges (the 37×11 "P2P" image) in the post header, ahead of
         // the poster, so the badge became the article's main image and thumbnail.
         doc.select( "img[src*=/wp-content/themes/rlsbb/images/]" ).remove();
-        // 白い熊: respekt.cz (Next.js CSS-module class names) — the "↓ INZERCE" banner slots inside the
-        // body, the subscription box after it, the "Mohlo by vás zajímat" related-article grid and the
-        // section grid below it with its "Načíst další články" (load more) button.
-        doc.select( "[class*='Ad-module-scss-module__'], [class*='ArticlePaywall-module-scss-module__'], "
-                    + "[class*='ArticlesList-module-scss-module__'], [class*='SectionArticlesGrid-module-scss-module__']" ).remove();
-        // 白い熊: respekt.cz also carries every article picture twice — the screen copy and a print-only
-        // copy (ArticlePicture-module…__imagePrint, hidden on screen by the site's CSS) — so each showed twice.
-        doc.select( "[class*='ArticlePicture-module-scss-module__'][class*='__imagePrint']" ).remove();
         // 白い熊: respekt.cz's "Chcete nás vidět v Google nahoře?" promotion box above the first paragraph.
         doc.select( "div.google-pref-box" ).remove();
         SaveContentStepToFile( doc, "after prepareDocument" );

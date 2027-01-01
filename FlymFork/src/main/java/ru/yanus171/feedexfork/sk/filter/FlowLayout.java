@@ -10,14 +10,20 @@ import androidx.annotation.NonNull;
  * shiroikuma-doksho: the wrapping row of the fold-under's “All” size — children left to right,
  * onto a new line when the next one does not fit.
  */
-final class FlowLayout extends ViewGroup {
-    private int mSpacing;
+public final class FlowLayout extends ViewGroup {
+    private int mSpacing, mLineSpacing;
 
-    FlowLayout(@NonNull Context context) {
+    public FlowLayout(@NonNull Context context) {
         super(context);
     }
 
-    void setChildSpacing(int px) {
+    /** The room between two lines; none where the children bring their own. */
+    public void setLineSpacing(int px) {
+        mLineSpacing = px;
+        requestLayout();
+    }
+
+    public void setChildSpacing(int px) {
         mSpacing = px;
         requestLayout();
     }
@@ -33,7 +39,7 @@ final class FlowLayout extends ViewGroup {
             measureChild(c, widthMeasureSpec, heightMeasureSpec);
             int cw = c.getMeasuredWidth(), ch = c.getMeasuredHeight();
             if (bounded && x > 0 && x + cw > maxW) {
-                h += lineH;
+                h += lineH + mLineSpacing;
                 x = 0;
                 lineH = 0;
             }
@@ -55,7 +61,7 @@ final class FlowLayout extends ViewGroup {
             if (c.getVisibility() == GONE) continue;
             int cw = c.getMeasuredWidth(), ch = c.getMeasuredHeight();
             if (x > getPaddingLeft() && x + cw > maxW) {
-                y += lineH;
+                y += lineH + mLineSpacing;
                 x = getPaddingLeft();
                 lineH = 0;
             }

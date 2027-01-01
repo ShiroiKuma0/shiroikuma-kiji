@@ -19,6 +19,7 @@ import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -27,10 +28,16 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.UnsupportedEncodingException;
+import java.math.BigInteger;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Scanner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,7 +46,10 @@ import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.parser.RssAtomParser;
 import ru.yanus171.feedexfork.provider.FeedData.FeedColumns;
 import ru.yanus171.feedexfork.utils.Connection;
+import ru.yanus171.feedexfork.sk.SkDiag;
 import ru.yanus171.feedexfork.utils.FeedCover;
+import ru.yanus171.feedexfork.utils.LoadRecords;
+import ru.yanus171.feedexfork.utils.WebViewPageLoader;
 import ru.yanus171.feedexfork.utils.NetworkUtils;
 
 /**
@@ -120,8 +130,26 @@ public final class FeedParser {
 
         Connection connection = null;
         ContentResolver cr = contentResolver();
+        // 白い熊: a feed that has not changed is neither sent nor read again. Whatever resets the feed
+        // (its settings, deleting its articles, an import) changes its own mark, and it is read in full.
+        final LoadRecords.Feed state = new LoadRecords.Feed();
+        final String stateKey = feedId + " " + feedUrl;
+        boolean failed = false;
         try {
-            connection = new Connection(feedUrl, OKHTTP);
+            final LoadRecords.Feed known = olderPage ? null : LoadRecords.get().feed(stateKey);
+            final boolean isKnown = known != null && known.lastUpdate != 0 && known.lastUpdate == cursor.getLong(realLastUpdatePosition);
+            final Map<String, String> headers = new HashMap<>();
+            if (isKnown && known.etag != null)
+                headers.put("If-None-Match", known.etag);
+            if (isKnown && known.modified != null)
+                headers.put("If-Modified-Since", known.modified);
+            connection = new Connection(feedUrl, OKHTTP, headers, olderPage ? 0 : 2 * Connection.BACKGROUND_LIMIT_MS);
+            if (isKnown && connection.getCode() == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                setUnchanged(feedId, feedUrl, "says so");
+                return 0;
+            }
+            state.etag = connection.getHeader("ETag");
+            state.modified = connection.getHeader("Last-Modified");
             String contentType = connection.getContentType();
             int fetchMode = cursor.getInt(fetchModePosition);
 
@@ -185,6 +213,15 @@ public final class FeedParser {
                 inputStream = connection.getInputStream();
                 outputStream = new ByteArrayOutputStream();
                 xmlText = ReadAll(inputStream, outputStream);
+                state.etag = state.modified = null; // of the answer that was not used
+            }
+            // Many servers send everything whatever they are asked; the time of making the feed is no news.
+            state.hash = hash(xmlText.replaceAll("(?s)<lastBuildDate>.*?</lastBuildDate>", ""));
+            if (isKnown && state.hash != null && state.hash.equals(known.hash)) {
+                state.lastUpdate = known.lastUpdate;
+                LoadRecords.get().setFeed(stateKey, state);
+                setUnchanged(feedId, feedUrl, "is the same");
+                return 0;
             }
 
             switch (fetchMode) {
@@ -193,7 +230,7 @@ public final class FeedParser {
                     if (contentType != null) {
                         int index = contentType.indexOf(CHARSET);
                         int index2 = contentType.indexOf(';', index);
-                        parseXml(inputStream,
+                        parseXml(new ByteArrayInputStream(outputStream.toByteArray()), // the stream itself is read out
                                 Xml.findEncodingByName(index2 > -1 ? contentType.substring(index + 8, index2) : contentType.substring(index + 8)),
                                 handler);
                     } else
@@ -233,6 +270,7 @@ public final class FeedParser {
             if (olderPage)
                 return -1;
             if (handler == null || (!handler.isDone() && !handler.isCancelled())) {
+                failed = true;
                 ContentValues values = new ContentValues();
                 values.put(FeedColumns.FETCH_MODE, 0);
                 values.put(FeedColumns.ERROR, getContext().getString(R.string.error_feed_error));
@@ -244,6 +282,7 @@ public final class FeedParser {
             if (olderPage && (handler == null || (!handler.isDone() && !handler.isCancelled())))
                 return -1;
             if (handler == null || (!handler.isDone() && !handler.isCancelled())) {
+                failed = true;
                 ContentValues values = new ContentValues();
                 values.put(FeedColumns.FETCH_MODE, 0);
                 values.put(FeedColumns.ERROR, e.getMessage() != null ? e.getMessage() : getContext().getString(R.string.error_feed_process));
@@ -257,9 +296,36 @@ public final class FeedParser {
         }
         if (!olderPage && handler != null)
             FeedCover.update(feedId, handler.getCoverUrl());
+        if (!olderPage && !failed && handler != null && handler.getItemCount() > 0 && !LongOper.isCancelRefresh())
+            remember(stateKey, feedId, state);
         if (olderPage && (handler == null || handler.getItemCount() == 0))
             return -1;
         return handler != null ? handler.getNewCount() : 0;
+    }
+
+    private static void setUnchanged(String feedId, String feedUrl, String how) {
+        final ContentValues values = new ContentValues();
+        values.putNull(FeedColumns.ERROR);
+        values.put(FeedColumns.LAST_UPDATE, System.currentTimeMillis() - 3000);
+        contentResolver().update(FeedColumns.CONTENT_URI(feedId), values, null, null);
+        SkDiag.loads("feed unchanged (" + how + ") " + WebViewPageLoader.host(feedUrl));
+    }
+
+    private static void remember(String stateKey, String feedId, LoadRecords.Feed state) {
+        try (Cursor c = contentResolver().query(FeedColumns.CONTENT_URI(feedId), new String[]{FeedColumns.REAL_LAST_UPDATE}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                state.lastUpdate = c.getLong(0);
+                LoadRecords.get().setFeed(stateKey, state);
+            }
+        }
+    }
+
+    private static String hash(String text) {
+        try {
+            return new BigInteger(1, MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))).toString(16);
+        } catch (NoSuchAlgorithmException e) {
+            return null;
+        }
     }
 
     private static void retrieveFavicon(String feedUrl, String feedId, RssAtomParser handler) throws MalformedURLException {

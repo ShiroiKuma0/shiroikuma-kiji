@@ -7,8 +7,10 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.DialogPreference;
 import android.preference.Preference;
@@ -39,10 +41,13 @@ import java.util.Map;
 import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.activity.GeneralPrefsActivity;
 import ru.yanus171.feedexfork.fragment.GeneralPrefsFragment;
+import ru.yanus171.feedexfork.sk.file.SkFileDialog;
+import ru.yanus171.feedexfork.sk.file.SkTagStore;
 import ru.yanus171.feedexfork.utils.AutomationAuth;
 import ru.yanus171.feedexfork.utils.Eximport;
 import ru.yanus171.feedexfork.utils.Theme;
 import ru.yanus171.feedexfork.utils.UiUtils;
+import ru.yanus171.feedexfork.view.ArticleSaver;
 
 /**
  * 白い熊: the 白い熊 記事 UI page (black-yellow-theme "Every UI page — a folding accordion with a
@@ -66,6 +71,8 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             { "menus",       R.drawable.ic_more_vert,     SkRole.SEC_OUT },
             { "lists",       R.drawable.ic_view_module,   SkRole.SEC_FRAME },
             { "reading",     R.drawable.ic_receipt,       SkRole.SEC_BASE },
+            { "saving",      R.drawable.ic_sk_save,       SkRole.SEC_OUT },
+            { "files",       R.drawable.sk_fd_directory,  SkRole.SEC_CONTROLS },
             { "bars",        R.drawable.ic_sk_bars,       SkRole.SEC_FRAME },
             { "pages",       R.drawable.ic_settings,      SkRole.SEC_BASE },
             { "filters",     R.drawable.sk_fl_layers,     SkRole.SEC_CONTROLS },
@@ -79,6 +86,9 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
     // The icon of each hand-written row and the role that colours it, by what the row does.
     private static final Object[][] ROW_ICONS = {
             { "sk_language",                  R.drawable.ic_sk_globe,       SkRole.MENU_VIEW },
+            { "sk_open_behind",               R.drawable.ic_web_asset,      SkRole.TAB_ARTICLE },
+            { "sk_new_tab_unread",            R.drawable.ic_cup,            SkRole.MENU_CONTACT },
+            { "sk_new_tab_oldest",            R.drawable.ic_sort,           SkRole.MENU_VIEW },
             { "eximport_open",                R.drawable.ic_import_export,  SkRole.MENU_SHARE },
             { "automation_enabled",           R.drawable.ic_developer_mode, SkRole.MENU_CONNECT },
             { "automation_require_token",     R.drawable.ic_sk_key,         SkRole.MENU_BLOCK },
@@ -90,12 +100,20 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             { "autobackup_requires_charging", R.drawable.ic_sync,           SkRole.MENU_CONNECT },
             { "sk_diag_crash",                R.drawable.ic_sk_bug,         SkRole.MENU_BLOCK },
             { "sk_diag_article",              R.drawable.ic_receipt,        SkRole.MENU_VIEW },
+            { "sk_diag_loads",                R.drawable.ic_sync,           SkRole.MENU_CONNECT },
             { "sk_diag_stored",               R.drawable.ic_info_outline,   SkRole.MENU_VIEW },
             { "sk_diag_keep",                 R.drawable.clock_white,       SkRole.MENU_CONNECT },
             { "sk_diag_export",               R.drawable.ic_file_download,  SkRole.MENU_SHARE },
             { "sk_diag_share",                R.drawable.ic_share,          SkRole.MENU_SHARE },
             { "sk_diag_purge",                R.drawable.ic_delete,         SkRole.DELETE },
             { "sk_reset_order",               R.drawable.ic_sk_reorder,     SkRole.MENU_CONNECT },
+            { "sk_ui_save_name_html",         R.drawable.ic_sk_html,        SkRole.MENU_SHARE },
+            { "sk_ui_save_name_pdf",          R.drawable.ic_sk_pdf,         SkRole.MENU_SHARE },
+            { "sk_save_html_to_pdf",          R.drawable.ic_sk_arrow_down,  SkRole.MENU_SHARE },
+            { "sk_save_pdf_to_html",          R.drawable.ic_sk_arrow_up,    SkRole.MENU_SHARE },
+            { "sk_save_help",                 R.drawable.ic_sk_help,        SkRole.MENU_VIEW },
+            { "sk_file_access",               R.drawable.sk_fd_directory,   SkRole.FILE_ICON_DIRECTORY },
+            { "sk_tag_list",                  R.drawable.sk_fd_tag,         SkRole.FILE_TAGS },
             { "sk_fl_reset_order",            R.drawable.ic_sk_reorder,     SkRole.MENU_CONNECT },
             { "sk_reset_colours",             R.drawable.ic_sk_palette,     SkRole.DELETE },
     };
@@ -224,6 +242,34 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             row.setOnPreferenceClickListener(listener);
     }
 
+    // The two file names of saved articles: one takes the other's template.
+    private void refreshFileAccess() {
+        final Preference row = mRows.get("sk_file_access");
+        if (row != null && getActivity() != null)
+            row.setSummary(SkFileDialog.canUse(getActivity()) ? R.string.sk_file_access_on : R.string.sk_file_access_off);
+    }
+
+    private void refreshTagList() {
+        final Preference row = mRows.get("sk_tag_list");
+        final String path = SkTagStore.getPath();
+        if (row != null)
+            row.setSummary((path.isEmpty() ? getString(R.string.sk_tag_list_none) : path) + "\n" + getString(R.string.sk_tag_list_desc));
+    }
+
+    private boolean copySaveName(ArticleSaver.Kind from, ArticleSaver.Kind to, int question) {
+        final AlertDialog.Builder builder = Theme.CreateDialog(getActivity());
+        builder.setMessage(getString(question) + "\n\n" + from.template());
+        builder.setNegativeButton(android.R.string.cancel, null);
+        builder.setPositiveButton(R.string.sk_save_copy, (d, which) -> {
+            SkSaveNameRow.store(to, from.template());
+            final Preference row = mRows.get(to.key);
+            if (row instanceof SkSaveNameRow)
+                ((SkSaveNameRow) row).refresh();
+        });
+        Theme.TintDialog(builder.show());
+        return true;
+    }
+
     private void wireRows() {
         final Activity activity = getActivity();
 
@@ -272,6 +318,31 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
 
         wireDiagnostics();
 
+        click("sk_save_html_to_pdf", p -> copySaveName(ArticleSaver.Kind.HTML, ArticleSaver.Kind.PDF, R.string.sk_save_html_to_pdf_ask));
+        click("sk_save_pdf_to_html", p -> copySaveName(ArticleSaver.Kind.PDF, ArticleSaver.Kind.HTML, R.string.sk_save_pdf_to_html_ask));
+        click("sk_save_help", p -> {
+            SkSaveNameHelp.show(activity, null);
+            return true;
+        });
+
+        refreshFileAccess();
+        click("sk_file_access", p -> {
+            if (Build.VERSION.SDK_INT < 30) {
+                requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 0);
+                return true;
+            }
+            SkFileAccess.openPage(activity);
+            return true;
+        });
+        refreshTagList();
+        click("sk_tag_list", p -> {
+            final String now = SkTagStore.getPath();
+            startActivityForResult(SkFileDialog.canUse(activity)
+                    ? SkFileDialog.open(activity, R.string.sk_fd_what_tags, now.isEmpty() ? null : now, false, "org", "txt", "md")
+                    : new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_TAG_LIST);
+            return true;
+        });
+
         click("sk_reset_order", p -> {
             SkPageState.resetOrder();
             applyOrder();
@@ -305,8 +376,8 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
 
     // ---- Diagnostics (sk/SkDiag) ---------------------------------------------------------------
 
-    private static final int REQUEST_DIAG_EXPORT = 0x5D1A;
-    private static final String[][] DIAG_SWITCHES = { { "sk_diag_crash", "CRASH" }, { "sk_diag_article", "ARTICLE" } };
+    private static final int REQUEST_DIAG_EXPORT = 0x5D1A, REQUEST_TAG_LIST = 0x5D1B;
+    private static final String[][] DIAG_SWITCHES = { { "sk_diag_crash", "CRASH" }, { "sk_diag_article", "ARTICLE" }, { "sk_diag_loads", "LOADS" } };
 
     private void wireDiagnostics() {
         final Activity activity = getActivity();
@@ -334,6 +405,10 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
                 UiUtils.styledToast(activity, R.string.sk_diag_nothing, Toast.LENGTH_SHORT);
                 return true;
             }
+            if (SkFileDialog.canUse(activity)) {
+                startActivityForResult(SkFileDialog.directory(activity, R.string.sk_fd_what_diag, "/sdcard/tmp"), REQUEST_DIAG_EXPORT);
+                return true;
+            }
             final Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             // First offered at /sdcard/tmp.
             if (android.os.Build.VERSION.SDK_INT >= 26)
@@ -351,7 +426,7 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             if (share == null)
                 UiUtils.styledToast(activity, R.string.sk_diag_nothing, Toast.LENGTH_SHORT);
             else
-                startActivity(share);
+                SkShare.show(activity, share);
             return true;
         });
         click("sk_diag_purge", p -> {
@@ -481,6 +556,16 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_TAG_LIST && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            // The tag list is read by its path: an address of Android's picker has none.
+            final String path = SkFileDialog.pathOf(data.getData().toString());
+            if (path != null)
+                SkTagStore.setPath(path);
+            else
+                UiUtils.styledToast(getActivity(), R.string.sk_tag_list_needs_access, Toast.LENGTH_LONG);
+            refreshTagList();
+            return;
+        }
         if (requestCode != REQUEST_DIAG_EXPORT || resultCode != Activity.RESULT_OK || data == null || data.getData() == null)
             return;
         final Context app = getActivity().getApplicationContext();
@@ -576,6 +661,7 @@ public class SkUiFragment extends PreferenceFragment implements SkSection.Host {
             exim.setSummary(Eximport.pageSummary(getActivity()));
         refreshDiagSwitches();
         refreshDiagStored();
+        refreshFileAccess();
     }
 
     private View buildHeader() {

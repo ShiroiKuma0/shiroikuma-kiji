@@ -64,6 +64,7 @@ public class WebEntryContentLoader {
             if ( cursor.isBeforeFirst() || cursor.isAfterLast() )
                 cursor.moveToFirst();
             content = new WebEntryContent( cursor, articleListUri, filters, mView.mLoadTitleOnly, mView.mIsFullTextShown );
+            mView.mShownContent = content;
             mView.mWasAutoUnStar = cursor.getInt(cursor.getColumnIndex(FeedData.EntryColumns.IS_WAS_AUTO_UNSTAR)) == 1;
         } catch ( android.database.StaleDataException | IllegalStateException e ) {
             ru.yanus171.feedexfork.sk.SkDiag.article( "draw skipped, entry " + mView.mEntryId + ": " + e );
@@ -90,11 +91,12 @@ public class WebEntryContentLoader {
         // Text zoom level from preferences
         //int fontSize = PrefUtils.getFontSize();
         //if (fontSize != 0) {
-        mWebView.getSettings().setTextZoom(100);
+        mWebView.getSettings().setTextZoom(ru.yanus171.feedexfork.sk.SkZoom.article());
         final HashSet<String> notLoadedUrlSet = (HashSet<String>) mView.mNotLoadedUrlSet.clone();
         new Thread() {
             @Override
             public void run() {
+                ArticleSaver.sLast = content.nameParts();
                 final String dataWithLinks = content.generateHtml();
                 final ArrayList<String> imagesToDl = new ArrayList<>();
                 String data = HtmlUtils.replaceImageURLs(dataWithLinks, "", mView.mEntryId, mView.mEntryLink, false, imagesToDl, null, mMaxImageDownloadCount, notLoadedUrlSet);

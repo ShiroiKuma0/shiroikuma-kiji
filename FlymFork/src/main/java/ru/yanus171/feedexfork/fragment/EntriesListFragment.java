@@ -197,7 +197,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     private HashSet<Long> mLabelsID = new HashSet<>();
     private JSONObject mOptions;
     private EntriesCursorAdapter mEntriesCursorAdapter = null;
-    private static boolean mShowUnReadOnly = false;
+    private boolean mShowUnReadOnly = false;
     private static boolean mShowReadOnly = false;
     private EntriesFilterHead mFilterHead = null;
     // 白い熊: picking several articles at once (EntrySelection).
@@ -231,7 +231,21 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
     public EntrySelection selection() { return mSelection; }
 
+    /** 白い熊: whether the pill of this menu item is switched on. */
+    public boolean isPillOn( int itemId ) {
+        return itemId == R.id.menu_toogle_toogle_unread_all ? mShowUnReadOnly
+                : itemId == R.id.menu_filter_head && mFilterHead != null && mFilterHead.isShown();
+    }
+
+    /** The open articles are marked in the list. */
+    public void redrawCards() {
+        if ( mEntriesCursorAdapter != null )
+            mEntriesCursorAdapter.notifyDataSetChanged();
+    }
+
     /** Back ends a selection first. */
+    public boolean isSelecting() { return mSelection.isActive(); }
+
     public boolean selectionBack() {
         if ( !mSelection.isActive() )
             return false;
@@ -242,13 +256,13 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     private void applySelectionLook() {
         final boolean on = mSelection.isActive();
         if ( mToolbar != null ) {
-            if ( on && mSelectionBar == null && mToolbar.getParent() instanceof ViewGroup ) {
-                final ViewGroup parent = (ViewGroup) mToolbar.getParent();
+            if ( on && mSelectionBar == null && mBars.getParent() instanceof ViewGroup ) {
+                final ViewGroup parent = (ViewGroup) mBars.getParent();
                 mSelectionBar = mSelection.bar( getActivity() );
-                parent.addView( mSelectionBar, parent.indexOfChild( mToolbar ) + 1,
+                parent.addView( mSelectionBar, parent.indexOfChild( mBars ) + 1,
                                 new ViewGroup.LayoutParams( ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT ) );
             }
-            mToolbar.setVisibility( on ? View.GONE : View.VISIBLE );
+            mBars.setVisibility( on || GetIsActionBarEntryListHidden() ? View.GONE : View.VISIBLE );
         }
         if ( mSelectionBar != null )
             mSelectionBar.setVisibility( on ? View.VISIBLE : View.GONE );
@@ -263,10 +277,23 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     private static final HashSet<String> mWasVisibleList = new HashSet<>();
     private EntriesListTapActions mTapActions = null;
     private Toolbar mToolbar = null;
+    // 白い熊: the tabs and the pills, in the place of the toolbar.
+    public ru.yanus171.feedexfork.sk.SkBars mBars = null;
 
     private boolean IsOldestFirst() { return mShowTextInEntryList || PrefUtils.getBoolean(PrefUtils.DISPLAY_OLDEST_FIRST, false); }
     private StatusText mStatusText = null;
     private int mStatus = 0;
+    // 白い熊: the list is being read. A list that is left meanwhile hears nothing of the end, so its message
+    // is taken away when it stops and comes back with it; else it stood over the article for good.
+    private boolean mIsListLoading = false;
+
+    private void showListLoading( boolean isLoading ) {
+        mIsListLoading = isLoading;
+        Status().End( mStatus );
+        mStatus = 0;
+        if ( isLoading && getLifecycle().getCurrentState().isAtLeast( androidx.lifecycle.Lifecycle.State.STARTED ) )
+            mStatus = Status().Start( R.string.article_list_loading, true );
+    }
     private HomeActivity mActivity = null;
 
     @Override
@@ -306,6 +333,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     @Override
     public void onStart() {
         super.onStart();
+        if ( mIsListLoading && mStatus == 0 )
+            mStatus = Status().Start( R.string.article_list_loading, true );
         Timer timer = new Timer( "EntriesListFragment.onStart" );
 
         PrefUtils.registerOnPrefChangeListener(mPrefListener);
@@ -402,6 +431,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     public void FilterByLabels() {
         LabelVoc.INSTANCE.showDialog(getContext(), R.string.filter_by_labels, true, mLabelsID, mEntriesCursorAdapter, (checkedLabels) -> {
             mLabelsID = checkedLabels;
+            keepFilters();
             restartLoaders();
             UpdateActions();
             if ( mFilterHead != null )
@@ -438,16 +468,32 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         AppCompatActivity activity = ( ( AppCompatActivity )getActivity() );
         //mToolbar.setBackgroundColor( Theme.GetColorInt("toolBarColor",  ) );
         activity.setSupportActionBar( mToolbar );
-        activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        mBars = ru.yanus171.feedexfork.sk.SkBars.install( activity, mToolbar, ru.yanus171.feedexfork.sk.SkPills.Place.LIST, !mActivity.mIsNewTask, mActivity );
+        if ( mBars.getLayoutParams() instanceof com.google.android.material.appbar.AppBarLayout.LayoutParams )
+            ( (com.google.android.material.appbar.AppBarLayout.LayoutParams) mBars.getLayoutParams() ).setScrollFlags( 0 );
 
         getBaseActivity().mProgressBarRefresh = rootView.findViewById(R.id.progressBarRefresh);
-        getBaseActivity().mProgressBarRefresh.setBackgroundColor(Theme.GetToolBarColorInt() );
         mListView = rootView.findViewById(android.R.id.list);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
             mListView.setNestedScrollingEnabled(true);
         mListView.setOnScrollListener(new AbsListView.OnScrollListener() {
+            private int mScrollState = SCROLL_STATE_IDLE;
+
+            // 白い熊: the tabs and pills roll up while the finger scrolls. A layout alone also calls
+            // onScroll and must not roll them up again after a tap on the fold mark.
+            private void followBars( AbsListView view, int first ) {
+                if ( mBars == null || view.getChildCount() == 0 )
+                    return;
+                final View top = view.getChildAt( 0 );
+                final int columns = view instanceof android.widget.GridView ? Math.max( 1, ((android.widget.GridView) view).getNumColumns() ) : 1;
+                final int y = first / columns * top.getHeight() + view.getPaddingTop() - top.getTop();
+                if ( mScrollState != SCROLL_STATE_IDLE || mScrollBar != null && mScrollBar.isHeld() || first == 0 && y <= 0 )
+                    mBars.follow( y );
+            }
+
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
+                mScrollState = scrollState;
                 if ( scrollState != SCROLL_STATE_IDLE )
                     return;
                 if ( mTapActions != null )
@@ -458,6 +504,9 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
             @Override
             public void onScroll(AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
+                followBars( view, firstVisibleItem );
+                if ( mScrollBar != null )
+                    mScrollBar.update();
                 if ( mFilterHead != null )
                     mFilterHead.onListScrolled( firstVisibleItem );
                 if ( mEntriesCursorAdapter == null || !mIsResumed )
@@ -498,9 +547,6 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                 }
                 Status().HideByScroll();
 
-                int max = mEntriesCursorAdapter == null ? 0 : mEntriesCursorAdapter.getCount();
-                int value = mListView.getFirstVisiblePosition();
-                getBaseActivity().UpdateHeaderProgressOnly(max, value, getHeaderStep());
                 //Dog.v( String.format( "EntriesListFragment.onScroll(%d, %d)", firstVisibleItem, visibleItemCount ) );
             }
         });
@@ -515,6 +561,8 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         TextView emptyView = CreateTextView( getContext() );
         emptyView.setText( getString( R.string.no_entries ) );
         mListView.setEmptyView( emptyView );
+        mScrollBar = ru.yanus171.feedexfork.sk.SkScrollBar.over( (ViewGroup) rootView.findViewById( R.id.pageUpBtnFS ).getParent(),
+                mListView, rootView.findViewById( R.id.statusLayout ), new ListScroll() );
 
         UpdateHeader();
         timer.End();
@@ -523,19 +571,116 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
 
     public void UpdateHeader() {
-        int max = mEntriesCursorAdapter == null ? 0 : mEntriesCursorAdapter.getCount();
-        if ( mListView == null )
-            return;
-        int value = mListView.getFirstVisiblePosition();
-        if ( getActivity() == null )
+        if ( mListView == null || getActivity() == null )
             return;
         if ( mFilterHead != null )
             mFilterHead.applyShown( !GetIsActionBarEntryListHidden() );
-        getBaseActivity().UpdateHeader(max,
-                value,
-                getHeaderStep(),
-                GetIsStatusBarEntryListHidden(),
-                GetIsActionBarEntryListHidden());
+        if ( mScrollBar != null )
+            mScrollBar.update();
+    }
+
+    // 白い熊: the scroll bar and the count of the list. Everything is reckoned in lines of cards.
+    private ru.yanus171.feedexfork.sk.SkScrollBar mScrollBar = null;
+    private class ListScroll implements ru.yanus171.feedexfork.sk.SkScrollBar.Source {
+        private float mLine, mAt, mRoom; // height of a line; lines above the edge; lines there are to scroll
+        private int mColumns;
+        private boolean mAtEnd;
+
+        private boolean read() {
+            final int shown = mListView.getChildCount(), all = mListView.getCount();
+            if ( shown == 0 || all == 0 )
+                return false;
+            mColumns = mListView instanceof android.widget.GridView ? Math.max( 1, ((android.widget.GridView) mListView).getNumColumns() ) : 1;
+            final int first = mListView.getFirstVisiblePosition(), last = first + shown - 1;
+            final int top = mListView.getChildAt( 0 ).getTop(), lines = last / mColumns - first / mColumns + 1;
+            int bottom = 0;
+            for ( int i = Math.max( 0, shown - mColumns ); i < shown; i++ )
+                bottom = Math.max( bottom, mListView.getChildAt( i ).getBottom() );
+            mLine = Math.max( 1, ( bottom - top ) / (float) lines );
+            final int height = mListView.getHeight() - mListView.getPaddingTop() - mListView.getPaddingBottom();
+            mAt = first / mColumns + ( mListView.getPaddingTop() - top ) / mLine;
+            mRoom = ( all - 1 ) / mColumns + 1 - height / mLine;
+            mAtEnd = last >= all - 1 && bottom <= mListView.getHeight() - mListView.getPaddingBottom() + 1;
+            return !( mAtEnd && first == 0 && top >= mListView.getPaddingTop() );
+        }
+        @Override public float part() {
+            if ( !read() )
+                return -1;
+            return mAtEnd || mRoom <= 0 ? 1 : Math.max( 0, Math.min( 1, mAt / mRoom ) );
+        }
+        @Override public void scrollTo( float part ) {
+            if ( !read() )
+                return;
+            if ( part >= 1 ) {
+                goToEnd();
+                return;
+            }
+            final float target = part * Math.max( 0, mRoom ), way = ( target - mAt ) * mLine;
+            if ( Math.abs( way ) < mListView.getHeight() * 0.8f )
+                mListView.scrollListBy( Math.round( way ) );
+            else
+                mListView.setSelection( Math.min( mListView.getCount() - 1, (int) target * mColumns ) );
+        }
+        @Override public String count() {
+            final int all = mListView.getCount();
+            return all == 0 || mListView.getChildCount() == 0 ? "" : ( mListView.getLastVisiblePosition() + 1 ) + "/" + all;
+        }
+        @Override public View corner() { return mFab; }
+    }
+
+    private void goToEnd() {
+        final int last = mListView.getCount() - 1;
+        if ( last < 0 )
+            return;
+        if ( mListView.getLastVisiblePosition() < last )
+            mListView.setSelection( last );
+        mListView.post( () -> {
+            if ( mListView == null )
+                return;
+            if ( mListView.getLastVisiblePosition() < mListView.getCount() - 1 )
+                mListView.setSelection( mListView.getCount() - 1 );
+            else
+                mListView.scrollListBy( mListView.getHeight() / 2 ); // the last line whole
+        } );
+    }
+
+    // 白い熊: where a list begins. An open tab comes back where it was left; a new one at its oldest
+    // article (sk_new_tab_oldest). Not “Last read”; nor a feed that marks as read what scrolls out at
+    // the top: from the end upwards that would be articles never seen.
+    private void GoToStart() {
+        final org.json.JSONObject place = mActivity == null || mActivity.mIsNewTask ? null : ru.yanus171.feedexfork.sk.SkTabs.place();
+        if ( place != null && mEntriesCursorAdapter.getCount() > 0 ) {
+            final org.json.JSONArray ids = place.optJSONArray( "ids" ), tops = place.optJSONArray( "tops" );
+            for ( int i = 0; ids != null && i < ids.length(); i++ ) {
+                final int pos = mEntriesCursorAdapter.GetPosByID( ids.optLong( i ) );
+                if ( pos != -1 ) {
+                    SetSelectionFromTop( pos, tops == null ? 0 : tops.optInt( i ) );
+                    return;
+                }
+            }
+            SetSelectionFromTop( Math.min( place.optInt( "at" ), mEntriesCursorAdapter.getCount() - 1 ), 0 );
+            return;
+        }
+        if ( PrefUtils.getBoolean( "sk_new_tab_oldest", true ) && !LAST_READ_CONTENT_URI.equals( mCurrentUri )
+                && ( IsOldestFirst() || mOptions == null || !isAlsoSetAsRead() ) ) {
+            if ( IsOldestFirst() )
+                mListView.setSelection( 0 );
+            else
+                goToEnd();
+        } else
+            mListView.setSelection( mEntriesCursorAdapter.getInitialPosition( IsOldestFirst() ) );
+    }
+
+    private void KeepPlace() {
+        if ( mActivity == null || mActivity.mIsNewTask || mListView == null || mLastVisibleEntryIDList.isEmpty() )
+            return;
+        try {
+            ru.yanus171.feedexfork.sk.SkTabs.keepPlace( new org.json.JSONObject().put( "at", mListView.getFirstVisiblePosition() )
+                    .put( "ids", new org.json.JSONArray( mLastVisibleEntryIDList ) )
+                    .put( "tops", new org.json.JSONArray( mLastVisibleEntryTopList ) ) );
+        } catch ( org.json.JSONException e ) {
+            e.printStackTrace();
+        }
     }
 
     public static void ShowDeleteDialog(Context context, final String title, final long id, final String entryLink) {
@@ -548,6 +693,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                     public void run() {
                         ContentResolver cr = MainApplication.getContext().getContentResolver();
                         cr.delete(EntryColumns.CONTENT_URI(id), null, null);
+                        ru.yanus171.feedexfork.sk.SkTabs.closeEntry(id);
                         EntryUrlVoc.INSTANCE.remove( entryLink );
                     }
                 }.start()).setNegativeButton(android.R.string.no, null).create();
@@ -561,12 +707,13 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
     @Override
     public void onStop() {
+        Status().End( mStatus );
+        mStatus = 0;
         PrefUtils.unregisterOnPrefChangeListener(mPrefListener);
 
-        PrefUtils.putBoolean(STATE_SHOW_UNREAD_ONLY, mShowUnReadOnly);
-        PrefUtils.putBoolean(STATE_SHOW_READ_ONLY, mShowReadOnly);
         PrefUtils.putLong( STATE_LAST_VISIBLE_ENTRY_ID, mLastVisibleTopEntryID );
         PrefUtils.putInt( STATE_LAST_VISIBLE_OFFSET, mLastListViewTopOffset );
+        KeepPlace();
 
         ApplyOldAndReadArticleList();
 
@@ -596,34 +743,9 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
 
         // 白い熊: the search lives in the filter head's field now; a top-bar button opens the head.
         menu.findItem(R.id.menu_search).setVisible(false);
-        if ( mFilterHead != null )
-            mFilterHead.installToggle( menu.findItem( R.id.menu_filter_head ) );
-
         UpdateActions();
 
-        SetupMoreOptionsLongPress();
-
         super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    // Long-press the top-right overflow button of the entry list -> open the 白い熊 記事 UI
-    // screen directly, the same shortcut the top-left home icon and the drawer settings button
-    // already carry (HomeActivity.SetupHomeLongPress). The ActionMenuItemView for the menu item
-    // only exists once the toolbar has laid the menu out, so the lookup is posted; returning true
-    // consumes the press, which also suppresses the default title tooltip.
-    private void SetupMoreOptionsLongPress() {
-        final FragmentActivity activity = getActivity();
-        if ( activity == null )
-            return;
-        final View decor = activity.getWindow().getDecorView();
-        decor.post( () -> {
-            final View button = decor.findViewById( R.id.menu_more_options );
-            if ( button != null )
-                button.setOnLongClickListener( view -> {
-                    startActivity( new Intent( activity, ru.yanus171.feedexfork.sk.SkUiActivity.class ) );
-                    return true;
-                } );
-        } );
     }
 
     @Override
@@ -635,6 +757,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         menu.findItem( R.id.menu_show_article_big_image_toggle ).setChecked( PrefUtils.getBoolean( PrefUtils.SHOW_ARTICLE_BIG_IMAGE, false ));
         menu.findItem( R.id.menu_show_progress_info).setChecked(PrefUtils.getBoolean( PrefUtils.SHOW_PROGRESS_INFO, false ));
         menu.findItem( R.id.menu_show_article_text_toggle ).setEnabled( !mShowTextInEntryList );
+        menu.findItem( R.id.menu_delete_before_today ).setVisible( DeleteBeforeToday.isFor( mCurrentUri ) );
         menu.findItem( R.id.menu_copy_feed ).setVisible( IsFeedUri( mCurrentUri ) );
         menu.findItem( R.id.menu_edit_feed ).setVisible( IsFeedUri( mCurrentUri ) );
         menu.findItem( R.id.menu_full_screen ).setChecked(GetIsStatusBarEntryListHidden() );
@@ -647,12 +770,18 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         boolean gridModeMenu = PrefUtils.getBoolean( "list_layout_grid", true );
         if ( menu.findItem( R.id.menu_grid_layout ) != null ) menu.findItem( R.id.menu_grid_layout ).setVisible( gridModeMenu );
         if ( menu.findItem( R.id.menu_grid_title_font ) != null ) menu.findItem( R.id.menu_grid_title_font ).setVisible( gridModeMenu );
+        if ( mBars != null )
+            mBars.bindMenu( menu );
 
     }
     @SuppressLint("Range")
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
+            case R.id.menu_filter_head: {
+                mFilterHead.toggle();
+                return true;
+            }
             case R.id.menu_grid_layout: {
                 ShowGridLayoutDialog();
                 return true;
@@ -723,6 +852,10 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
             }
             case R.id.menu_delete_old: {
                 FetcherService.Start(FetcherService.GetIntent(Constants.FROM_DELETE_OLD ), false );
+                return true;
+            }
+            case R.id.menu_delete_before_today: {
+                DeleteBeforeToday.ask( getActivity(), mCurrentUri );
                 return true;
             }
             case R.id.menu_reload_all_texts: {
@@ -839,6 +972,9 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         Dog.v( String.format( "EntriesListFragment.setData( %s )", uri.toString() ) );
         mSelection.end(); // 白い熊: another list: the selection does not carry over
         mCurrentUri = uri;
+        mLastVisibleEntryIDList.clear();
+        mLastVisibleEntryTopList.clear();
+        mLastVisibleTopEntryID = -1;
         mShowFeedInfo = showFeedInfo;
         mShowTextInEntryList = showTextInEntryList;
 
@@ -972,12 +1108,42 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     }
 
     void filterOpenMenu() {
-        if ( mToolbar != null )
-            mToolbar.showOverflowMenu();
+        if ( mBars != null )
+            mBars.openWholeMenu();
+    }
+
+    // The filters are the shown tab's own (SkTabs.showView) and are written at once.
+    private void keepFilters() {
+        if ( mActivity == null || mActivity.mIsNewTask )
+            return;
+        PrefUtils.putBoolean( STATE_SHOW_UNREAD_ONLY, mShowUnReadOnly );
+        PrefUtils.putBoolean( STATE_SHOW_READ_ONLY, mShowReadOnly );
+        PrefUtils.putString( ru.yanus171.feedexfork.sk.SkTabs.VIEW_SEARCH, filterSearchText() );
+        PrefUtils.putString( ru.yanus171.feedexfork.sk.SkTabs.VIEW_LABELS, filterLabelsShown() ? TextUtils.join( ",", mLabelsID ) : "" );
+    }
+
+    /** Before setData: the filters and the look of the tab with this list. */
+    public void enterTab( String address ) {
+        KeepPlace(); // of the list that leaves
+        ru.yanus171.feedexfork.sk.SkTabs.showView( address );
+        mShowUnReadOnly = PrefUtils.getBoolean( STATE_SHOW_UNREAD_ONLY, false );
+        mShowReadOnly = !mShowUnReadOnly && PrefUtils.getBoolean( STATE_SHOW_READ_ONLY, false );
+        mEntriesSearch.setSearchText( PrefUtils.getString( ru.yanus171.feedexfork.sk.SkTabs.VIEW_SEARCH, "" ) );
+        if ( !address.contains( "#" ) ) { // a label's own view has its labels from the address
+            mLabelsID.clear();
+            for ( String id : PrefUtils.getString( ru.yanus171.feedexfork.sk.SkTabs.VIEW_LABELS, "" ).split( "," ) )
+                if ( !id.isEmpty() && LabelVoc.INSTANCE.get( Long.parseLong( id ) ) != null )
+                    mLabelsID.add( Long.parseLong( id ) );
+        }
+        if ( mFilterHead != null )
+            mFilterHead.showSearchText();
+        if ( mBars != null )
+            mBars.updatePills();
     }
 
     /** A filter changed: the list is loaded again (the head is redrawn when it arrives). */
     void filterChanged() {
+        keepFilters();
         if ( mCurrentUri != null )
             restartLoaders();
         UpdateActions();
@@ -1127,8 +1293,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                 String orderField = mCurrentUri == LAST_READ_CONTENT_URI ? EntryColumns.READ_DATE: DATE;
                 CursorLoader cursorLoader = new CursorLoader(getActivity(), mCurrentUri, projection, GetWhereSQL(), null, orderField + entriesOrder);
                 cursorLoader.setUpdateThrottle(150);
-                Status().End(mStatus);
-                mStatus = Status().Start(R.string.article_list_loading, true);
+                showListLoading( true );
                 return cursorLoader;
             } else if ( id == FILTERS_LOADER_ID) {
                 Timer.Start(FILTERS_LOADER_ID, "EntriesListFr.Filters.onCreateLoader");
@@ -1149,7 +1314,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                     mEntriesCursorAdapter.changeCursor(data);
                     if (mNeedSetSelection) {
                         mNeedSetSelection = false;
-                        mListView.setSelection( mEntriesCursorAdapter.getInitialPosition(IsOldestFirst()) );
+                        GoToStart();
                     } else
                         RestoreListScrollPosition();
 
@@ -1160,7 +1325,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                     mTapActions.Update();
                 UiUtils.RunOnGuiThread( () -> UpdateHeader(), 1000 );
 
-                Status().End(mStatus);
+                showListLoading( false );
                 timer.End();
             } else if (loader.getId() == FILTERS_LOADER_ID && mEntriesCursorAdapter != null ) {
                 mFilters = new FeedFilters(data);
@@ -1173,7 +1338,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         @Override
         public void onLoaderReset(@NonNull Loader<Cursor> loader) {
             if ( loader.getId() == ENTRIES_LOADER_ID ) {
-                Status().End( mStatus );
+                showListLoading( false );
                 //getActivity().setProgressBarIndeterminateVisibility( true );
                 mEntriesCursorAdapter.changeCursor(Constants.EMPTY_CURSOR);
             }
@@ -1297,12 +1462,10 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         mTextViewFilterLabels.setText(Html.fromHtml( getContext().getString( R.string.filter_label_title ) + ": " + LabelVoc.INSTANCE.getStringList(mLabelsID ) ) );
         if (mFab != null )
             mFab.setVisibility( PrefUtils.getBoolean("show_mark_all_as_read_button", true) ? View.VISIBLE : View.GONE );
+        if ( mBars != null )
+            mBars.bindMenu( mMenu );
     }
 
-
-    private int getHeaderStep() {
-        return 1;
-    }
 
     private BaseActivity getBaseActivity() {
         return (BaseActivity) getActivity();
@@ -1339,6 +1502,26 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
             mEntriesCursorAdapter.RefreshGridSettings();
             mEntriesCursorAdapter.notifyDataSetChanged();
         }
+    }
+
+    // 白い熊: two fingers on the list. The card that stood at the top stays at the top.
+    private ru.yanus171.feedexfork.sk.SkZoom.Cards mPinch = null;
+    private int mPinchTop = 0;
+    public void pinchBegin() {
+        mPinch = new ru.yanus171.feedexfork.sk.SkZoom.Cards();
+        mPinchTop = mListView == null ? 0 : mListView.getFirstVisiblePosition();
+    }
+    public void pinch( float factor ) {
+        if ( mPinch == null || mListView == null || mEntriesCursorAdapter == null )
+            return;
+        mPinch.by( factor );
+        if ( PrefUtils.getBoolean( "list_layout_grid", true ) )
+            ApplyGridSettingsLive();
+        else {
+            mEntriesCursorAdapter.RefreshGridSettings();
+            mEntriesCursorAdapter.notifyDataSetChanged();
+        }
+        SetSelectionFromTop( mPinchTop, 0 );
     }
 
     // One dialog for the whole grid layout, live, for the fold state the phone is in now.
@@ -1452,7 +1635,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
         textIntent.putExtra(Intent.EXTRA_SUBJECT, R.string.shared_favorities_article_list_mail_sugject);
         textIntent.setType(Constants.MIMETYPE_TEXT_PLAIN);
         try {
-            startActivity(Intent.createChooser( textIntent, getString(R.string.share_favorites_title)) );
+            ru.yanus171.feedexfork.sk.SkShare.show( getActivity(), textIntent );
         } catch ( ActivityNotFoundException e ) {
             UiUtils.toast( R.string.cant_open_activity );
         }
@@ -1465,7 +1648,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
                                                                          getStarredArticlesListFileName(),
                                                                          getArticlesList(starredOnly)) );
         try {
-            startActivity(Intent.createChooser( emailIntent, getString(R.string.share_favorites_title)) );
+            ru.yanus171.feedexfork.sk.SkShare.show( getActivity(), emailIntent );
         } catch ( ActivityNotFoundException e ) {
             UiUtils.toast( R.string.cant_open_activity );
         }

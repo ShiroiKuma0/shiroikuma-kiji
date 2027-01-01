@@ -75,6 +75,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import ru.yanus171.feedexfork.activity.EntryActivity;
 import ru.yanus171.feedexfork.Constants;
 import ru.yanus171.feedexfork.MainApplication;
 import ru.yanus171.feedexfork.R;
@@ -259,6 +260,11 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
             return;
         }
         mScrollController.onScrollChanged();
+        if ( mEntryView != null && mEntryView.mEntryFragment != null && mEntryView.mEntryFragment.getActivity() instanceof EntryActivity ) {
+            final EntryActivity a = (EntryActivity) mEntryView.mEntryFragment.getActivity();
+            if ( a.mBars != null )
+                a.mBars.follow( t );
+        }
     }
 
 

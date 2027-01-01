@@ -514,6 +514,7 @@ public class StateZip {
         }
         if ( !seen.contains( MANIFEST_ENTRY ) )
             throw new IOException( "not a " + FORMAT + " archive (no " + MANIFEST_ENTRY + ")" );
+        ru.yanus171.feedexfork.sk.SkTabs.reload();
     }
 
     private static void checkManifest(byte[] bytes) throws IOException {

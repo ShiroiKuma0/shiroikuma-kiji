@@ -5,7 +5,6 @@ import static ru.yanus171.feedexfork.service.LongOper.isCancelRefresh;
 
 import android.content.ContentProviderOperation;
 import android.content.ContentResolver;
-import android.content.ContentValues;
 
 import java.util.ArrayList;
 import java.util.concurrent.Future;
@@ -22,13 +21,14 @@ public final class FutureWaiter {
 
     public static final long FUTURE_GET_TIMEOUT_MS = 30 * 1000;
 
-    private static final int MAX_TASK_ATTEMPT = 3;
     private static String mLastProgressText = "";
 
     public static class DownloadResult {
         public Long mTaskID;
         public Integer mAttemptNumber;
         public Integer mResultCount;
+        /** 白い熊: the connection was lost or the refresh stopped: the task stays for the next one. */
+        public boolean mIsNoTry = false;
     }
 
     public static int FinishExecutionService(String statusText,
@@ -60,15 +60,9 @@ public final class FutureWaiter {
                     countOK += result.mResultCount;
                     if (operations != null && result.mTaskID != null)
                         operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(result.mTaskID)).build());
-                } else if (operations != null) {
-                    if (result.mAttemptNumber + 1 > MAX_TASK_ATTEMPT) {
-                        operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(result.mTaskID)).build());
-                    } else {
-                        ContentValues values = new ContentValues();
-                        values.put(TaskColumns.NUMBER_ATTEMPT, result.mAttemptNumber + 1);
-                        operations.add(ContentProviderOperation.newUpdate(TaskColumns.CONTENT_URI(result.mTaskID)).withValues(values).build());
-                    }
-                }
+                } else if (result.mTaskID != null && !result.mIsNoTry)
+                    // 白い熊: one try. A picture that is missing is loaded when the article is opened.
+                    operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(result.mTaskID)).build());
             } catch (Exception e) {
                 e.printStackTrace();
             }

@@ -7,42 +7,36 @@
         android:id="@+id/menu_filter_head"
         android:icon="@drawable/sk_fl_search"
         android:title="@string/sk_fl_toggle_head"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/menu_grid_layout"
         android:icon="@drawable/ic_view_module"
         android:title="@string/grid_layout_menu"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/menu_grid_title_font"
         android:icon="@drawable/ic_format_bold"
         android:title="@string/settings_grid_title_font"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_refresh"
         android:icon="@drawable/ic_sync"
         android:title="@string/menu_refresh"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/menu_cancel_refresh"
         android:icon="@drawable/ic_action_cancel"
-        app:showAsAction="always"
+        app:showAsAction="never"
         android:visible="false"
         android:title="@string/menu_cancel_refresh"/>
     <item
         android:id="@+id/menu_toogle_toogle_unread_all"
         android:icon="@drawable/ic_check_box"
         android:title="@string/menu_toogle_unread_all"
-        app:showAsAction="always"/>
+        app:showAsAction="never"/>
 
     <item
-        android:id="@+id/menu_more_options"
-        android:icon="@drawable/ic_more_vert"
-        android:title="@string/menu_more_options"
-        app:showAsAction="always">
-        <menu>
-            <item
                 android:id="@+id/menu_article_web_search"
                 android:icon="@drawable/web_search_white"
                 android:title="@string/menu_article_web_search" />
@@ -50,6 +44,10 @@
                 android:id="@+id/menu_delete_old"
                 android:icon="@drawable/ic_delete"
                 android:title="@string/menu_delete_old"/>
+            <item
+                android:id="@+id/menu_delete_before_today"
+                android:icon="@drawable/ic_delete"
+                android:title="@string/sk_delete_before_today"/>
             <item
                 android:id="@+id/menu_start_auto_refersh"
                 android:icon="@drawable/ic_sync"
@@ -188,13 +186,11 @@
 
                 </menu>
             </item>
-        </menu>
-    </item>
     <item
         android:id="@+id/menu_search"
         android:icon="@drawable/ic_search"
         android:title="@android:string/search_go"
-        app:showAsAction="always"
+        app:showAsAction="never"
         app:actionViewClass="androidx.appcompat.widget.SearchView" />
 
 </menu>

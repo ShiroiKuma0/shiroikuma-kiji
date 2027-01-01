@@ -60,7 +60,7 @@ public class EditFeedsListActivity extends BaseActivity {
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, final Intent data) {
-        mImportFileSelectDialog.onActivityResult(this, requestCode, resultCode, data, false);
+        mImportFileSelectDialog.onActivityResult(this, requestCode, resultCode, data);
         super.onActivityResult(requestCode, resultCode, data);
     }
 

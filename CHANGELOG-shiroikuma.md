@@ -13,6 +13,115 @@ starts again at `+000` on every new upstream commit.
 
 ## Unreleased
 
+- **Tabs.** The list and every article you open stand in one row of tabs at the top, in the list and in the
+  article alike. The open articles, their order and the place in each text are kept when the app is closed,
+  updated or restarted, and go into the export. The “v” at the end of the row turns over and shows
+  them all in as many lines as needed; the pills below have the same mark. Hold a tab for its menu, hold and move it to put it elsewhere. Back goes to the list
+  and leaves the tab open; only ✕ or the menu closes it. Every tab has
+  its ✕, the lists too; the tabs have the look and measures of 白い熊 書類管理, and no
+  two lines cross where neighbours meet. A list’s tab carries its picture from the side bar. A sideways swipe goes to the next open article.
+- **Tabs switch in place**: no slide between lists and articles, and full screen is one state for both; it stays as it is
+  when the tab changes.
+- **One file dialog of our own** for everything that is saved, opened or chosen: the export directory, the import of an
+  export or a feed list, a font, the export of the recordings, an article saved as HTML or PDF, the tag list. It is the
+  form of all sister apps: the path with its storages and the directories used last, five looks of the list, four orders,
+  hidden ones, new directories. Its search finds names in the open directory and all below it, by a part of the name, by
+  tags (“sumo -- 相撲 2019”) or by a regular expression, with filters by kind, code, year and tag. While the filters are open, the list gets the room of the head and the path. 書類管理 is no longer needed for saving.
+  Without “All files access” Android’s own picker is asked, as before; the app asks for that access at each start until it is granted.
+- **“File dialog” on the UI page**: whether the access to all files is granted, with the way there; the tag list (an Org file); 26 colours.
+- **Closing an article goes back to the list it was opened from**, at the place where it was left, not to the next open article.
+- **Sharing opens our own panel**, like the one of 白い熊 書類管理, not the system’s sheet: every app as a pill with its icon, in
+  two columns on a wide screen. The list runs down to the frame and fades there, with the scroll bar and the count; Cancel floats over it. Hold a pill and move it to its place; the order is kept and goes into the export.
+- **Direct targets in the share panel.** “Add…”, the last pill, puts one paired device of 白い熊 魔法絨毯, or a place in any other app that
+  offers them, into the panel as a pill of its own: one tap sends there. Each can be edited, removed, and set to get an
+  article as a link, as HTML or as PDF. A chat of 白い熊 GNU Jami comes with its picture, and gets the link itself, not a file. Apps you never share to can be hidden, and shown again under “Add…”.
+- **Every pill of the share panel can be edited**: hold it, then “Edit…”. Its name, its icon (its own, one of 25 glyphs, the icon of any installed app, or any picture) and its
+  colour, for the glyph alone or for the frame and the text too; “Reset” brings the original back. The edits go into the export. Any other colour is set with red, green and blue sliders, with the pill itself as the preview.
+- **Our dialogs are dialogs again**: 420 dp wide and as high as their text, with the app dimmed behind them, not as large as the
+  screen. This holds for the request for the access to all files, the questions, the colour and measure pickers, the language and the editors.
+- **A file shared out of a mail** goes to a direct target with its own type, not with the type of the mail.
+- **Several lines of tabs or pills roll up to one** while the article or the list is scrolled, and come back at its top.
+- **A new tab shows unread articles only**; a switch on the UI page (Bars) turns that off. Starred and “Last read” are always whole.
+- **Side bar**, dragged wider, narrower or away by its edge: lists, groups with their full
+  names, labels. A tap opens a list in a new tab to the right of the shown one, or goes to the tab it is
+  already open in. It replaces the drawer and the back arrow.
+- **Saved articles are set tight**: line spacing 0.9 and small gaps in the HTML and the PDF; the PDF has no side
+  margins and 9 pt text (12 pt before).
+- **Every list tab keeps its own filters and look**: unread only, labels, sorting, search, grid and title font belong to
+  the tab they were set in, and stay with it when the tab changes or the app closes.
+- **“Delete articles from before today…”** in the menu of a feed or a group, whatever keep time its feeds have; it asks
+  first and names the feeds, the number of articles and their keep times. Starred and open articles stay.
+- **Three lines before the first line of pills open the side bar** while it is put away; nothing is left at the edge of the screen then.
+  Open, it is put away by its grip as before, and the three lines are gone.
+- **A scroll bar at the right edge**, a grip on a thin line like the one of the side bar, for the list and for an article;
+  the grip is dragged. At the bottom right floats how far you are: “38/100” in a list, “50%” in an article,
+  as bare digits without a frame, so that they do not look like a button.
+- **The grip works under the edge gestures of 白い熊 自由作業盤**: it is told where the grip is and leaves that piece of the
+  edge free; a sideways swipe that starts on the grip is handed back to it. Needs a 自由作業盤 that knows this.
+- **The line with the progress bar, count, battery, date and clock is gone**, with its settings: the tabs stand at the
+  very top. The bar shown while feeds are refreshed no longer pushes them down.
+- **A new tab starts at its oldest article**; a switch on the UI page (Bars) turns that off. An open tab comes back where
+  it was left, after a restart too.
+- **Side bar rows are tight**, with thin lines between them; each group has a round badge with its own character and
+  colour, and the numbers stand in coloured pills.
+- **Two fingers change the size**, separately for the side bar, the article list and the text of an article.
+  In the list text and pictures grow alike and the line holds as many cards as then fit; in an article the
+  text flows anew while the pictures never get wider than the screen. Side bar and list keep their size for
+  each fold state.
+- **The numbers beside groups and feeds are counted in the articles themselves.** Folded groups showed old
+  numbers that no clean-up ever corrected.
+- **Pills with colour icons** replace the row of icons: all lines in the article, one in the list, and a
+  round ⋮ with everything else. Hold a pill to rename it, change its icon or colour, remove it or add
+  another; hold and move it to put it elsewhere.
+- **“Open behind”** when a card is held, and a switch on the UI page (Bars) that makes it the tap. The list marks the
+  articles that are open.
+- **Open articles and their pictures are never deleted** by the automatic clean-up. Pictures of starred
+  articles were not protected from the clean-up of leftover files; now they are.
+- **The label shown when an icon is held** is black and yellow.
+- **A gentler refresh.** The automatic refresh waits until the app has finished starting, runs one at a
+  time and loads at most two things at once.
+- “Full screen” and “Action bar” in the article’s menu no longer mark the article as unread and close it.
+- **Save as HTML, Save as PDF.** Two rows in the article’s share menu save the article as shown: title,
+  date, author, source, text and pictures in the app’s colours, and a link to the original — no script, no
+  advert. The HTML is one file with the pictures inside, at most 1600 px wide; the PDF has A5 pages, dark to
+  the edges, with the reading font. The directory and the name are chosen in the file dialog.
+- **UI page → Saving articles.** The file names are made from templates, one for HTML and one for PDF, with
+  fields, alternatives, optional parts and changes, a live example and a syntax help. A title gets all the
+  room the 255 bytes of a name leave; characters a name cannot contain become their full-width forms.
+- **“Log in to the site”.** A pill in the feed editor, and beside “Open the check”, opens the site so
+  that you can log in; the page stays open until you tap “Done”. The site’s cookies then serve the
+  full-text loads. Neither the user name nor the password is stored by the app.
+- **One load per article.** Tapping “Show full article” again joins the load that is running instead of
+  starting another beside it.
+- **The message about an unfinished check** goes away once the article has loaded.
+- **A light refresh.** Articles whose full text could not be loaded were queued again at every refresh,
+  up to four times each, and kept an invisible page busy every half hour. Now there is one queue with one
+  entry per article, and each article and each picture gets one automatic try; what fails is loaded when
+  the article is opened. A lost connection does not count as a try.
+- **Unchanged feeds are skipped.** The app asks the server whether a feed has changed; where the server
+  does not say, a feed with the same content is not read again.
+- **Invisible pages take turns**: one at a time and at most three per refresh, and the page is copied out
+  once at the end instead of twice a second.
+- **When a site’s browser check comes back**, background loads leave the site alone and one notice asks
+  for the check. Once it is passed, up to twenty waiting articles are loaded at once, the rest later.
+- **Diagnostics → Refresh record**, off by default: unchanged feeds, every article load with its site,
+  duration and result, and the processor time of each refresh.
+- One way of reading a feed parsed a stream that had already been read to its end; it now parses the
+  text that was read.
+- **respekt.cz, short news:** the menu above the text and everything below the agency's signature
+  (share button, adverts, lists of other news and articles) are left out as well.
+- **An article is no longer cut down to a box inside it** (Deník N’s grey boxes): when the text runs on
+  around the chosen part, the whole text is taken.
+- The message “Article list loading” and its circle no longer stay over an article that was opened while
+  the list was still being read.
+- **The buttons in the article** have colour icons and take the button colours of the UI page; the buttons
+  that download pictures are pills as well.
+- A picture that a server refuses no longer puts a red error strip on the article.
+- **respekt.cz:** only the article remains — cover, lead, text, pictures with their captions. The site had
+  renamed its page classes, so the earlier clean-up no longer worked; the section and date line, the
+  authors, the audio player, the e-mail form, adverts, the subscription offer and the cards of other
+  articles are left out again, now by the way the page is built instead of by class names.
+
 ## 1.1.39+2026-12-28.12-57.g521a6849+000 — 2026-12-29
 
 Built on the `upstream/master` commit `521a6849` (2026-12-28), upstream version `1.1.39`.

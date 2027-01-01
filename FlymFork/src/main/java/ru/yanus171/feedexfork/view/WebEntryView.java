@@ -98,6 +98,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     boolean mLoadTitleOnly = false;
     boolean mAreImagesDownloadStarted = false;
     int mLastContentHash = 0;
+    WebEntryContent mShownContent = null;   // 白い熊: what "Save as HTML / PDF" saves
 
     private int mIsWithTablePos = -1;
     int mEnclosurePos;
@@ -319,6 +320,10 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         mFullText.LoadFullText(mobilize, isForceReload, withScripts);
     }
 
+    public void LoadFullTextAfterCheck() {
+        mFullText.LoadFullTextAfterCheck();
+    }
+
     void onMobilizationFinished() {
         mFullText.onMobilizationFinished();
     }
@@ -335,6 +340,14 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     @Override
     public void onClose() {
         mEntryFragment.close();
+    }
+
+    // 白い熊: a direct target of the share panel can have the article itself, not only its address
+    @Override
+    public void shareEntry() {
+        if (mEntryLink != null)
+            share(getContext(), android.net.Uri.parse(mEntryLink), mTitle, mShownContent == null ? null
+                    : (kind, ready) -> ArticleSaver.make(mShownContent, mEntryId, kind, ready));
     }
 
     @Override

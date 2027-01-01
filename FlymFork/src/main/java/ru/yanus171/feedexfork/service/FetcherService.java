@@ -334,21 +334,18 @@ public class FetcherService extends IntentService {
         ContentResolver cr = contentResolver();
 
         ArrayList<Long> entriesId = new ArrayList<>();
+        ArrayList<String> links = new ArrayList<>();
         Cursor c = cr.query(uri, new String[]{EntryColumns._ID, EntryColumns.LINK, MOBILIZED_HTML},
                             MOBILIZED_HTML + DB_IS_NULL + DB_OR + MOBILIZED_HTML + " = '" + FileUtils.EMPTY_MOBILIZED_VALUE + "'", null, DATE + Constants.DB_DESC);
         while (c.moveToNext()) {
-            if (!FileUtils.INSTANCE.isMobilized( c.getString(1), c, 2, 0 ))
+            if (!c.isNull(1) && !FileUtils.INSTANCE.isMobilized( c.getString(1), c, 2, 0 )) {
                 entriesId.add(c.getLong(0));
+                links.add(c.getString(1));
+            }
         }
         c.close();
 
-        ContentValues[] values = new ContentValues[entriesId.size()];
-        for (int i = 0; i < entriesId.size(); i++) {
-            values[i] = new ContentValues();
-            values[i].put(TaskColumns.ENTRY_ID, entriesId.get(i));
-        }
-
-        contentResolver().bulkInsert(TaskColumns.CONTENT_URI, values);
+        BackgroundLoads.add(entriesId, links); // 白い熊: only what has never been tried, each once
     }
 
     static boolean isBatteryLow() {
@@ -379,6 +376,8 @@ public class FetcherService extends IntentService {
     public void onHandleIntent(final Intent intent) {
         Process( intent, this );
     }
+    private static final java.util.concurrent.atomic.AtomicBoolean mAutoRefreshRuns = new java.util.concurrent.atomic.AtomicBoolean();
+
     public static void Process(final Intent intent, Service service) {
         if (intent == null) // No intent, we quit
             return;
@@ -451,15 +450,17 @@ public class FetcherService extends IntentService {
             new LongOper(R.string.reloading_all_texts, () -> {
                 SetNotifyEnabled(false);
                 try (Cursor cursor = contentResolver().query(intent.getData(), new String[]{_ID, LINK}, intent.getStringExtra(WHERE_SQL_EXTRA), null, null)) {
-                    ContentValues[] values = new ContentValues[cursor.getCount()];
+                    final ArrayList<Long> ids = new ArrayList<>();
+                    final ArrayList<String> links = new ArrayList<>();
                     while (cursor.moveToNext()) {
                         final long entryId = cursor.getLong(0);
                         final String link = cursor.getString(1);
                         FileUtils.INSTANCE.deleteMobilized(link, EntryColumns.CONTENT_URI(entryId));
-                        values[cursor.getPosition()] = new ContentValues();
-                        values[cursor.getPosition()].put(TaskColumns.ENTRY_ID, entryId);
+                        ru.yanus171.feedexfork.utils.LoadRecords.get().forget(link); // asked for by hand
+                        ids.add(entryId);
+                        links.add(link);
                     }
-                    contentResolver().bulkInsert(TaskColumns.CONTENT_URI, values);
+                    BackgroundLoads.add(ids, links);
                 } finally {
                     SetNotifyEnabled(true);
                     notifyChangeOnAllUris(URI_ENTRIES_FOR_FEED, null);
@@ -510,7 +511,16 @@ public class FetcherService extends IntentService {
                 } finally { executor.shutdown(); }
             }, service );
         } else { // == Constants.ACTION_REFRESH_FEEDS
-            new LongOper(R.string.RefreshFeeds, () -> {
+            // 白い熊: one refresh by itself at a time, and a gentle one. Its time is written at the start, so
+            // that a refresh cut off half-way is not begun again at once.
+            if ( isFromAutoRefresh ) {
+                if ( !mAutoRefreshRuns.compareAndSet( false, true ) )
+                    return;
+                PrefUtils.putLong( AutoWorker.LAST_JOB_OCCURRED + PrefUtils.REFRESH_INTERVAL, System.currentTimeMillis() );
+                ExecutorFactory.setGentle( true );
+            }
+            try { new LongOper(R.string.RefreshFeeds, () -> {
+                final long startedAt = android.os.SystemClock.elapsedRealtime(), cpuAt = android.os.Process.getElapsedCpuTime();
                 long keepTime = (long) (GetDefaultKeepTime() * MILLS_IN_DAY);
                 long keepDateBorderTime = keepTime > 0 ? System.currentTimeMillis() - keepTime : 0;
 
@@ -584,7 +594,15 @@ public class FetcherService extends IntentService {
                 }
                 if ( isFromAutoRefresh && Build.VERSION.SDK_INT >= 21 )
                     PrefUtils.putLong(AutoWorker.LAST_JOB_OCCURRED + PrefUtils.REFRESH_INTERVAL, System.currentTimeMillis() );
-            }, service );
+                ru.yanus171.feedexfork.sk.SkDiag.loads( "refresh ended" + ( isFromAutoRefresh ? " (automatic)" : "" ) + ", new " + newCount
+                    + ", " + ( android.os.SystemClock.elapsedRealtime() - startedAt ) + " ms, CPU of the app "
+                    + ( android.os.Process.getElapsedCpuTime() - cpuAt ) + " ms" );
+            }, service ); } finally {
+                if ( isFromAutoRefresh ) {
+                    ExecutorFactory.setGentle( false );
+                    mAutoRefreshRuns.set( false );
+                }
+            }
         }
     }
 
@@ -619,49 +637,8 @@ public class FetcherService extends IntentService {
         final String statusText = String(R.string.mobilizeAll);
         int status = Status().Start(statusText, false);
         SetNotifyEnabled( false ); try {
-            final ContentResolver cr = contentResolver();
             Status().ChangeProgress("");
-            try ( Cursor cursor = cr.query(TaskColumns.CONTENT_URI, new String[]{_ID, TaskColumns.ENTRY_ID, TaskColumns.NUMBER_ATTEMPT},
-                    TaskColumns.IMG_URL_TO_DL + Constants.DB_IS_NULL, null, null) ) {
-                ArrayList<Future<FutureWaiter.DownloadResult>> futures = new ArrayList<>();
-                while (cursor.moveToNext() && !isCancelRefresh()) {
-                    final long taskId = cursor.getLong(0);
-                    final long entryId = cursor.getLong(1);
-                    int attemptCount = 0;
-                    if (!cursor.isNull(2)) {
-                        attemptCount = cursor.getInt(2);
-                    }
-
-                    final int finalAttemptCount = attemptCount;
-                    futures.add(executor.submit(new Callable<FutureWaiter.DownloadResult>() {
-                        @Override
-                        public FutureWaiter.DownloadResult call() {
-                            FutureWaiter.DownloadResult result = new FutureWaiter.DownloadResult();
-                            result.mAttemptNumber = finalAttemptCount;
-                            result.mTaskID = taskId;
-                            result.mResultCount = 0;
-                            try {
-                                try (Cursor curEntry = cr.query(EntryColumns.CONTENT_URI(entryId), new String[]{EntryColumns.FEED_ID}, null, null, null)) {
-                                    if (curEntry.moveToFirst()) {
-                                        final String feedID = curEntry.getString(0);
-                                        FeedFilters filters = new FeedFilters(feedID);
-                                        if (mobilizeEntry(entryId, filters, ArticleTextExtractor.MobilizeType.Yes, IsAutoDownloadImages(feedID), false, false, false, false)) {
-                                            ContentResolver cr = contentResolver();
-                                            cr.delete(TaskColumns.CONTENT_URI(taskId), null, null);//operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(taskId)).build());
-                                            result.mResultCount = 1;
-                                        }
-                                    }
-                                }
-                            } catch (Exception e) {
-                                Status().SetError(String(R.string.mobilizeAll) + ", entry #" + entryId, "", String.valueOf(entryId), e);
-                            }
-                            return result;
-                        }
-                    }));
-                }
-
-                FutureWaiter.FinishExecutionService(statusText, status, futures);
-            }
+            BackgroundLoads.run(executor, statusText, status);
         } catch (Exception e) {
             Status().SetError(statusText, "", "", e);
         } finally {
@@ -772,8 +749,8 @@ public class FetcherService extends IntentService {
      * forever; FutureWaiter.FinishExecutionService() (which awaits every future) would
      * otherwise make the whole refresh stall silently at e.g. "479/1000" with
      * no error. 30s is well above the 10s budget of any healthy feed yet small
-     * enough to keep the progress counter moving. Skipped tasks stay in the DB
-     * (NUMBER_ATTEMPT untouched) and are retried by the next run.
+     * enough to keep the progress counter moving. 白い熊: the downloads of a refresh now
+     * end by themselves before that (Connection.BACKGROUND_LIMIT_MS).
      */
     public static void downloadEntryImages(final String feedId, final long entryId, final String entryLink, final ArrayList<String> imageList) {
         EntryImageDownloader.downloadEntryImages(feedId, entryId, entryLink, imageList);
@@ -960,6 +937,7 @@ public class FetcherService extends IntentService {
                 while ( cursor.moveToNext() ) {
                     Status().ChangeProgress(String.format("%d/%d", cursor.getPosition(), cursor.getCount()));
                     FileUtils.INSTANCE.deleteMobilizedFile(cursor.getString(1));
+                    ru.yanus171.feedexfork.utils.LoadRecords.get().forget(cursor.getString(1));
                     EntryUrlVoc.INSTANCE.remove(  cursor.getString(1) );
                 }
             }

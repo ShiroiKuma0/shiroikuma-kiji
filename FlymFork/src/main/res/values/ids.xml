@@ -2,4 +2,7 @@
 <resources>
     <item name="updated_cursor" type="id"/>
     <item name="holder" type="id"/>
+    <item name="sk_tooltip_text" type="id"/>
+    <item name="sk_zoom_now" type="id"/>
+    <item name="sk_zoom_base" type="id"/>
 </resources>

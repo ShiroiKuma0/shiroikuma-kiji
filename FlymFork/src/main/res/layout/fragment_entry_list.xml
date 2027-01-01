@@ -43,15 +43,6 @@
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:visibility="visible">
-            <include layout="@layout/colontitul" />
-            <ProgressBar
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/progressBarRefresh"
-                android:layout_gravity="center_horizontal"
-                android:indeterminate="true" />
-
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/coordinator_layout"
                 android:layout_width="match_parent"
@@ -120,6 +111,14 @@
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
         </LinearLayout>
+        <!-- Over the top edge: the tabs keep their place while the feeds are refreshed. -->
+        <ProgressBar
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:id="@+id/progressBarRefresh"
+            android:layout_alignParentTop="true"
+            android:indeterminate="true" />
         <TextView
             android:id="@+id/pageUpBtnFS"
             style="@style/TapZone"

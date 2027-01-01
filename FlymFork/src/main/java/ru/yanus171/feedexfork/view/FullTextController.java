@@ -5,6 +5,11 @@ import android.database.Cursor;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import ru.yanus171.feedexfork.R;
 import ru.yanus171.feedexfork.provider.FeedData;
 import ru.yanus171.feedexfork.service.FetcherService;
@@ -31,6 +36,10 @@ class FullTextController {
     private boolean mWasFullTextAutoReload = false;
     private int mRetrieveFullTextPos = -1;
     private long mAutoReloadEntryId = -1;
+
+    // 白い熊: the loads that are running, each with what is to be done when it ends. A second tap, or
+    // the article opened again meanwhile, joins the running load instead of starting another beside it.
+    private static final Map<String, List<Runnable>> mRunning = new HashMap<>();
 
     FullTextController(WebEntryView view) {
         mView = view;
@@ -107,27 +116,62 @@ class FullTextController {
     }
 
     void LoadFullText(final ArticleTextExtractor.MobilizeType mobilize, final boolean isForceReload, final boolean withScripts) {
+        LoadFullText(mobilize, isForceReload, withScripts, "");
+    }
+
+    /** After the site's check or a login: a load that started without it is no use and is not joined. */
+    void LoadFullTextAfterCheck() {
+        LoadFullText(ArticleTextExtractor.MobilizeType.Yes, true, false, " after check");
+    }
+
+    private void LoadFullText(final ArticleTextExtractor.MobilizeType mobilize, final boolean isForceReload, final boolean withScripts, final String mark) {
         ConnectivityManager connectivityManager = (ConnectivityManager) mView.getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
         final NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
 
         if (networkInfo != null && networkInfo.getState() == NetworkInfo.State.CONNECTED) {
+            final long entryId = mView.mEntryId;
+            final String key = entryId + " " + mobilize + " " + isForceReload + " " + withScripts + mark;
+            final Runnable whenEnded = () -> {
+                if ( mView.mEntryId != entryId )
+                    return; // the view shows another article by now
+                mView.onMobilizationFinished();
+                UiUtils.RunOnGuiThread(() -> mView.update( true ) );
+            };
+            synchronized ( mRunning ) {
+                final List<Runnable> waiting = mRunning.get( key );
+                if ( waiting != null ) {
+                    waiting.add( whenEnded );
+                    ru.yanus171.feedexfork.sk.SkDiag.article( "full text load joined, entry " + entryId );
+                    return;
+                }
+                final List<Runnable> first = new ArrayList<>();
+                first.add( whenEnded );
+                mRunning.put( key, first );
+            }
             new Thread() {
                 @Override
                 public void run() {
-                    new LongOper(R.string.loadFullText, () -> {
-                        ru.yanus171.feedexfork.sk.SkDiag.article( "full text load starts, entry " + mView.mEntryId );
-                        FetcherService.mobilizeEntry(mView.mEntryId,
-                                                     mView.mEntryFragment.mFilters,
-                                                     mobilize,
-                                                     FetcherService.AutoDownloadEntryImages.Yes,
-                                                     false,
-                                                     true,
-                                                     isForceReload,
-                                                     withScripts);
-                        ru.yanus171.feedexfork.sk.SkDiag.article( "full text load ended, entry " + mView.mEntryId );
-                        mView.onMobilizationFinished();
-                        UiUtils.RunOnGuiThread(() -> mView.update( true ) );
-                    });
+                    try {
+                        new LongOper(R.string.loadFullText, () -> {
+                            ru.yanus171.feedexfork.sk.SkDiag.article( "full text load starts, entry " + entryId );
+                            FetcherService.mobilizeEntry(entryId,
+                                                         mView.mEntryFragment.mFilters,
+                                                         mobilize,
+                                                         FetcherService.AutoDownloadEntryImages.Yes,
+                                                         false,
+                                                         true,
+                                                         isForceReload,
+                                                         withScripts);
+                            ru.yanus171.feedexfork.sk.SkDiag.article( "full text load ended, entry " + entryId );
+                        });
+                    } finally {
+                        final List<Runnable> waiting;
+                        synchronized ( mRunning ) {
+                            waiting = mRunning.remove( key );
+                        }
+                        for ( Runnable item : waiting )
+                            item.run();
+                    }
                 }
             }.start();
         } else

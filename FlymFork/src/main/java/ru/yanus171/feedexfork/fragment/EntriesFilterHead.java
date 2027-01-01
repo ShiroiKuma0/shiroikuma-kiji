@@ -92,6 +92,7 @@ final class EntriesFilterHead {
                     activity.getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.hideSoftInputFromWindow(mHead.getWindowToken(), 0);
             applyShown(mBarAllowed);
+            mFragment.mBars.updatePills();
         });
         mHead.setListener(new Listener());
         update();
@@ -102,31 +103,17 @@ final class EntriesFilterHead {
         return mHead;
     }
 
-    private boolean isShown() {
+    void showSearchText() { mHead.setQueryText(mFragment.filterSearchText()); }
+
+    boolean isShown() {
         return PrefUtils.getBoolean(SHOWN_KEY, false);
     }
 
-    /** The top bar's button: a plain magnifier (白い熊, 2026-12-26: no badge in the top bar). */
-    void installToggle(@Nullable android.view.MenuItem item) {
-        if (item == null)
-            return;
-        final Context c = mHead.getContext();
-        final android.widget.FrameLayout box = new android.widget.FrameLayout(c);
-        final int side = FilterStyle.dp(c, 48);
-        box.setLayoutParams(new android.view.ViewGroup.LayoutParams(side, side));
-        final android.widget.ImageView icon = new android.widget.ImageView(c);
-        icon.setImageResource(R.drawable.sk_fl_search);
-        icon.setColorFilter(ru.yanus171.feedexfork.sk.SkRoles.get(c, ru.yanus171.feedexfork.sk.SkRole.BAR_FG));
-        final int iconSide = FilterStyle.dp(c, 26);
-        box.addView(icon, new android.widget.FrameLayout.LayoutParams(iconSide, iconSide, android.view.Gravity.CENTER));
-        box.setContentDescription(c.getString(R.string.sk_fl_toggle_head));
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
-            box.setTooltipText(c.getString(R.string.sk_fl_toggle_head));
-        box.setOnClickListener(v -> {
-            PrefUtils.putBoolean(SHOWN_KEY, !isShown());
-            applyShown(mBarAllowed);
-        });
-        item.setActionView(box);
+    /** The "Search" pill. */
+    void toggle() {
+        PrefUtils.putBoolean(SHOWN_KEY, !isShown());
+        applyShown(mBarAllowed);
+        mFragment.mBars.updatePills();
     }
 
     /** Shown when opened and while the top bar itself is shown (not in full screen). */

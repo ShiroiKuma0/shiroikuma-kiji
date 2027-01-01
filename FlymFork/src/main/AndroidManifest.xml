@@ -39,6 +39,8 @@
                 the identity check depending on a grant we do not control. -->
         <package android:name="shiroikuma.jiyusagyoban" />
         <package android:name="shiroikuma.oyokanri" />
+        <!-- Its “Save file” dialog takes the saved articles (view/ArticleSaver). -->
+        <package android:name="shiroikuma.shoruikanri" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="image/*" />
@@ -48,6 +50,27 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="http" />
+        </intent>
+        <!-- The share panel (sk/SkShare) lists every app that takes what is shared. -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND_MULTIPLE" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <!-- Every app with a start icon: one of them can be the icon of a share pill (sk/SkAppPicker). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+        <!-- Its direct targets, such as a paired device of 魔法絨毯 (sk/SkShareLinks). -->
+        <intent>
+            <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+            <data android:mimeType="*/*" />
         </intent>
     </queries>
 
@@ -219,7 +242,7 @@
         <activity
             android:name=".activity.EntryActivity"
             android:configChanges="orientation|screenSize"
-            android:launchMode="standard"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Dark"
             android:parentActivityName=".activity.HomeActivity"
             tools:targetApi="jelly_bean"
@@ -355,7 +378,15 @@
         <!-- 白い熊: a site's browser check, opened visibly (WebViewPageLoader) -->
         <activity
             android:name=".activity.SiteCheckActivity"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false" />
+        <!-- 白い熊: the file dialog (sk/file/SkFileDialog) -->
+        <activity
+            android:name=".sk.file.SkFileActivity"
+            android:theme="@style/Theme.SkFileDialog"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
             android:exported="false" />
         <!-- 白い熊: the 白い熊 記事 UI page -->
         <activity

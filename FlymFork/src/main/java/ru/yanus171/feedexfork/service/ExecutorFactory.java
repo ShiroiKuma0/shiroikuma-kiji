@@ -35,6 +35,17 @@ public final class ExecutorFactory {
 
     /** Количество потоков для основных операций (настройка «thread_count», 1..100). */
     public static int getThreadCount() {
+        if (mIsGentle)
+            return Math.min(GENTLE_THREADS, threadCount());
+        return threadCount();
+    }
+
+    // 白い熊: a refresh that runs by itself leaves the phone to whoever is using it.
+    private static final int GENTLE_THREADS = 2;
+    private static volatile boolean mIsGentle = false;
+    static void setGentle(boolean gentle) { mIsGentle = gentle; }
+
+    private static int threadCount() {
         int threadCount = PrefUtils.getIntFromText("thread_count", 5);
         if (threadCount < 1)
             threadCount = 1;
@@ -50,6 +61,6 @@ public final class ExecutorFactory {
             threadCount = getThreadCount();
         else if (threadCount > 100)
             threadCount = 100;
-        return threadCount;
+        return mIsGentle ? Math.min(GENTLE_THREADS, threadCount) : threadCount;
     }
 }

@@ -127,4 +127,11 @@ public final class SkRoles {
     public static int disabled(int color) { return alpha(color, 0.38f); }
 
     public static int ripple(int color) { return alpha(color, 0.30f); }
+
+    /** An opaque colour part of the way from one role to another. */
+    public static int mix(int from, int to, float part) {
+        return Color.rgb(Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * part),
+                Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * part),
+                Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * part));
+    }
 }
